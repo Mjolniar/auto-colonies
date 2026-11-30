@@ -68,6 +68,7 @@ public final class CAModeTable {
             "capitalNoGather", "moveLines", "projectAsks", "devPlan", "productionLine", "richCap", "noMarketModel", "noOverLimitFix", "noFleetLimit", "techFindsKeep", "logisticsAll", "expandLine", "expandScope", "expandGoal", "expandMethod", "expandMax", "abandonMode", "materialsMode", "stationRefit",
             "noExpandBuildout", "noExpandAdmins", "noWarRetake", "warAutoRivals", "warCoalitionOK", "warScorchedOK", "scorchedTargets",
             "conqTakeDown", "conqPolicies",   // 0.3.34.0 (GitHub #2)
+            "noWorkforces",   // 0.3.40.0
             "enfOn", "enfInvestigators", "enfInspections", "enfLeague", "enfProtectors", "enfRaiders", "enfPolice", "enfCost",
             "enfCommissionOK", "enfAlliesOK", "enfCeasefireOK", "enfLowProfileOK", "enfNearYouOK", "enfAllColonies", "enfIntercept",
             "enfDiktatOff",   // 0.3.8.6
@@ -97,7 +98,7 @@ public final class CAModeTable {
             "spMonth", "lastNet", "lastNetKnown", "endgameOn", "endgameRefNet", "endgameLoss", "capitalAuto", "capitalGatherSet",
             "capitalStarted", "capitalModeBeforeNone", "focusAuto", "enfOwed", "log", "settingsVersion", "upkeepCapChecked",
             "surplusChecked", "hazardLimitChecked", "spyChecked", "warLevelChecked", "productionChecked", "expandConfirmed",
-            "playerSet", "playerRows", "empireMode", "productionFilled"};
+            "playerSet", "playerRows", "empireMode", "productionFilled", "techCoresOff"};
 
     /** Never flagged by the migration: worked out from credits and income at setup. */
     static final Set<String> COMPUTED = new HashSet<String>(Arrays.asList("reserve", "perProjectCap", "newUpkeepCap"));
@@ -320,6 +321,7 @@ public final class CAModeTable {
         s.playerRows().clear();
         system(s, new Runnable() { public void run() { CASetupUI.applyRecommended(s); } });
         apply(s, s.empire());
+        CATech.reapply(s);   // 0.3.40.0: Tech is a pick that stays, so its station line and Luddic's AI cores Off stay with it
     }
 
     // ---------------- old saves (CAMigrate.to5) ----------------

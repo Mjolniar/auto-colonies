@@ -1,5 +1,22 @@
 # Patch notes
 
+## 0.3.40.0 - 2026-11-30
+
+- Stations: Station strength counts firepower first, 3 to 1 over hull. Firepower is the damage a second of the station's weapons and fighters (it was their ordnance points).
+- Stations: The station prompt lists each line's firepower and hull against low tech, strongest first. It is asked before the first station, and again when a line you haven't been offered becomes buildable.
+- Stations: Added the Phase Lab line (Domain Phase Lab, after its deal with Ross Higgs).
+- Items: With a Dimensional Nanoforge and a Pristine Nanoforge both waiting, the Dimensional one goes into the forge first. A waiting Pristine Nanoforge doesn't replace an installed Dimensional one.
+- Nexerelin: Tribute demands are answered on the High profile, at Auto colonies. A colony with a working station (War at Defend or higher) refuses. A colony without one pays, and that tribute ends the day its station works. A tribute you accepted is left alone. Other profiles: the demand stays yours to answer.
+- Vulpoids: Added Vulpoid workforces (Settings, Advanced, Extras; default On). Auto colonies fill free workforce capacity with the workforce worth most: Security Foxes where there are Pather cells, Servants, Customs Agents, Orbital Workers, Celebrities, Farmers, Mine Laborers, Divine Fox Cult. Workforces you assigned stay, and one of Autopilot's that you remove isn't assigned again for 180 days. Clerks are left to you.
+- Industrial Evolution: Labour Restrictions (+4 stability, -1 on every industry line) is enacted at a colony under its stability floor, and lifted once its minimum time has run and the colony holds the floor without it. No free port opens while it runs. One you lift isn't enacted again for 180 days.
+- Industrial Evolution: Fixed Lockdown never being enacted since 0.3.38.0. It is enacted while the threat is high and a siege or invasion is on its way.
+- Tech: Leaving Luddic puts AI cores back as they were. Reset to recommended keeps Tech's station line and Luddic's AI cores Off. Luddic also keeps the Access Router out.
+- Bifrost: A gate's worth leaves out the network's own accessibility bonus. A first gate needs a second system of yours to pair with.
+- New colonies: A neighbor planet that can't be settled adds nothing to a site.
+- Industrial Evolution: Heavy Industry and Orbital Works count their Ship Components: supply of colony size - 3 (3 at most), demand of the colony's size.
+- Industrial Evolution: The Supercomputer is valued at +5% income (15% cold, 20% very cold) of your colonies in its system, less a Gamma core every 93 days. The Centralization Bureau is valued at +1 on the lines of industries another colony of yours in the system shares, and 0 with none shared.
+- Industrial Evolution: The ruins upgrades (Ancient Laboratory, Hull Deconstructor, Hull Forge, Rift Generator) and the Ruined Infrastructure upgrade stay yours to start.
+
 ## 0.3.39.0 - 2026-11-27
 
 - United Aurora Federation: Ruin restoration results are valued as UAF ships them when the Fixes mod isn't installed: the two upkeep results raise upkeep by 95% and 80%, and the Beta Core Facility and Black Site keep making cores past 6.

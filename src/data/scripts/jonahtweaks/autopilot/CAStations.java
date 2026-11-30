@@ -71,8 +71,45 @@ public class CAStations {
     static final float[] REF = {0f, 0.3f, 0.3f, 0.5f, 0.5f};
     static final String[] LOW = {null, "orbitalstation", "battlestation", "starfortress", "starfortress"};
     static final Map<String, Float> STRENGTH = new HashMap<String, Float>();
+    /** 0.3.40.0: {durability, firepower} by station industry id. */
+    static final Map<String, float[]> PARTS = new HashMap<String, float[]>();
 
-    public static void reset() { STRENGTH.clear(); }
+    public static void reset() { STRENGTH.clear(); PARTS.clear(); }
+
+    /** 0.3.40.0: the station's {durability, firepower}: hull, armor and shields; damage a second of its weapons and fighters. {0, 0} when unknown. */
+    static float[] parts(String industryId) {
+        float[] df = PARTS.get(industryId);
+        if (df != null) return df;
+        df = new float[2];
+        try {
+            IndustrySpecAPI sp = Global.getSettings().getIndustrySpec(industryId);
+            String data = sp == null ? null : sp.getData();
+            if (data != null && !data.trim().isEmpty()) {
+                String vid = new JSONObject(data).optString("variant", null);
+                if (vid != null) {
+                    ShipVariantAPI var = Global.getSettings().getVariant(vid);
+                    add(var, df);
+                    if (var != null && var.getStationModules() != null)
+                        for (String mv : var.getStationModules().values()) add(Global.getSettings().getVariant(mv), df);
+                }
+            }
+        } catch (Throwable t) { df = new float[2]; }
+        PARTS.put(industryId, df);
+        return df;
+    }
+
+    public static float firepower(String industryId) { return parts(industryId)[1]; }
+    public static float durability(String industryId) { return parts(industryId)[0]; }
+
+    /** Pure (0.3.40.0): a weapon's damage a second: its damage over 30 seconds (ammo and reloads counted); 10 a second per ordnance point when the game gives none. */
+    static float dps(float over30, float op) { return over30 > 0f ? over30 / 30f : Math.max(0f, op) * 10f; }
+
+    static float weaponDps(WeaponSpecAPI w) {
+        if (w == null) return 0f;
+        float over = 0f;
+        try { over = w.getDerivedStats().getDamageOver30Sec(); } catch (Throwable ignored) { }
+        return dps(over, w.getOrdnancePointCost(null));
+    }
 
     /**
      * The station's fleet: durability (hull and armor) and firepower (weapon OP, fighter bays) of its core and modules, from the
@@ -81,22 +118,8 @@ public class CAStations {
     public static float strength(String industryId) {
         Float c = STRENGTH.get(industryId);
         if (c != null) return c;
-        float v = 0f;
-        try {
-            IndustrySpecAPI sp = Global.getSettings().getIndustrySpec(industryId);
-            String data = sp == null ? null : sp.getData();
-            if (data != null && !data.trim().isEmpty()) {
-                String vid = new JSONObject(data).optString("variant", null);
-                if (vid != null) {
-                    ShipVariantAPI var = Global.getSettings().getVariant(vid);
-                    float[] df = new float[2];
-                    add(var, df);
-                    if (var != null && var.getStationModules() != null)
-                        for (String mv : var.getStationModules().values()) add(Global.getSettings().getVariant(mv), df);
-                    v = pureStrength(df[0], df[1]);
-                }
-            }
-        } catch (Throwable t) { v = 0f; }
+        float[] df = parts(industryId);
+        float v = df[0] <= 0f && df[1] <= 0f ? 0f : pureStrength(df[0], df[1]);
         STRENGTH.put(industryId, v);
         return v;
     }
@@ -116,20 +139,25 @@ public class CAStations {
                 df[0] += h.getFluxCapacity() / Math.max(0.1f, per);
             }
         } catch (Throwable ignored) { }
+        // 0.3.40.0: firepower is damage a second (it was ordnance points): every fitted weapon, and each wing's fighters' weapons
         for (String slot : v.getFittedWeaponSlots()) {
-            WeaponSpecAPI w = Global.getSettings().getWeaponSpec(v.getWeaponId(slot));
-            if (w != null) df[1] += w.getOrdnancePointCost(null);
+            try { df[1] += weaponDps(Global.getSettings().getWeaponSpec(v.getWeaponId(slot))); } catch (Throwable ignored) { }
         }
         for (String wing : v.getFittedWings()) {
-            float op = 10f;
-            try { op = Global.getSettings().getFighterWingSpec(wing).getOpCost(null); } catch (Throwable ignored) { }
-            df[1] += 2f * op;
+            try {
+                com.fs.starfarer.api.loading.FighterWingSpecAPI ws = Global.getSettings().getFighterWingSpec(wing);
+                ShipVariantAPI fv = ws.getVariant();
+                float one = 0f;
+                if (fv != null) for (String slot : fv.getFittedWeaponSlots()) one += weaponDps(Global.getSettings().getWeaponSpec(fv.getWeaponId(slot)));
+                df[1] += one > 0f ? one * Math.max(1, ws.getNumFighters()) : dps(0f, 2f * ws.getOpCost(null));
+            } catch (Throwable ignored) { }
         }
     }
 
     /** Pure (JTStationStrengthCheck): durability and firepower as one number, firepower weighted 2 to 1 (0.3.6.6; was their geometric mean). */
     static float pureStrength(float durability, float firepower) {
-        return durability <= 0f ? 0f : (float) (Math.cbrt(durability) * Math.pow(Math.max(1f, firepower), 2.0 / 3.0));
+        // 0.3.40.0: firepower first, 3 to 1 (it was 2 to 1): what a station is for is the damage it deals to what's around it
+        return durability <= 0f ? 0f : (float) (Math.pow(durability, 0.25) * Math.pow(Math.max(1f, firepower), 0.75));
     }
 
     /** Pure (JTStationCheck): strength against the low-tech station of the tier, 0.5 to 2.5; 1 when either is unknown. */

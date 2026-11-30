@@ -42,6 +42,7 @@ public class CAIndEvo {
         try {   // 0.3.34.0: conquered colonies may have their own Colony policies
             List<MarketAPI> em = new ArrayList<MarketAPI>();
             for (MarketAPI m : markets) if (!CAConquered.disableEdicts(s, m)) em.add(m);
+            if (!em.isEmpty() && liftLabour(em)) return;   // 0.3.40.0
             if (!em.isEmpty()) applyEdict(s, em);
         } catch (Throwable t) { CADiagnostics.LOG.warn(CADiagnostics.TAG + "edict step failed", t); }
     }
@@ -237,6 +238,39 @@ public class CAIndEvo {
     }
 
     static final String INCENTIVES = "IndEvo_edict_ind_incent", RELOCATION = "IndEvo_edict_forced_reloc";
+    static final String LABOUR = "IndEvo_edict_labour_rest", LABOUR_MARK = "edictlabour:", LABOUR_HOLD = "edictlabourhold:";
+
+    static boolean labourHeld(MarketAPI m) {
+        Long at = CAMark.at(LABOUR_HOLD + m.getId());
+        return at != null && CAMark.days(at, CAMark.now()) < CATuning.ASK_HOLD_DAYS;
+    }
+    /** Edict_LabourRestrictions.stabBonus. */
+    static final float LABOUR_STABILITY = 4f;
+
+    /** Pure (0.3.40.0): Labour Restrictions comes off once its minimum time has run and the colony holds its floor without it. */
+    static boolean liftNow(int remainingDays, float stability, float floor) { return remainingDays <= 0 && stability - LABOUR_STABILITY >= floor; }
+
+    /** Lifts a Labour Restrictions edict Autopilot enacted, free of IndEvo's early-removal unrest (its minimum time has run). */
+    static boolean liftLabour(List<MarketAPI> markets) {
+        for (MarketAPI m : markets) {
+            if (CAMark.at(LABOUR_MARK + m.getId()) == null) continue;
+            MarketConditionAPI mc = m.getCondition(LABOUR);
+            if (mc == null || !(mc.getPlugin() instanceof EdictAPI)) {   // gone: you lifted it, so it isn't enacted again for the hold
+                CAMark.clear(LABOUR_MARK + m.getId());
+                CAMark.set(LABOUR_HOLD + m.getId(), CAMark.now());
+                continue;
+            }
+            EdictAPI e = (EdictAPI) mc.getPlugin();
+            if (!liftNow(e.getRemainingDays(), CAStability.now(m), CAStability.floor(m))) continue;
+            String name = mc.getName();
+            e.removeWithoutPenalty();
+            m.reapplyConditions();
+            CAMark.clear(LABOUR_MARK + m.getId());
+            CALog.did(m.getName() + ": Lifted " + name + ".");
+            return true;
+        }
+        return false;
+    }
     /** Edict_ForcedRelocation: stability at every colony of the faction in the system. */
     static final float RELOCATION_STABILITY = -3f;
 
@@ -265,10 +299,12 @@ public class CAIndEvo {
         return true;
     }
 
-    /** The edict this colony should run, or null. Harsh edicts (forced labour, cleansing, single-child, labour limits) are never automated. */
+    /** The edict this colony should run, or null. Harsh edicts (forced labour, cleansing, single-child) are never automated; Labour Restrictions only as a stability fix (0.3.40.0). */
     static String wantedEdict(MarketAPI m, CAData.Profile prof) {
         // 0.3.38.0: Lockdown cuts output to 30% for 93 days, so only while the colony is under siege or invasion
-        if (CAThreat.isHigh(m) && CASiege.held(m)) return "IndEvo_edict_lockdown";
+        if (CAThreat.isHigh(m) && (CASiege.held(m) || (m.getStarSystem() != null && CASiege.incoming(m.getStarSystem()) != null))) return "IndEvo_edict_lockdown";
+        // 0.3.40.0: Labour Restrictions (+4 stability, -1 on every industry line) while the colony is under its stability floor
+        if (CAStability.below(m) && !m.isFreePort() && !labourHeld(m)) return LABOUR;
         if (prof == CAData.Profile.WAR) return "IndEvo_edict_deadlines";
         if (prof == CAData.Profile.GROWTH && m.getSize() < 5) return "IndEvo_edict_forced_reloc";
         if (prof == CAData.Profile.INCOME || prof == CAData.Profile.BALANCED || prof == CAData.Profile.SELF || prof == CAData.Profile.MATERIALS) return "IndEvo_edict_ind_incent";
@@ -316,6 +352,7 @@ public class CAIndEvo {
                     continue;
                 }
                 CALog.forget(key);
+                if (LABOUR.equals(id)) CAMark.set(LABOUR_MARK + m.getId(), CAMark.now());   // 0.3.40.0: Autopilot's own, lifted by liftLabour
                 CALog.did(m.getName() + ": Enacted " + spec.getName() + ".");   // 0.3.8.6: the action only
                 return true;
             } catch (Throwable t) {

@@ -1045,6 +1045,8 @@ public class CAExpansion {
         float adminMonthly;
         Map<String, Long> skip;
         long now;
+        /** 0.3.40.0: spare Coronal Portals (Autopilot Storage and your cargo), counted on first use; -1 not yet. */
+        float portals = -1f;
     }
 
     static Ctx ctx(CAData d, CASettings s) { return ctx(d, s, true); }
@@ -1355,8 +1357,8 @@ public class CAExpansion {
         r.threat = threatCost(h, size);
         r.value = valueOf(r.deposits, hab, r.world, r.hazard, r.crisis, r.admin, r.threat, CASurvival.keptShare());   // 0.3.0.9: survival mode's corruption
         // 0.3.38.0: a usable Coronal Hypershunt in reach with a Coronal Portal to spare, and the system's other good sites
-        r.shunt = shuntSlot(p);
-        List<Float> others = otherSites(p, sys);
+        r.shunt = shuntSlot(p, x);
+        List<Float> others = otherSites(p, sys, s, x);
         r.sites = others.size();
         r.neighbors = neighborBonus(others);
         float kept = CASurvival.keptShare();
@@ -1511,13 +1513,14 @@ public class CAExpansion {
     }
 
     /** The values (deposits and the habitable bonus at VALUE_SIZE) of the system's other surveyed, unsettled planets that have any. */
-    static List<Float> otherSites(PlanetAPI p, StarSystemAPI sys) {
+    static List<Float> otherSites(PlanetAPI p, StarSystemAPI sys, CASettings s, Ctx x) {
         List<Float> out = new ArrayList<Float>();
         if (sys == null) return out;
         for (PlanetAPI o : sys.getPlanets()) {
             if (o == p || o.isStar()) continue;
             MarketAPI om = o.getMarket();
             if (om == null || om.isInEconomy() || om.getSurveyLevel() != MarketAPI.SurveyLevel.FULL) continue;
+            try { if (blocked(o, s, x, false) != null) continue; } catch (Throwable t) { continue; }   // a planet that can't be settled adds nothing
             boolean hab = om.hasCondition(Conditions.HABITABLE);
             float v = deposits(om, hab, null) + (hab ? HAB_BONUS : 0f);
             if (v > 0f) out.add(v);
@@ -1533,13 +1536,16 @@ public class CAExpansion {
      * (ItemEffectsRepo.CORONAL_PORTAL). Counted only with a portal in Autopilot Storage or your cargo, at a vanilla Light
      * Industry's output at VALUE_SIZE, on the deposits' scale.
      */
-    static float shuntSlot(PlanetAPI p) {
+    static float shuntSlot(PlanetAPI p, Ctx x) {
         try {
-            float spare = CAStores.count(com.fs.starfarer.api.impl.campaign.ids.Items.CORONAL_PORTAL);
-            CampaignFleetAPI pf = Global.getSector().getPlayerFleet();
-            if (pf != null) spare += pf.getCargo().getQuantity(com.fs.starfarer.api.campaign.CargoAPI.CargoItemType.SPECIAL,
-                    new com.fs.starfarer.api.campaign.SpecialItemData(com.fs.starfarer.api.impl.campaign.ids.Items.CORONAL_PORTAL, null));
-            if (spare < 1f) return 0f;
+            if (x.portals < 0f) {   // once a scan
+                float spare = CAStores.count(com.fs.starfarer.api.impl.campaign.ids.Items.CORONAL_PORTAL);
+                CampaignFleetAPI pf = Global.getSector().getPlayerFleet();
+                if (pf != null) spare += pf.getCargo().getQuantity(com.fs.starfarer.api.campaign.CargoAPI.CargoItemType.SPECIAL,
+                        new com.fs.starfarer.api.campaign.SpecialItemData(com.fs.starfarer.api.impl.campaign.ids.Items.CORONAL_PORTAL, null));
+                x.portals = spare;
+            }
+            if (x.portals < 1f) return 0f;
             com.fs.starfarer.api.util.Pair<SectorEntityToken, Float> tap =
                     com.fs.starfarer.api.impl.campaign.econ.impl.PopulationAndInfrastructure.getNearestCoronalTap(p.getLocationInHyperspace(), true);
             if (tap == null || tap.one == null || tap.two == null || tap.two > com.fs.starfarer.api.impl.campaign.econ.impl.ItemEffectsRepo.CORONAL_TAP_LIGHT_YEARS) return 0f;

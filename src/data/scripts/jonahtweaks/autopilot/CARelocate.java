@@ -49,6 +49,8 @@ import java.util.List;
 public final class CARelocate {
     private CARelocate() { }
 
+    /** The game's own abandon limit (AbandonMarketPluginImpl.MAX_SIZE as shipped; a mod can raise that field). */
+    static final int VANILLA_ABANDON_SIZE = 4;
     /** The candidate must score this many times the colony. */
     static final float RATIO = 2f;
     /** Credits a month the move must add at least. */
@@ -201,7 +203,7 @@ public final class CARelocate {
         if (c.mode != CAData.Mode.AUTO) return "it's not on Auto";
         if (c.noAbandon) return "you set it to Never abandon";   // 0.3.34.0
         // 0.3.38.0: a colony over the game's own abandon size (a mod raised it) goes only on Ask first, never on Auto
-        if (m.getSize() > AbandonMarketPluginImpl.MAX_SIZE && CAData.settings().abandonMode >= 2) return "it's over size " + AbandonMarketPluginImpl.MAX_SIZE + ", so only Ask first offers it";
+        if (m.getSize() > VANILLA_ABANDON_SIZE && CAData.settings().abandonMode >= 2) return "it's over size " + VANILLA_ABANDON_SIZE + ", so only Ask first offers it";
         if (CASiege.held(m)) return "it's under siege";
         if (m.getDaysInExistence() < MIN_AGE_DAYS) return "it's under a year old";
         if (!c.locks.isEmpty()) return "it has a locked building";

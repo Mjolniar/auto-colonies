@@ -35,6 +35,8 @@ public class CASettings {
     // past CASurplus.RICH over the line every Approve/Auto colony spends from the surplus (false, also older saves); true: the focus world only
     public boolean surplusFocusOnly = false;
     // 0.3.0.0 (A3): richIncomeRef (the old pause's reference, unused since 0.2.34.1) is gone; CAXStream drops it from older saves
+    /** 0.3.40.0: false (also older saves): Auto colonies' Vulpoid workforces are assigned (CAVulpoids). */
+    public boolean noWorkforces = false;
     public boolean noWonders = false;  // false (also older saves): spending freely builds the Daedalus Array and Bifrost gates (CAWonders)
     /** Announcement voice (0.2.41.0): 0 Machine (default, also older saves), 1 Plain. */
     public int voice = 0;
@@ -69,6 +71,8 @@ public class CASettings {
     public int balance = 0;
     /** 0.3.36.0: Tech (CATech): 0 Mixed, as every save before it, 1 High tech, 2 Luddic. */
     public int tech = 0;
+    /** 0.3.40.0: AI cores were Off when Tech went to Luddic, so leaving Luddic leaves them Off. */
+    public boolean techCoresOff = false;
     public String stationLine = "score";  // score, low, mid, high
     public boolean useAICores = false;
     public int alphaMode = 0;             // 0 only where removable (default), 1 anywhere, 2 never
@@ -493,11 +497,12 @@ public class CASettings {
     public static final String[] ALPHA_NAMES = {"Only where removable", "Anywhere", "Never"};
     public static final String[] CORE_RISK_NAMES = {"More where defended", "Never inspected", "No limit", "Small colonies only"};
     public static final String[] INSPECTION_NAMES = {"Advise", "Resist where defended", "Off"};
-    public static final String[] STATION_IDS = {"score", "low", "mid", "high", "imperium", "diable", "roider"};
-    public static final String[] STATION_NAMES = {"Pick by score", "Low tech", "Midline", "High tech", "Imperium", "Diable Avionics", "Roider Union"};
+    public static final String[] STATION_IDS = {"score", "low", "mid", "high", "imperium", "diable", "roider", "phaselab"};
+    public static final String[] STATION_NAMES = {"Pick by score", "Low tech", "Midline", "High tech", "Imperium", "Diable Avionics", "Roider Union", "Phase Lab"};
     /** The first station of each line; a line whose station the game doesn't have (its mod is off) isn't offered and counts as Pick by score. */
     public static final String[] STATION_STARTERS = {null, "orbitalstation", "orbitalstation_mid", "orbitalstation_high", "ii_orbitalstation",
-            "diableavionics_orbitalstation", "roider_orbitalstation"};   // 0.3.6.3: Diable Avionics and Roider Union
+            "diableavionics_orbitalstation", "roider_orbitalstation",   // 0.3.6.3: Diable Avionics and Roider Union
+            "dpl_orbitalstation"};   // 0.3.40.0: Domain Phase Lab (buildable after its deal with Ross Higgs)
 
     /** The station the line starts with, or null for Pick by score (also when that station's mod isn't enabled). */
     public static String stationStarter(String line) {

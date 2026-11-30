@@ -5,13 +5,14 @@ import com.fs.starfarer.api.campaign.SpecialItemSpecAPI;
 
 /**
  * 0.3.36.0: Tech, which technology the empire runs on (Settings, Playstyle), beside Balance and Profile:
- * - Mixed: stations by score, AI cores as Profile sets them, every colony item.
- * - High tech: the high-tech station line, AI cores as Profile sets them (never Off).
+ * - Mixed: stations by score (or the line you pick), every AI core and colony item your other settings allow.
+ * - High tech: the high-tech station line.
  * - Luddic: the low-tech station line, AI cores Off, and no colony item the Luddic Path counts (its pather tags). The game's
  *   Pather interest in a building is its AI core and its item only (BaseIndustry.getPatherInterest), so a Luddic colony gives
  *   the cells nothing. Items already installed stay where they are.
- * CASettings.tech holds it: 0 Mixed (every save before it), 1 High tech, 2 Luddic. It writes stationLine and, for Luddic and
- * back, the AI cores row; Profile leaves AI cores Off while Tech is Luddic (CAProfile.apply and match).
+ * CASettings.tech holds it: 0 Mixed (every save before it), 1 High tech, 2 Luddic. It writes stationLine and, for Luddic,
+ * useAICores (0.3.40.0: only that field, so the AI cores row comes back as it was on leaving Luddic; techCoresOff remembers
+ * cores that were already Off). Profile leaves AI cores alone while Tech is Luddic (CAProfile.apply and match).
  */
 public final class CATech {
     private CATech() { }
@@ -23,7 +24,7 @@ public final class CATech {
     /** One sentence each, for the settings descriptions. */
     public static final String[] DESC = {
             "Mixed picks stations by score and uses every AI core and colony item your other settings allow.",
-            "High tech builds the high-tech station line and uses AI cores as your Profile sets them.",
+            "High tech builds the high-tech station line.",
             "Luddic builds low-tech stations and uses no AI cores and no colony items the Luddic Path cares about, so Pather cells have nothing to go after."};
 
     public static int of(CASettings s) { return s == null ? MIXED : Math.max(MIXED, Math.min(LUDDIC, s.tech)); }
@@ -47,21 +48,33 @@ public final class CATech {
         return -1;
     }
 
-    /** Pure: the AI cores row value to set when Tech changes, or -1 to leave it (profile: CAProfile.match before the change, -1 Custom). */
-    static int coresFor(int was, int v, int coresNow, int profile) {
-        if (v == LUDDIC) return 0;
-        if (was == LUDDIC || coresNow == 0) return CAProfile.AI_CORES[profile < 0 ? CAProfile.NORMAL : profile];
-        return -1;
+    /** Pure: AI cores on or off after a Tech change. was, v: Tech before and after; on: cores now; wereOff: they were Off before Luddic. */
+    static boolean coresAfter(int was, int v, boolean on, boolean wereOff) {
+        if (v == LUDDIC) return false;
+        if (was == LUDDIC) return !wereOff;
+        return on;
     }
 
-    public static void apply(CASettings s, int v) {
+    public static void apply(CASettings s, int v) { apply(s, v, false); }
+
+    /** keepLine: the Stations row was set in the same save (LunaLib), so the station line stays as that row set it. */
+    public static void apply(CASettings s, int v, boolean keepLine) {
         if (s == null || v < 0 || v >= NAMES.length) return;
-        int was = of(s), profile = CAProfile.match(s), cores = CAPresets.match(s, CAPresets.AI_CORES);
+        int was = of(s);
+        if (v == LUDDIC && was != LUDDIC) s.techCoresOff = !s.useAICores;
+        s.useAICores = coresAfter(was, v, s.useAICores, s.techCoresOff);
         s.tech = v;
-        s.stationLine = LINE[v];
-        int set = coresFor(was, v, cores, profile);
-        if (set >= 0) CAPresets.apply(s, CAPresets.AI_CORES, set);
+        if (!keepLine) s.stationLine = LINE[v];
         CAAuto.nextPass.clear();
+    }
+
+    /** After Reset to recommended: Tech is a pick that stays, so its station line and Luddic's AI cores Off are written again. */
+    static void reapply(CASettings s) {
+        if (s == null) return;
+        int v = of(s);
+        if (v == MIXED) return;
+        s.stationLine = LINE[v];
+        if (v == LUDDIC) { s.techCoresOff = false; s.useAICores = false; }   // the reset turned cores on: leaving Luddic keeps them on
     }
 
     /** The Settings page's click: Mixed, High tech, Luddic, then Mixed again. */

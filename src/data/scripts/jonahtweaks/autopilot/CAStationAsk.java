@@ -52,22 +52,38 @@ public class CAStationAsk implements InteractionDialogPlugin {
         return out;
     }
 
-    /** Daily: whether to ask now. */
+    /** 0.3.40.0: CAMark key of a line the prompt has offered (or that was open when you set the Stations row). */
+    static final String SEEN = "stline:";
+
+    static void markSeen(List<Integer> lines) { for (int v : lines) CAMark.set(SEEN + CASettings.STATION_IDS[v], CAMark.now()); }
+
+    /** Pure (0.3.40.0): ask when a line is open that was never offered, with two or more to choose between. */
+    static boolean shouldAsk(int open, int unseen) { return open >= 2 && unseen > 0; }
+
+    /**
+     * Daily: whether to ask now. 0.3.40.0: asked before the first station as before, and again whenever a line you haven't
+     * been offered becomes buildable (a blueprint, a deal), also with stations already built: the choice is yours. A Stations
+     * row you set before this version counts as offered. Not asked while the row is on Only where they pay.
+     */
     public static void daily() {
         hold = false;
         CAData d = CAData.get();
         CASettings s = d.settings;
-        if (d.stationAsked) return;
-        if (s.playerSet().contains("stationLine") || s.playerSet().contains("noStationPlan") || s.noStationPlan) { d.stationAsked = true; return; }
+        if (s.noStationPlan) { d.stationAsked = true; return; }
         List<MarketAPI> ms = Misc.getPlayerMarkets(false);
-        for (MarketAPI m : ms) if (hasStation(m)) { d.stationAsked = true; return; }
         MarketAPI first = null;
         for (MarketAPI m : ms) {
             CAData.Mode mo = d.colony(m.getId()).mode;
             if ((mo == CAData.Mode.APPROVE || mo == CAData.Mode.AUTO) && !CAStations.stepsFor(m).isEmpty()) { first = m; break; }
         }
         if (first == null) return;
-        if (openLines(first).size() < 2) { d.stationAsked = true; return; }   // nothing to choose between
+        List<Integer> open = openLines(first);
+        int unseen = 0;
+        for (int v : open) if (CAMark.at(SEEN + CASettings.STATION_IDS[v]) == null) unseen++;
+        boolean yours = s.playerSet().contains("stationLine") || s.playerSet().contains("noStationPlan");
+        if (yours && CAMark.keys(SEEN).isEmpty()) { markSeen(open); d.stationAsked = true; return; }   // set before 0.3.40.0: your choice stands
+        if (!shouldAsk(open.size(), unseen)) { markSeen(open); d.stationAsked = true; return; }
+        d.stationAsked = false;   // Watch shows the prompt only while this is false; the answer sets it again
         hold = true;
         colonyId = first.getId();
         if (!Global.getSector().hasTransientScript(Watch.class)) Global.getSector().addTransientScript(new Watch());
@@ -83,18 +99,22 @@ public class CAStationAsk implements InteractionDialogPlugin {
             catch (Throwable ignored) { }
             MarketAPI m = market();
             TextPanelAPI t = dialog.getTextPanel();
-            t.addPara("Pick " + (m == null ? "your colony" : m.getName()) + "'s first station line. Strength's measured against low tech.");   // 0.3.8.6: no question
-            float base = CAStations.strength("orbitalstation");
+            t.addPara("Pick your station line. Figures are against low tech.");   // 0.3.8.6: no question
+            float baseF = CAStations.firepower("orbitalstation"), baseD = CAStations.durability("orbitalstation");
             OptionPanelAPI o = dialog.getOptionPanel();
-            for (int v : m == null ? new ArrayList<Integer>() : openLines(m)) {
+            // 0.3.40.0: firepower (damage a second) first, the strongest line first
+            List<Integer> lines = m == null ? new ArrayList<Integer>() : openLines(m);
+            java.util.Collections.sort(lines, (x, y) -> Float.compare(CAStations.firepower(CASettings.stationStarter(CASettings.STATION_IDS[y])),
+                    CAStations.firepower(CASettings.stationStarter(CASettings.STATION_IDS[x]))));
+            for (int v : lines) {
                 String st = CASettings.stationStarter(CASettings.STATION_IDS[v]);
                 IndustrySpecAPI sp = Global.getSettings().getIndustrySpec(st);
-                float s = CAStations.strength(st);
-                String pct = s > 0f && base > 0f ? Math.round(100f * s / base) + "%" : "?";
-                t.addPara("%s: strength %s, %s, upkeep %s a month.", Misc.getHighlightColor(),
-                        CASettings.STATION_NAMES[v], pct, Misc.getDGSCredits(sp.getCost()), Misc.getDGSCredits(sp.getUpkeep()));
+                t.addPara("%s: firepower %s, hull %s, %s, upkeep %s.", Misc.getHighlightColor(),
+                        CASettings.STATION_NAMES[v], pct(CAStations.firepower(st), baseF), pct(CAStations.durability(st), baseD),
+                        Misc.getDGSCredits(sp.getCost()), Misc.getDGSCredits(sp.getUpkeep()));
                 o.addOption(CASettings.STATION_NAMES[v], v);
             }
+            markSeen(lines);
             o.addOption(CASettings.STATION_NAMES[0], 0);
             o.setShortcut(0, Keyboard.KEY_ESCAPE, false, false, false, true);
         } catch (Throwable e) {
@@ -103,6 +123,9 @@ public class CAStationAsk implements InteractionDialogPlugin {
             dialog.getOptionPanel().addOption(CASettings.STATION_NAMES[0], 0);
         }
     }
+
+    /** Pure: a figure as a percent of the low-tech station's, "?" when either is unknown. */
+    static String pct(float v, float base) { return v > 0f && base > 0f ? Math.round(100f * v / base) + "%" : "?"; }
 
     public void optionSelected(String text, Object data) {
         try {

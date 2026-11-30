@@ -593,6 +593,8 @@ public class CASync {
         STEPS.put("TASC terraforming step", "terraform");
         STEPS.put("Industrial Evolution automation", "indevo");
         STEPS.put("Courier Port shipping", "indevo");
+        STEPS.put("tribute demands", "diplomacy");   // 0.3.40.0
+        STEPS.put("Vulpoid workforces", "policies");
     }
 
     /** CAStep: whether a step runs today. */

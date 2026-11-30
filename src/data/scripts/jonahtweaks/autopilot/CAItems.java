@@ -93,7 +93,7 @@ public class CAItems {
     /** itemScore in a given building: UAF's Garrison Transmitter does a third as much in ground defenses as in a port; never a forge it would pollute. */
     static float itemScore(String id, MarketAPI m, CAData.Profile p, Industry ind) {
         if (ind != null && wouldPollute(id, m, ind)) return 0f;
-        if (id.equals(CAModContent.ACCESS_ROUTER)) return CAModContent.routerScore(m, ind);   // 0.3.35.0: +35% Tech-Mining finds
+        if (id.equals(CAModContent.ACCESS_ROUTER)) return CATech.blocksItem(id) ? 0f : CAModContent.routerScore(m, ind);   // 0.3.35.0: +35% Tech-Mining finds
         // Vulpoids: the Lobster Bioforge ends an Organ Farm's organs; a Biotech Facility keeps them (OrganFarm, 0.2.38.0)
         if (id.equals("lobster_bioforge") && (ind == null || !ind.getId().equals("biofacility"))) return 0f;
         float sc = itemScore(id, m, p);
@@ -280,8 +280,34 @@ public class CAItems {
      * had arrived but wasn't in yet (two Orbital Fusion Lamps to Umuzi). A copy already at the colony wins a tie with one
      * that would have to be shipped there; a building with a copy on its way is left for it.
      */
+    static final String PRISTINE = "pristine_nanoforge", DIMENSIONAL = "uaf_dimen_nanoforge";
+
+    /** Pure (0.3.40.0): a score that sorts ahead of another item's for the same building. */
+    static float aheadOf(float own, float other) { return Math.max(own, other + 1f); }
+
+    static boolean waiting(String itemId) {
+        for (CAStores.Held h : CAStores.stacks()) {
+            CargoStackAPI st = h.stack;
+            if (st.isSpecialStack() && st.getSize() >= 1f && st.getSpecialDataIfSpecial() != null && itemId.equals(st.getSpecialDataIfSpecial().getId())) return true;
+        }
+        return false;
+    }
+
+    /** What a Pristine Nanoforge would score in this building (0 where it can't go). */
+    static float pristineScore(MarketAPI m, Industry ind, CAData.Profile profile, Map<String, Integer> deficit) {
+        try {
+            InstallableItemEffect e = ItemEffectsRepo.ITEM_EFFECTS.get(PRISTINE);
+            SpecialItemSpecAPI ps = Global.getSettings().getSpecialItemSpec(PRISTINE);
+            if (e == null || ps == null || !targets(ps).contains(ind.getId()) || !e.getUnmetRequirements(ind).isEmpty()) return 0f;
+            return CAValue.itemPlacement(m, ind, PRISTINE, e, itemScore(PRISTINE, m, profile, ind), profile, deficit);
+        } catch (Throwable t) { return 0f; }
+    }
+
     static List<Placement> placements(CAData d, List<MarketAPI> markets, List<CAStores.Held> unplaced, Map<String, Integer> deficit) {
         List<Placement> out = new ArrayList<Placement>();
+        // 0.3.40.0: with both waiting, UAF's Dimensional Nanoforge takes the forge first. Same +50% quality, and the Pristine
+        // one has other uses (research that takes one, special projects, trade), so it's the one left over
+        boolean pristineWaits = waiting(PRISTINE);
         for (CAStores.Held held : CAStores.stacks()) {
             CargoStackAPI stack = held.stack;
             if (!stack.isSpecialStack() || stack.getSize() < 1f) continue;
@@ -313,6 +339,7 @@ public class CAItems {
                     float sc = CAValue.itemPlacement(m, ind, spec.getId(), effect, itemScore(spec.getId(), m, c.profile, ind), c.profile, deficit);   // 0.3.0.0 (B1 fix, 02 section 9): credits a month, what its units really add here
                     if (sc > 0f) sc -= CAModContent.itemCrisisCost(m, ind);   // 0.3.35.0: Domain Phase Lab's mercenary crisis
                     if (sc > 0f && "roider_charter".equals(spec.getId())) sc += CAModContent.charterExtra(m, ind, c.profile);   // 0.3.39.0
+                    if (sc > 0f && pristineWaits && DIMENSIONAL.equals(spec.getId())) sc = aheadOf(sc, pristineScore(m, ind, c.profile, deficit));   // 0.3.40.0
                     if (sc <= 0f) continue;
                     out.add(new Placement(held, spec, data, m, ind, sc));
                     any = true;
@@ -429,6 +456,7 @@ public class CAItems {
     static boolean swapItem(CAData d, CASettings s, List<MarketAPI> markets, MarketAPI holder, SpecialItemSpecAPI spec, SpecialItemData data,
                             InstallableItemEffect effect, Set<String> targets, Map<String, Integer> deficit) {
         Industry best = null; MarketAPI bestM = null; float bestGain = 0f;
+        if (PRISTINE.equals(spec.getId()) && waiting(DIMENSIONAL)) return false;   // 0.3.40.0: the Dimensional one goes first
         for (MarketAPI m : markets) {
             if (CAHypershunt.is(m) || !CAMods.itemFits(spec.getId(), m)) continue;
             CAData.Colony c = d.colony(m.getId());
@@ -439,6 +467,7 @@ public class CAItems {
                 if (CAMods.leftToYou(ind.getId()) != null) continue;   // left to you: its item stays (0.2.45.0)
                 if (CAGarden.leaving(m, ind)) continue;   // 0.3.32.0
                 if (swapHeld(d, m, ind, spec.getId())) continue;   // 0.3.20.6: swapped out of here within the year
+                if (PRISTINE.equals(spec.getId()) && DIMENSIONAL.equals(old.getId())) continue;   // 0.3.40.0: same quality; the Pristine one keeps its other uses
                 try { if (!effect.getUnmetRequirements(ind).isEmpty()) continue; } catch (Throwable t) { continue; }
                 if (CALowProfile.pathBlocked(m, CALowProfile.itemInterest(spec) - CALowProfile.itemInterest(old.getId()))) continue;
                 float flatNow = itemScore(old.getId(), m, c.profile, ind), flatThen = itemScore(spec.getId(), m, c.profile, ind);
@@ -588,6 +617,7 @@ public class CAItems {
         Idle best = null; float bestV = 0f;
         for (Idle it : idleItems()) {
             if (!it.targets.contains(p.id) || !CAMods.itemFits(it.spec.getId(), m)) continue;
+            if (CATech.blocksItem(it.spec.getId())) continue;   // 0.3.40.0: Tech Luddic never installs it
             if (wouldPollute(it.spec.getId(), m, inst)) continue;   // never goes in there, so no reason to build for it
             if (CALowProfile.pathBlocked(m, CALowProfile.itemInterest(it.spec))) continue;   // nor past Low profile's Pather line
             try { if (!it.effect.getUnmetRequirements(inst).isEmpty()) continue; } catch (Throwable t) { continue; }

@@ -191,6 +191,9 @@ public class CAAuto {
             CAStep.run("Industrial Evolution automation", () -> { if (!auto.isEmpty() && mods.isModEnabled("IndEvo") && CACompat.linked("CAIndEvo")) CAIndEvo.run(auto); });
             CAStep.run("Courier Port shipping", () -> { if (!auto.isEmpty() && mods.isModEnabled("IndEvo") && CACompat.linked("CACourier")) CACourier.run(auto); });
         }
+        // 0.3.40.0: Vulpoids' workforces and Nexerelin's tribute demands (ids and names only, no class of either mod linked)
+        if (mods.isModEnabled(CAVulpoids.MOD)) CAStep.run("Vulpoid workforces", () -> CAVulpoids.run(auto));
+        if (mods.isModEnabled("nexerelin")) CAStep.run("tribute demands", () -> CATribute.run(auto));
         CAStep.guard("fleet limit", () -> CAFleetLimit.daily());   // 0.3.16.5: small fleets past the limit go home, every day
         CAStep.guard("Tech-Mining finds listener", () -> CATechMining.Finds.ensure());   // 0.3.16.7: transient, so added again after a load
         if (mods.isModEnabled("nexerelin")) {

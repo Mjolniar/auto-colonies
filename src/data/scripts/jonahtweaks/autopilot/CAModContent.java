@@ -150,18 +150,49 @@ public final class CAModContent {
     static float farmFactor(MarketAPI m) {
         if (m == null || !m.hasCondition(TOOLBOX_FOOD)) return 1f;
         int size = Math.max(1, m.getSize());
+        int day = CAEngine.today();
+        if (day >= 0 && day == farmDay && size == farmSize) return farmValue;   // the same colony size asked again today
+        float out = toolboxFactor(size);
         if (CAOddisz.on(CAOddisz.CURVES_MOD)) {
             try {
                 Class<?> st = Class.forName("toolboxeconomycurves.Settings", true, Global.getSettings().getScriptClassLoader());
                 Object curve = CARefl.invoke(CARefl.method(st, "curve"), null);
                 double f = ((Number) CARefl.invoke(CARefl.method(curve.getClass(), "farmFood", int.class), curve, size)).doubleValue();
-                if (f >= 1 && f < 10000) return (float) f;
+                if (f >= 1 && f < 10000) out = (float) f;
             } catch (Throwable ignored) { }
         }
-        return toolboxFactor(size);
+        farmDay = day; farmSize = size; farmValue = out;
+        return out;
     }
 
     static final String TOOLBOX_FOOD = "aotd_toolbox_food_corrector";
+
+    static final String PARTS = "IndEvo_parts";
+
+    /** Pure: Ship Components a Heavy Industry or Orbital Works makes at this colony size. */
+    static int partsSupply(int size) { return Math.max(0, Math.min(size - 3, 3)); }
+
+    /** Industrial Evolution's Ship Components are on (its IndEvo_ScrapYard setting) and the good exists. */
+    static boolean indEvoParts() {
+        int day = CAEngine.today();
+        if (day >= 0 && day == partsDay) return partsOn;   // asked once a game day
+        boolean on = false;
+        try {
+            if (Global.getSettings().getCommoditySpec(PARTS) != null) {
+                Class<?> st = Class.forName("indevo.utils.helper.Settings", true, Global.getSettings().getScriptClassLoader());
+                on = Boolean.TRUE.equals(CARefl.invoke(CARefl.method(st, "getBoolean", String.class), null, "IndEvo_ScrapYard"));
+            }
+        } catch (Throwable t) { on = false; }
+        partsDay = day; partsOn = on;
+        return on;
+    }
+
+    /** The day's answers (cleared on load, CAReset): Industrial Evolution's setting, and the last farm factor asked. */
+    static int partsDay = Integer.MIN_VALUE, farmDay = Integer.MIN_VALUE, farmSize = -1;
+    static boolean partsOn = false;
+    static float farmValue = 1f;
+
+    static void reset() { partsDay = Integer.MIN_VALUE; farmDay = Integer.MIN_VALUE; farmSize = -1; partsOn = false; farmValue = 1f; }
 
     /** Pure: Theory of Toolbox's own factor, 2^(size - 1). */
     static float toolboxFactor(int size) { return (float) Math.pow(2.0, Math.max(1, size) - 1); }
@@ -178,6 +209,7 @@ public final class CAModContent {
         if (m == null || p == null || p.id == null) return;
         try {
             String id = p.id;
+            int foodDelta = 0;   // supplyChange leaves p.supplied as it was, so the rules' food changes are carried to the Toolbox factor
             for (LineRule r : RULES) {
                 if (!m.hasCondition(r.cond) || (r.unless != null && m.hasCondition(r.unless)) || !r.hits(id, inst)) continue;
                 String why = CAConditions.name(r.cond);
@@ -185,6 +217,7 @@ public final class CAModContent {
                     for (Map.Entry<String, Integer> e : new ArrayList<Map.Entry<String, Integer>>(p.supplied.entrySet())) {
                         int d = ruleDelta(e.getValue() == null ? 0 : e.getValue(), r.delta, false);
                         if (d != 0) CAEngine.supplyChange(p, e.getKey(), d, deficit, why);
+                        if ("food".equals(e.getKey())) foodDelta += d;
                     }
                 } else if (r.add) {
                     if (!p.supplied.containsKey(r.com)) CAEngine.supply(p, r.com, r.delta, deficit);
@@ -192,6 +225,7 @@ public final class CAModContent {
                     Integer u = p.supplied.get(r.com);
                     int d = ruleDelta(u == null ? 0 : u, r.delta, false);
                     if (d != 0) CAEngine.supplyChange(p, r.com, d, deficit, why);
+                    if ("food".equals(r.com)) foodDelta += d;
                 }
             }
             if (m.hasCondition(PROD_UNION) && tagged(inst, id, "heavyindustry")) {
@@ -208,7 +242,11 @@ public final class CAModContent {
             }
             if (m.hasCondition(ALGAE)) {
                 if (id.equals("lightindustry")) CAEngine.supply(p, "drugs", ALGAE_DRUGS, deficit);
-                else if (id.equals("aquaculture") && p.supplied.containsKey("food")) CAEngine.supplyChange(p, "food", ALGAE_FOOD, deficit, "Algae Blooms");
+                else if (id.equals("aquaculture") && p.supplied.containsKey("food")) {
+                    int d = ruleDelta(p.supplied.get("food"), ALGAE_FOOD, false);
+                    if (d != 0) CAEngine.supplyChange(p, "food", d, deficit, "Algae Blooms");
+                    foodDelta += d;
+                }
             }
             if ((m.hasCondition(HEPHAESTUS) || m.hasCondition(HEPHAESTUS_H)) && (id.equals("heavyindustry") || id.equals("orbitalworks"))) {
                 CAEngine.demand(p, "marines", m.getSize(), deficit);
@@ -219,11 +257,17 @@ public final class CAModContent {
                 int extra = sindriaExtra(fuel == null ? 0 : fuel);
                 if (extra > 0) CAEngine.supplyChange(p, "fuel", extra, deficit, "Sindrian refinery mastery");
             }
+            // 0.3.40.0: Industrial Evolution's Ship Components (ResourceCondition.applyParts): a forge makes min(size - 3, 3) and needs the colony's size
+            if ((id.equals("heavyindustry") || id.equals("orbitalworks")) && m.hasCondition("IndEvo_ressCond") && indEvoParts()) {
+                int sup = partsSupply(m.getSize());
+                if (sup > 0 && !p.supplied.containsKey(PARTS)) CAEngine.supply(p, PARTS, sup, deficit);
+                CAEngine.demand(p, PARTS, m.getSize(), deficit);
+            }
             // last: Theory of Toolbox multiplies a farm's whole food line, the conditions' changes included
             if (farm(inst, id)) {
                 float f = farmFactor(m);
                 Integer food = p.supplied.get("food");
-                int extra = farmExtra(food == null ? 0 : food, f);
+                int extra = farmExtra(Math.max(0, (food == null ? 0 : food) + foodDelta), f);
                 if (extra > 0) {
                     CAEngine.supplyChange(p, "food", extra, deficit, "Theory of Toolbox's farm output (x" + Math.round(f) + ")");
                     int base = id.equals("aquaculture") ? m.getSize() : Math.max(0, m.getSize() - 3);

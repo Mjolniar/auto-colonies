@@ -86,8 +86,8 @@ public class CAPresets {
     static final int[] STORY_RULE = {0, 1, 2, 2}, STORY_CAP = {-1, -1, 2, 5};
 
     /** CASettings.STATION_NAMES, then "Only where they pay" (noStationPlan: no station planned at every colony, the line kept). */
-    static final String[] STATION_NAMES = {"Pick by score", "Low tech", "Midline", "High tech", "Imperium", "Diable Avionics", "Roider Union", "Only where they pay"};
-    public static final int STATIONS_ONLY_WHERE_THEY_PAY = 7;   // 0.3.6.3: after Diable Avionics and Roider Union
+    static final String[] STATION_NAMES = {"Pick by score", "Low tech", "Midline", "High tech", "Imperium", "Diable Avionics", "Roider Union", "Phase Lab", "Only where they pay"};
+    public static final int STATIONS_ONLY_WHERE_THEY_PAY = 8;   // 0.3.6.3: after the lines (0.3.40.0: Phase Lab added)
 
     /** 0.3.2.0: Production: Off (the 0.3.1.0 picks), Light, Full; each value's floors (index 0 unused: Off keeps them). */
     static final String[] PRODUCTION_NAMES = CASettings.PRODUCTION_NAMES;

@@ -53,6 +53,12 @@ public class CAEstimates {
 
     static void note(CAEngine.Pick p, String text) { p.lines.add(text + " (estimated)"); }
 
+    /** Pure (0.3.40.0): the Supercomputer's income bonus by the planet's cold. */
+    static float supComBonus(boolean cold, boolean veryCold) { return veryCold ? 0.20f : cold ? 0.15f : 0.05f; }
+
+    /** Pure (0.3.40.0): the Supercomputer's worth a month: its bonus on the system's income, less a Gamma core about every 93 days. */
+    static float supComValue(float bonus, float systemIncome, float gammaPrice) { return bonus * Math.max(0f, systemIncome) - Math.max(0f, gammaPrice) * 30f / 93f; }
+
     /** Pure (0.3.35.0): the Tributary Port's income and accessibility bonus at this relation with Trinity Worlds (0 below 0.25). */
     static float tributeBonus(float rel) { return rel >= 0.75f ? 0.15f : rel >= 0.5f ? 0.10f : rel >= 0.25f ? 0.05f : 0f; }
 
@@ -81,7 +87,25 @@ public class CAEstimates {
             p.fx[0] += per * s * share;
             note(p, "Produces the commodity of a VPC chip from Autopilot Storage" + (share < 1f ? " (" + Math.round(share * 100f) + "% above what the colony makes already)" : ""));
         } else if (id.equals("IndEvo_AdInfra")) {
-            p.fx[0] += 1500f * s; note(p, "Boosts output of matching industries in this system");
+            // 0.3.40.0 (CentralizationBureau): with a Gamma core, +1 on every line of each industry here that another colony of
+            // yours in the system also has. Nothing without a core, or with no industry shared
+            float v = 0f;
+            try {
+                for (com.fs.starfarer.api.campaign.econ.Industry ind : m.getIndustries()) {
+                    if (!ind.isIndustry() || ind.isHidden()) continue;
+                    boolean shared = false;
+                    for (MarketAPI o : com.fs.starfarer.api.util.Misc.getMarketsInLocation(m.getContainingLocation(), m.getFactionId()))
+                        if (o != m && o.hasIndustry(ind.getId())) shared = true;
+                    if (!shared) continue;
+                    for (com.fs.starfarer.api.campaign.econ.MutableCommodityQuantity q : ind.getAllSupply())
+                        if (q.getQuantity().getModifiedInt() > 0) v += com.fs.starfarer.api.Global.getSettings().getCommoditySpec(q.getCommodityId()).getBasePrice() * CAEngine.unitValue;
+                }
+            } catch (Throwable ignored) { }
+            boolean cores = false;   // no bonus without an AI core in it
+            try { cores = CAData.settings().useAICores && (m.hasIndustry("IndEvo_AdInfra") || CAStores.count("gamma_core") + CAStores.count("beta_core") + CAStores.count("alpha_core") > 0f); } catch (Throwable ignored) { }
+            if (!cores) v = 0f;
+            p.fx[0] += v;
+            note(p, v > 0f ? "Centralization Bureau: +1 on the lines of industries your other colonies here share. Needs an AI core" : "No industry here is shared with another colony of yours in the system");
         } else if (id.equals("IndEvo_ComArray")) {
             p.fx[4] += 0.25f; note(p, "Larger local fleets, shared across relays in the system");
         } else if (id.equals("IndEvo_IntArray")) {
@@ -97,7 +121,14 @@ public class CAEstimates {
         } else if (id.equals("IndEvo_ScrapYard")) {
             p.fx[0] += 1200f * s; p.fx[5] -= 0.1f; note(p, "More production from salvaged hulls, lower ship quality");
         } else if (id.equals("IndEvo_SupCom")) {
-            p.fx[0] += 1000f * s; note(p, "Research output from shackled AI");
+            // 0.3.40.0 (Supercomputer.getCurrentIncrease): income +5% (+15% cold, +20% very cold) at every colony of yours in the
+            // system while it has an AI core to burn (a Gamma core lasts about 93 days)
+            float b = supComBonus(m.hasCondition("cold"), m.hasCondition("very_cold")), sys = 0f, core = 0f;
+            try { for (MarketAPI o : com.fs.starfarer.api.util.Misc.getMarketsInLocation(m.getContainingLocation(), m.getFactionId())) sys += Math.max(0f, CAMemo.gross(o)); } catch (Throwable ignored) { sys = gross; }
+            try { core = com.fs.starfarer.api.Global.getSettings().getCommoditySpec("gamma_core").getBasePrice(); } catch (Throwable ignored) { }
+            // it burns cores from its own shared storage, which Autopilot doesn't stock: a new one counts nothing, one that runs keeps its worth
+            if (m.hasIndustry("IndEvo_SupCom")) p.fx[0] += supComValue(b, sys, core);
+            note(p, "Supercomputer: income +" + Math.round(b * 100f) + "% at your colonies in the system while you stock its AI cores");
         } else if (id.equals("IndEvo_pirateHaven")) {
             // 0.3.37.0 (PirateSubpopulationCondition): the base cancels its subpopulation's -2; +2 with pirates at Neutral or better
             boolean friendly = false;

@@ -111,9 +111,14 @@ public final class CALunaSync {
         r = row(RADIO, "tech", "Tech", "Sets which technology your colonies use. Mixed picks stations by score, High tech builds the high-tech station line, "
                 + "and Luddic builds low-tech stations and uses no AI cores or colony items the Luddic Path targets, so Pather cells have nothing to go after.");
         r.opts = CATech.NAMES.clone();
-        r.fields = new String[]{"tech", "stationLine", "useAICores", "coreRisk", "inspectionMode"};
+        r.fields = new String[]{"tech", "stationLine", "useAICores"};
         r.get = s -> CATech.name(s);
-        r.set = (s, v, b) -> { int i = CATech.index(String.valueOf(v)); if (i >= 0) CATech.apply(s, i); };
+        r.set = (s, v, b) -> {
+            int i = CATech.index(String.valueOf(v));
+            if (i < 0) return;
+            if (b == null) s.tech = i;   // a load: the fields it set come from their own rows
+            else CATech.apply(s, i, b.contains("p_station"));   // changed with Stations in one save: Stations keeps its line
+        };
         r = row(RADIO, "empire", "Empire mode", "Empire-wide directives follow this setting. In Off the autopilot takes no action, in Advisor it only "
                 + "recommends, in Approve it waits for administrator consent, and in Auto it executes immediately. Values set by "
                 + "the administrator are retained when the mode changes.");
@@ -392,6 +397,8 @@ public final class CALunaSync {
         bool("forge", "Forge may use up chips", "disableForgeVPC", true, "Requires Industrial Evolution.");
         bool("ship", "Courier shipping", "disableShipping", true, "Requires Industrial Evolution.");
         bool("stab", "Antimatter Stabilizers", "disableStabilizers", true, "Requires Emergent Threats IX Revival.");
+        bool("workforces", "Vulpoid workforces", "noWorkforces", true, "Auto colonies with a Vulpoid population get the workforces that add most, filling free capacity only. "
+                + "Workforces you assigned stay, and Clerks are left to you. Requires Vulpoids.");
         bool("repa", "Reverse engineering", "disableRepa", true, "Weapons and fighters in Storage are routed to the hub's research. Requires Reverse Engineered Private Arsenal.");
 
         header("adv_expand", "New colonies");

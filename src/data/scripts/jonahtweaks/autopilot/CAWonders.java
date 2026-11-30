@@ -44,7 +44,12 @@ public class CAWonders {
     static float systemAccess(StarSystemAPI sys) {
         float a = 0f;
         for (MarketAPI m : Misc.getMarketsInLocation(sys, com.fs.starfarer.api.impl.campaign.ids.Factions.PLAYER))
-            try { a += Math.max(0f, m.getAccessibilityMod().computeEffective(0f)); } catch (Throwable ignored) { }
+            try {
+                float own = m.getAccessibilityMod().getFlatBonus();
+                com.fs.starfarer.api.combat.MutableStat.StatMod net = m.getAccessibilityMod().getFlatBonus("aotd_bifrost");
+                if (net != null) own -= net.getValue();   // the network's own bonus (BifrostSection.getRawBonus leaves it out)
+                a += Math.max(0f, own);
+            } catch (Throwable ignored) { }
         return a;
     }
 
@@ -56,7 +61,7 @@ public class CAWonders {
      * together pay for both; the second also turns on the first gate's worth (haveWorth); after that each pays for itself.
      */
     static boolean gatePays(int active, float best, float second, float haveWorth, float cost) {
-        if (active <= 0) return best + second >= 2f * cost;
+        if (active <= 0) return second > 0f && best + second >= 2f * cost;   // a lone gate does nothing: the network needs two systems
         if (active == 1) return best + haveWorth >= cost;
         return best >= cost;
     }

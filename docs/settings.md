@@ -71,7 +71,7 @@ With LunaLib, the settings are in its menu (F3 by default) under Auto Colonies. 
 
 | Setting | Options | Default | What it does |
 |---|---|---|---|
-| Stations | Pick by score, Low tech, Midline, High tech, Imperium, Diable Avionics, Roider Union, Only where they pay | Pick by score | It builds stations from size 4 and upgrades them as colonies grow (Battlestation at 6, Star Fortress at 8, and a size sooner at the capital). It asks once before the first station (How it builds). Imperium needs Interstellar Imperium. |
+| Stations | Pick by score, Low tech, Midline, High tech, Imperium, Diable Avionics, Roider Union, Phase Lab, Only where they pay | Pick by score | It builds stations from size 4 and upgrades them as colonies grow (Battlestation at 6, Star Fortress at 8, and a size sooner at the capital). It asks you which line you want before the first station, and again whenever a new line becomes buildable, with each line's firepower (the damage it deals a second) and hull against low tech. Pick by score goes by firepower first. The mod lines need their mods, and Phase Lab also needs its deal with Ross Higgs. |
 | Take down buildings | Never, Clean up, Free hand | Clean up | Never means nothing comes down. Clean up removes industries that stopped paying, makes room for capital trade buildings and allows endgame changes. Free hand is Clean up plus Allow removals. |
 | Colony policies | Auto, Don't touch | Auto | Auto uses hazard pay, free port and edicts where they pay, and Don't touch leaves them alone. |
 
@@ -220,6 +220,7 @@ With LunaLib, the settings are in its menu (F3 by default) under Auto Colonies. 
 | Forge may use up chips | On, Off | On | Needs Industrial Evolution. |
 | Courier shipping | On, Off | On | It ships goods to a colony that's short, Domain-grade Parts and Ship Components included. Needs Industrial Evolution. |
 | Antimatter Stabilizers | On, Off | On | Needs Emergent Threats IX Revival. |
+| Vulpoid workforces | On, Off | On | Auto colonies with a Vulpoid population get the workforces that add most (Security Foxes where there are Pather cells, Servants, Customs Agents, Orbital Workers, Celebrities, Farmers, Mine Laborers). It only fills free capacity, workforces you assigned stay, and Clerks are left to you. Needs Vulpoids. |
 | Reverse engineering | On, Off | On | It sends weapons and fighters from your Storage to the hub's research. Needs Reverse Engineered Private Arsenal. |
 
 ### New colonies

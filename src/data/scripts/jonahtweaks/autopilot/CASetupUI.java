@@ -597,6 +597,7 @@ public class CASetupUI {
                 row(t, "Courier shipping", onOff(!s.disableShipping), on, "ship", true);
             }
             if (mod(CAPresets.IX)) row(t, "Antimatter Stabilizers", onOff(!s.disableStabilizers), on, "stab", true);
+            if (mod(CAVulpoids.MOD)) row(t, "Vulpoid workforces", onOff(!s.noWorkforces), on, "workforces", true);   // 0.3.40.0
             if (mod(CAOddisz.ARSENAL_MOD)) row(t, "Reverse engineering", onOff(!s.disableRepa), on, "repa", true);   // 0.3.11.5
         } else if ("adv_expand".equals(id)) {
             row(t, "Money for new colonies", CASettings.EXPAND_LINE_NAMES[clamp(s.expandLine, CASettings.EXPAND_LINE_NAMES.length)],
@@ -951,6 +952,7 @@ public class CASetupUI {
         else if (k.equals("ship")) s.disableShipping = !s.disableShipping;
         else if (k.equals("spec")) s.disableSpecialties = !s.disableSpecialties;
         else if (k.equals("stab")) s.disableStabilizers = !s.disableStabilizers;
+        else if (k.equals("workforces")) s.noWorkforces = !s.noWorkforces;   // 0.3.40.0
         else if (k.equals("repa")) s.disableRepa = !s.disableRepa;
         else if (k.equals("defense")) s.disableDefenseFleets = !s.disableDefenseFleets;
         else if (k.equals("war")) s.warLevel = (CAWarPolicy.clamp(s.warLevel) + 1) % CAWarPolicy.LEVEL_NAMES.length;   // 0.3.0.0 (WS-E): War level
