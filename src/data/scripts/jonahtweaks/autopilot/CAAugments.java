@@ -754,7 +754,8 @@ public class CAAugments {
                 Float next = nextRun.get(m.getId());
                 if (sig.equals(lastSig.get(m.getId())) && next != null && now < next) continue;
                 lastSig.put(m.getId(), sig);
-                nextRun.put(m.getId(), now + 7f);
+                // plan 2026-11-30 (change 8): a colony's second weekly turn of a session comes 1 to 7 days after its first, by its slot, so the colonies re-plan on different days
+                nextRun.put(m.getId(), CATime.staggered("augments|" + m.getId(), now, 7f, CATime.slot("augments", m.getId())) + 7f);
                 Plan pl = plan(m, c, profile);
                 if (!pl.changes()) {
                     if (CAMark.at(REFIT_OK + m.getId()) == null) d.augRefit().remove(m.getId());   // 0.3.9.2 (J L2): a crew booked for a change no longer planned is let go

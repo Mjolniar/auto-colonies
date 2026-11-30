@@ -56,8 +56,14 @@ public class CAApprovalDialog implements InteractionDialogPlugin {
 
     static float timer = 0f;
     static long safeSinceMs = 0L, loadedMs = 0L;
+    /**
+     * plan 2026-11-30 (change 9): CAPass.ended when collect() last found nothing waiting (-1: not yet this session). Every
+     * decision collect() reads is put there by the daily pass, so nothing is collected again until a pass has ended. It
+     * collected every 10 seconds for as long as the interval was over and nothing waited.
+     */
+    static int emptyAt = -1;
 
-    public static void reset() { timer = 0f; safeSinceMs = 0L; loadedMs = 0L; }
+    public static void reset() { timer = 0f; safeSinceMs = 0L; loadedMs = 0L; emptyAt = -1; }
 
     /** Pure: whether a summary is due: on, something waiting, and never shown or the interval passed (game timestamps). */
     static boolean due(int days, long last, long now, int count) {
@@ -107,8 +113,9 @@ public class CAApprovalDialog implements InteractionDialogPlugin {
         if (ms - loadedMs < LOAD_GRACE_MS || ms - safeSinceMs < SAFE_MS) return;
         long now = CAMark.now();
         if (!due(s.approvalDays, d.approvalLast, now, 1)) { timer = 30f; return; }
+        if (emptyAt == CAPass.ended) { timer = 10f; return; }   // nothing waited after the last pass, and none has ended since
         List<CAApprovals.Item> items = CAApprovals.collect();
-        if (items.isEmpty()) { timer = 10f; return; }
+        if (items.isEmpty()) { emptyAt = CAPass.ended; timer = 10f; return; }
         if (Global.getSector().getCampaignUI().showInteractionDialog(new CAApprovalDialog(items), Global.getSector().getPlayerFleet())) {
             d.approvalLast = now;
             CALog.think("Approvals: summary shown, " + items.size() + " decisions.");

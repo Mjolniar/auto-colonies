@@ -45,6 +45,7 @@ public class CASurplus {
 
     public static void reset() {
         focusId = null; computedAt = -99f; scores.clear(); whys.clear(); CAItems.idle = null; CAItems.idleAt = -99f;
+        scoredSig = 0L; scoredAt = Float.NaN;   // plan 2026-11-30 (change 6)
         committedAt = Long.MIN_VALUE;
         AOTD_LINKS.clear();   // 0.3.9.1 (K L14)
         CASurplusResearch.summary = null;
@@ -168,11 +169,54 @@ public class CASurplus {
     /** Works out today's focus world: yours if you picked one that's still an Auto colony, else Autopilot's. */
     static void compute(final CASettings s) { CAMemo.scope(() -> computeNow(s)); }   // 0.3.20.1: BMO reads kept for the look
 
+    /**
+     * plan 2026-11-30 (change 6): what the kept scores were read from (focusSig), and the day they were worked out (NaN: none).
+     * The scores are kept SCORE_DAYS while that stays the same: every candidate's score read its net income, its plan and a
+     * build check for every waiting item, each day, also with a focus world you picked (the scores are then only shown).
+     * What can come later: Autopilot's own change of focus world when net income alone moves a score past the margin, by
+     * up to 6 days. A focus world you picked is used the same day, as before.
+     */
+    static long scoredSig = 0L;
+    static float scoredAt = Float.NaN;
+    static final float SCORE_DAYS = 7f;
+
+    /** Pure: the kept scores stand: made less than SCORE_DAYS ago from the same signature, one for every candidate. */
+    static boolean scoresKept(long sig, long sigWas, float at, float now, int scored, int candidates) {
+        return CATime.fresh(at, now, SCORE_DAYS) && sig == sigWas && scored == candidates;
+    }
+
+    /**
+     * What the candidates' scores are read from, net income aside: the cache epoch, every colony's signature (size, slots,
+     * buildings with their state, conditions, goal, mode), the colony items in Autopilot Storage, how many techs are
+     * researched, and each candidate with its hazard in whole percent.
+     */
+    static long focusSig(List<MarketAPI> cands) {
+        long h = CACache.mix(CACache.epoch(), CAEngine.empireSig());
+        h = CACache.mix(h, CAStores.specialSig());
+        h = CACache.mix(h, CAResearch.totalCount - CAResearch.openCount);
+        for (MarketAPI m : cands) {
+            h = CACache.mix(h, CACache.spread(m.getId()));
+            h = CACache.mix(h, Math.round(m.getHazardValue() * 100f));
+        }
+        return h;
+    }
+
+    /** The focus world from the scores: yours if you picked one that's a candidate, else Autopilot's (kept unless another beats it by MARGIN). */
+    static void decide(CASettings s) {
+        if (s.focusId != null && scores.containsKey(s.focusId)) { focusId = s.focusId; return; }
+        focusId = pick(scores, s.focusAuto);
+        if (focusId != null) s.focusAuto = focusId;
+    }
+
     static void computeNow(CASettings s) {
         computedAt = now();
-        scores.clear(); whys.clear();
         List<MarketAPI> cands = candidates();
-        List<CAItems.Idle> idle = CAItems.idleItems();
+        List<CAItems.Idle> idle = CAItems.idleItems();   // read here every day, as before: evaluations later in the day read the kept list
+        long sig;
+        try { sig = focusSig(cands); } catch (Throwable t) { sig = System.nanoTime(); }   // unreadable: a value that never repeats, so the scores are worked out
+        if (scoresKept(sig, scoredSig, scoredAt, now(), scores.size(), cands.size())) { decide(s); return; }
+        scores.clear(); whys.clear();
+        scoredSig = sig; scoredAt = now();
         for (MarketAPI m : cands) {
             try {
                 CAData.Colony c = CAData.get().colony(m.getId());
@@ -195,9 +239,7 @@ public class CASurplus {
                 whys.put(m.getId(), CAContracts.join(w));
             } catch (Throwable t) { CADiagnostics.LOG.warn(CADiagnostics.TAG + "focus world score failed at " + m.getName(), t); }
         }
-        if (s.focusId != null && scores.containsKey(s.focusId)) { focusId = s.focusId; return; }
-        focusId = pick(scores, s.focusAuto);
-        if (focusId != null) s.focusAuto = focusId;
+        decide(s);
     }
 
     /** The focus world, or null (no Auto colony). Worked out once a day. */

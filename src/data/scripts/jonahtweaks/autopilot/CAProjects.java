@@ -206,7 +206,8 @@ public class CAProjects {
     /** 0.3.24.0: goods planned today because your colonies are short of them (CANeeds), for forWhat. */
     static final Set<String> NEEDS = new HashSet<String>();
 
-    public static void reset() { NEEDS.clear(); STEPS.clear(); computedAt = -99f; project = null; last = null; monthly.clear(); left.clear(); other.clear(); orders.clear(); shunt = new LinkedHashMap<String, Integer>(); shortBy.clear(); broken = false; }   // 0.3.9.6 (D6): broken too
+    public static void reset() { plannedSig = 0L; plannedAt = Float.NaN;   // plan 2026-11-30 (change 7)
+        NEEDS.clear(); STEPS.clear(); computedAt = -99f; project = null; last = null; monthly.clear(); left.clear(); other.clear(); orders.clear(); shunt = new LinkedHashMap<String, Integer>(); shortBy.clear(); broken = false; }   // 0.3.9.6 (D6): broken too
 
     /**
      * 0.3.11.9: goods the running project takes this month that your colonies make but have none left over for (Theory of
@@ -246,7 +247,7 @@ public class CAProjects {
     static void readOrders() {
         orders.clear();
         try {
-            Class<?> mgr = Class.forName(CASurplus.AOTD_PRODUCTION, true, Global.getSettings().getScriptClassLoader());
+            Class<?> mgr = CARefl.type(CASurplus.AOTD_PRODUCTION);
             Object inst = CARefl.invoke(CARefl.method(mgr, "getInstance"), null);
             Object snaps = inst == null ? null : CARefl.call(inst, "getCurrentSnapshots");
             if (!(snaps instanceof List)) return;
@@ -342,7 +343,7 @@ public class CAProjects {
     @SuppressWarnings("unchecked")
     static boolean read() throws Exception {
         monthly.clear(); left.clear(); other.clear(); project = null;
-        Class<?> c = Class.forName(MGR, true, Global.getSettings().getScriptClassLoader());
+        Class<?> c = CARefl.type(MGR);
         Object mgr = CARefl.invoke(CARefl.method(c, "getInstance"), null);
         Object p = mgr == null ? null : CARefl.call(mgr, "getCurrentlyOnGoingProject");
         if (p == null) return false;
@@ -411,10 +412,13 @@ public class CAProjects {
                 if (spareHere(ind, copies, c.locks, exact) && !CAEndgame.planStep(plan, ind.getId()) && !isProducerHere(m, ind.getId())) h.spare++;
             }
             for (Producer p : PRODUCERS) {
+                // plan 2026-11-30 (change 10): a row of a mod that is off adds nothing here (its building has no spec, and
+                // producersOf leaves it out of the plan), so its lookups are left out; they threw for every colony every day
+                if (!on(p)) continue;
                 // 0.3.17.7: the game won't build it here (no deposit, no farmland), research aside
                 String nb = p.base != null ? p.base : p.id;
                 try {
-                    IndustrySpecAPI bs = Global.getSettings().getIndustrySpec(nb);
+                    IndustrySpecAPI bs = CAPlan.spec(nb);   // plan 2026-11-30: the spec cache (null for an id that is not there)
                     if (bs != null && !h.has.contains(nb) && !bs.getNewPluginInstance(m).isAvailableToBuild() && (!CAAotD.enabled() || CAAotD.allows(nb, m))) h.cannot.add(nb);
                 } catch (Throwable ignored) { }
                 if (p.base != null) for (Industry ind : m.getIndustries()) {
@@ -424,7 +428,7 @@ public class CAProjects {
                 }
                 if (keep.contains(p.base) || c.locks.contains(p.base) || (p.root != null && c.locks.contains(p.root))) h.occupied.add(p.base);   // 0.3.29.0: keep
                 try {
-                    IndustrySpecAPI sp = Global.getSettings().getIndustrySpec(p.id);
+                    IndustrySpecAPI sp = CAPlan.spec(p.id);
                     if (sp != null && sp.getNewPluginInstance(m).isAvailableToBuild() && (!CAAotD.enabled() || CAAotD.allows(p.id, m))) h.unlocked.add(p.id);
                 } catch (Throwable ignored) { }
             }
@@ -460,9 +464,10 @@ public class CAProjects {
         float now = CADay.now();
         if (CATime.fresh(computedAt, now, 1f)) return;   // 0.3.0.0 (A1 fix): the game's day is negative, so now - (-99) < 1 held every day and this never ran
         computedAt = now;
-        STEPS.clear();
-        last = null;
-        computing = true;
+        computing = true;   // stepsFor gives none while this runs, as when STEPS was emptied here
+        // plan 2026-11-30 (change 7): STEPS and the last plan are emptied on a full run, and at the end when no plan stands
+        // (nothing to plan for, or the read failed). They were emptied here every day
+        boolean stands = false;
         try {
             boolean running = read();
             shortBy.clear();
@@ -518,8 +523,19 @@ public class CAProjects {
             int ships = Math.max(0, yours.get("ships") == null ? 0 : yours.get("ships"));
             Set<String> built = new HashSet<String>();
             for (MarketAPI m : Misc.getPlayerMarkets(false)) for (Industry ind : m.getIndustries()) built.add(ind.getId());
-            last = plan(missing, shortGoods, hosts(), built, made, ships);
+            // plan 2026-11-30 (change 7): the plan and its steps stand while everything plan() reads is the same (planSig) and
+            // the last full run is under PLAN_DAYS old. The hosts (a plugin instance and a build-menu check per producer row
+            // per colony) and the plan are then not worked out again. What can come later, by up to 6 days: a producer step
+            // whose build-menu answer changed with no change at any colony, in research or in the cache epoch
             CASettings s = CAData.settings();
+            long sig;
+            try { sig = planSig(missing, shortGoods, built, made, goods, ships, s); } catch (Throwable t) { sig = System.nanoTime(); }
+            if (planKept(last != null, sig, plannedSig, plannedAt, now)) { stands = true; return; }
+            STEPS.clear();
+            last = null;
+            plannedSig = sig; plannedAt = now;
+            last = plan(missing, shortGoods, hosts(), built, made, ships);
+            stands = true;
             for (Plan pl : last.plans) {
                 String forWhat = forWhat(pl.good);
                 // a producer Auto doesn't build (not rated, or measured with measured buildings set to Ignore) would sit
@@ -544,8 +560,55 @@ public class CAProjects {
                 CALog.quiet(project + " also needs " + CAContracts.join(other) + ".");   // 0.3.6.6: starsector.log only
         } catch (Throwable t) {
             broken = true;
+            stands = false;
             CADiagnostics.LOG.warn(CADiagnostics.TAG + "can't read Vaults of Knowledge's special projects; their supply is left to you", t);
-        } finally { computing = false; }
+        } finally {
+            computing = false;
+            if (!stands) { STEPS.clear(); last = null; plannedAt = Float.NaN; }   // plan 2026-11-30 (change 7): no plan stands
+        }
+    }
+
+    /** plan 2026-11-30 (change 7): what the kept plan was made from (planSig), and the day of that full run (NaN: none). */
+    static long plannedSig = 0L;
+    static float plannedAt = Float.NaN;
+    /** plan 2026-11-30 (change 7): days a plan stands while everything plan() reads stays the same. */
+    static final float PLAN_DAYS = 7f;
+
+    /** Pure: the kept plan stands: there is one, made less than PLAN_DAYS ago from the same signature. */
+    static boolean planKept(boolean have, long sig, long sigWas, float at, float now) {
+        return have && sig == sigWas && CATime.fresh(at, now, PLAN_DAYS);
+    }
+
+    /**
+     * plan 2026-11-30 (change 7): everything plan() and the steps' labels read, as one number. The goods to plan for in
+     * order (missing, then short), the buildings your colonies have, which goods they make at all, the ships they make,
+     * what each good is planned for (the project, production orders, the hypershunt, your colonies' shortages) and the two
+     * settings. For the hosts: the cache epoch, every colony's signature, each colony's ship output, how many techs are
+     * researched and how many buildings are quarantined.
+     */
+    static long planSig(List<String> missing, List<String> shortGoods, Set<String> built, Map<String, Integer> made, Set<String> goods, int ships, CASettings s) {
+        long h = 17L;
+        for (String g : missing) h = CACache.mix(h, CACache.spread(g));
+        h = CACache.mix(h, 31L);
+        for (String g : shortGoods) h = CACache.mix(h, CACache.spread(g));
+        h = CACache.mix(h, CACache.unordered(built));
+        long makes = 0L;
+        for (String g : goods) if (madeAny(made, g)) makes += CACache.spread(g);
+        h = CACache.mix(h, makes);
+        h = CACache.mix(h, ships);
+        h = CACache.mix(h, CACache.spread(project));
+        h = CACache.mix(h, CACache.unordered(left.keySet()));
+        h = CACache.mix(h, CACache.unordered(orders.keySet()));
+        h = CACache.mix(h, CACache.unordered(shunt.keySet()));
+        h = CACache.mix(h, CACache.unordered(NEEDS));
+        h = CACache.mix(h, s.projectSupplyMode * 8 + s.makeRoom);
+        h = CACache.mix(h, CACache.epoch());
+        h = CACache.mix(h, CAEngine.empireSig());
+        long shipsAt = 0L;
+        for (MarketAPI m : Misc.getPlayerMarkets(false)) shipsAt += CACache.mix(CACache.spread(m.getId()), supply(m, "ships"));
+        h = CACache.mix(h, shipsAt);
+        h = CACache.mix(h, CAResearch.totalCount - CAResearch.openCount);
+        return CACache.mix(h, CADiagnostics.count(CADiagnostics.Level.QUARANTINED));
     }
 
     /** AotD's goods, which only its upgraded industries make; spending freely, every one gets a producer. */

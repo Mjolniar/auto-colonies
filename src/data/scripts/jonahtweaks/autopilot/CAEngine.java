@@ -431,12 +431,16 @@ public class CAEngine {
         CASynergies.Ctx syn = Global.getSettings().getModManager().isModEnabled(CASynergies.MOD) ? CASynergies.context(m, deficit) : null;
         CARogue.Ctx rog = CARogue.context(m, deficit);   // 0.3.2.1: Rogue Planets conditions here (null without the mod or its conditions)
 
+        // plan 2026-11-30 (change 10): story mode's Stations ability, read on first need and once for the evaluation: 1 on, 0 off.
+        // It was read for every spec and upgrade, and each read worked out the running tier from every package
+        int stations = -1;
         // 0.3.0.0 (A4): the specs filtered once per load (buildable()) instead of every spec and an upgrade-target loop each time
         for (IndustrySpecAPI spec : buildable()) {
             if (full != null) break;
             String id = spec.getId();
             if (CAPlan.hasOrBetter(m, id)) continue;
-            if (!CASync.mayBuild(spec)) continue;   // 0.3.6.0 story mode: stations need Stations
+            if (stations < 0) stations = CASync.has("stations") ? 1 : 0;
+            if (!CASync.mayBuild(spec, stations == 1)) continue;   // 0.3.6.0 story mode: stations need Stations
             if (spec.hasTag("station") && hasStation) continue;
             if (spec.hasTag("station") && CAStationAsk.hold) continue;   // 0.3.6.3: the first station waits for your line
             // 0.3.6.3: a line whose first station this colony can't build (Diable Avionics needs their blueprints or relations) reads as Pick by score here
@@ -505,7 +509,8 @@ public class CAEngine {
             if (vanillaUp != null) ups.add(vanillaUp);
             if (bmo && !plan.keep.contains(ind.getId())) ups.addAll(CAAotD.children(ind.getId()));   // 0.3.29.0: keep (exact ids, a world's +1 buildings)
             for (String up : ups) {
-                if (!CASync.mayBuild(up)) continue;   // 0.3.6.0 story mode: stations need Stations
+                if (stations < 0) stations = CASync.has("stations") ? 1 : 0;
+                if (!CASync.mayBuild(up, stations == 1)) continue;   // 0.3.6.0 story mode: stations need Stations
                 // 0.3.8.8: not under research's what-if (noProbe), as the build loop: probe results made there are never kept
                 boolean upMeasured = !noProbe && CADiagnostics.industryLevel(up) == CADiagnostics.Level.MEASURED && CAData.settings().measuredMode != 2;
                 if (CADiagnostics.industryLevel(up) != CADiagnostics.Level.SUPPORTED && !upMeasured) continue;
@@ -1526,6 +1531,7 @@ public class CAEngine {
 
     /** 0.3.8.8: sigs: every colony's resultSig from resultSigs, read once for a page (null, or no entry: worked out for m). */
     public static Kept kept(MarketAPI m, CAData.Profile profile, float minStability, boolean forProfit, Map<String, Long> sigs) {
+        panelRead = true;   // plan 2026-11-30 (change 3): a panel is showing kept scores, so the next daily fill scores up to FILL_STALE again
         Shown s = SHOWN.get(readKey(m, profile, minStability, forProfit));
         if (s == null) return null;
         int day = today();
@@ -1546,6 +1552,18 @@ public class CAEngine {
 
     /** Out-of-date panel results the daily pass scores again each day, oldest first, beside every colony with none kept yet. */
     static final int FILL_STALE = 3;
+    /** plan 2026-11-30 (change 3): out-of-date results the daily pass scores again on a day no panel read a kept score. */
+    static final int FILL_STALE_UNSEEN = 1;
+    /**
+     * plan 2026-11-30 (change 3): a panel read a kept score since the last daily fill (kept is read by the panels only: the
+     * Colonies page, the colony panel, the build menu hints and the next-build card). The kept scores are for showing; no
+     * step that decides anything reads them, so with no panel open the fill scores FILL_STALE_UNSEEN colony a day and the
+     * panels show how old a score is ("scored N days ago") as before. Refresh still scores everything on a click.
+     */
+    static boolean panelRead = false;
+
+    /** Pure (plan 2026-11-30): out-of-date results the daily fill scores again: FILL_STALE after a panel read one, else FILL_STALE_UNSEEN. */
+    static int dailyStale(boolean panelRead) { return panelRead ? FILL_STALE : FILL_STALE_UNSEEN; }
 
     /**
      * 0.3.0.0 (A4 fix, 07 M6): the daily pass's last step (CAAuto.runPass). The panels never evaluate, so every colony that
@@ -1595,6 +1613,10 @@ public class CAEngine {
     static int fill(CAData d, int maxStale, boolean daily) {
         int day = today();
         if (day < 0) return 0;
+        if (daily) {   // plan 2026-11-30 (change 3): fewer on a day no panel showed a kept score
+            maxStale = Math.min(maxStale, dailyStale(panelRead));
+            panelRead = false;
+        }
         float minStability = d.settings.minStability, now = CATime.now();
         List<MarketAPI> shown = new ArrayList<MarketAPI>();
         for (MarketAPI m : Misc.getPlayerMarkets(false)) {
@@ -1673,7 +1695,7 @@ public class CAEngine {
         buildableSpecs = null;
         sigFailed = false; sigMisses = 0L;
         SHOWN.clear();   // 0.3.0.0 (A4 fix): the panels' results too (drawing and forDisplay always end in a finally)
-        FILL_FAILED.clear(); trackedDay = -1; drawnEvals = 0;   // 0.3.0.0 (A4 fix): a load tries every colony again and tracks the same day
+        FILL_FAILED.clear(); trackedDay = -1; drawnEvals = 0; panelRead = false;   // 0.3.0.0 (A4 fix): a load tries every colony again and tracks the same day
         CAValue.reset();   // 0.3.0.0 (B1): the shortages snapshot moved to CAValue (its memo goes with CACache.reset below)
         CAHorizon.reset(); DOWNSTREAM.clear(); downstreamSeq = -1;   // 0.3.0.0 (B2): the day's horizon and the per-evaluation downstream values
         CACache.reset();

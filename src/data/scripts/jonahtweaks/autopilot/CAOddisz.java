@@ -44,7 +44,7 @@ public class CAOddisz {
         boolean farm = spec.hasTag("farming"), goods = spec.hasTag("lightindustry"), machinery = spec.hasTag("heavyindustry");
         if (!farm && !goods && !machinery) return 1f;
         try {
-            Class<?> st = Class.forName("toolboxeconomycurves.Settings", true, Global.getSettings().getScriptClassLoader());
+            Class<?> st = CARefl.type("toolboxeconomycurves.Settings");   // plan 2026-11-30 (change 9): the class is kept once found (this runs for every such pick)
             if (!farm && goods && !Boolean.TRUE.equals(CARefl.invoke(CARefl.method(st, "scaleGoodsProducers"), null))) return 1f;
             if (!farm && !goods && !Boolean.TRUE.equals(CARefl.invoke(CARefl.method(st, "scaleMachineryProducers"), null))) return 1f;
             Object curve = CARefl.invoke(CARefl.method(st, "curve"), null);

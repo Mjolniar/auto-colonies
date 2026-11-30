@@ -35,6 +35,17 @@ public class CAStep {
     /** Failures seen, by step|exception|top frame: {times seen, day last logged}. */
     static final Map<String, float[]> seen = new HashMap<String, float[]>();
 
+    /**
+     * plan 2026-11-30 (review): the step that is running queued another slice of itself for later in the pass (more()).
+     * Its count of failures in a row is then left as it is. "planner actions" and "research step" run in slices
+     * (changes 2b, 2d), and a slice that returned normally set the count to 0, so a failure in a later slice, day after
+     * day, never reached LIMIT. The count goes to 0 when the last slice ends with no failure.
+     */
+    static boolean more = false;
+
+    /** Called by a step's body when it queued the rest of its work as another run of the same step. */
+    public static void more() { more = true; }
+
     /** Runs one step with the breaker; returns false when it threw or is stopped for the session. */
     public static boolean run(String name, Body body) { return run(name, body, true); }
 
@@ -50,12 +61,16 @@ public class CAStep {
         if (st.broken != null) return false;
         long t0 = System.nanoTime();
         Throwable err = null;
+        boolean outer = more, slice;   // a step run from inside another step's body keeps the outer step's mark
+        more = false;
         try { body.run(); }
         catch (Throwable t) { err = t; }
+        slice = more;
+        more = outer;
         long nanos = System.nanoTime() - t0;
         st.runs++;
         try { CAPerf.record(name, nanos); } catch (Throwable ignored) { }   // timing never fails a step
-        if (err == null) { st.inRow = 0; return true; }
+        if (err == null) { st.inRow = ended(st.inRow, slice); return true; }
         st.fails++;
         st.inRow++;
         st.lastError = brief(err);
@@ -63,6 +78,9 @@ public class CAStep {
         if (breaker && st.inRow >= LIMIT) stop(name, st);
         return false;
     }
+
+    /** Pure: the failures in a row after a run with no failure: as they were when more slices of the step follow, 0 when it was the last. */
+    static int ended(int inRow, boolean moreSlices) { return moreSlices ? inRow : 0; }
 
     static Stat stat(String name) {
         Stat st = stats.get(name);
@@ -133,5 +151,5 @@ public class CAStep {
     }
 
     /** Called by CAReset.onLoad: every step runs again after a load, and its failures log their trace once more. */
-    static void reset() { stats.clear(); seen.clear(); }
+    static void reset() { stats.clear(); seen.clear(); more = false; }
 }

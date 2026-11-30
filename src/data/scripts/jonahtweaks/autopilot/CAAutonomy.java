@@ -137,6 +137,12 @@ final class CAAutonomy {
         }
     }
 
+    /** plan 2026-11-30 (change 9): one of your colonies has a long loss streak (run's test outside an emergency). */
+    static boolean anyLongLoss(CAData d) {
+        for (MarketAPI m : Misc.getPlayerMarkets(false)) if (longLoss(d.colony(m.getId()).lossStreak)) return true;
+        return false;
+    }
+
     public static void run(CAData d, CASettings s) {
         tidy(d);
         countLosses(d);
@@ -150,6 +156,10 @@ final class CAAutonomy {
         if (s.autonomyMode == 0) return;
         Emergency e = emergency(s);
         boolean rich = CASurplus.rich(s);
+        // plan 2026-11-30 (change 9): outside an emergency the loop below takes only a colony with a long loss, and none while
+        // spending freely. When no colony can pass that test, losers() and its income reads are left out: nothing is picked
+        // either way, and with no emergency nothing is logged
+        if (e == null && (rich || !anyLongLoss(d))) return;
         Cand pick = null;
         for (Cand k : losers(d, s.autonomyMode == 2)) {
             if (e == null && (rich || !longLoss(d.colony(k.m.getId()).lossStreak))) continue;   // outside an emergency: a long loss, and no pool paying for it

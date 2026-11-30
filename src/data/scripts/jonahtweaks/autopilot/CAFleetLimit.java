@@ -114,9 +114,18 @@ public final class CAFleetLimit {
                 mem.getString("$fleetType"));
     }
 
+    /** plan 2026-11-30 (change 9): the patrol caps were taken off since the setting went off (or since the load); false while it is on. */
+    static boolean uncapped = false;
+
     /** Daily: each system with one of your colonies, down to the limit. */
     public static void daily() {
-        if (!on(CAData.settings())) { uncapAll(); return; }   // 0.3.18.2: the setting off gives the patrols back
+        // 0.3.18.2: the setting off gives the patrols back. plan 2026-11-30 (change 9): once when it turns off and once after a
+        // load; it ran for every market in the sector every day. The caps are only set in trim, which needs the setting on
+        if (!on(CAData.settings())) {
+            if (!uncapped) { uncapAll(); uncapped = true; }
+            return;
+        }
+        uncapped = false;
         Set<StarSystemAPI> systems = new LinkedHashSet<StarSystemAPI>();
         for (MarketAPI m : Misc.getPlayerMarkets(false)) if (m.getStarSystem() != null) systems.add(m.getStarSystem());
         CampaignFleetAPI player = Global.getSector().getPlayerFleet();

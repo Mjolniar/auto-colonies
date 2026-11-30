@@ -229,6 +229,9 @@ public class CASurplusResearch {
      * the candidates' waits share one once-key (CAPlanner.RESEARCH_WAIT): the money wait goes in run()'s summary and
      * starsector.log, an upkeep wait shows once on screen, as 0.2.45.1 did, not one line per candidate colony.
      */
+    /** plan 2026-11-30 (change 2b): whether offer() goes on to rank research today (its first test), for the valuation tasks ahead of it. */
+    static boolean ranks(CASettings s) { return !(s.noSurplusResearch || CASurplus.line(s) <= 0f); }
+
     public static List<CAAction> offer(List<MarketAPI> auto) {
         List<CAAction> out = new ArrayList<CAAction>();
         CAData d = CAData.get();

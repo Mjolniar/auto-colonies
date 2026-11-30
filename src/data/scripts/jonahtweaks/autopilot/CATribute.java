@@ -43,7 +43,7 @@ public final class CATribute {
     static void run(List<MarketAPI> auto) throws Exception {
         CASettings s = CAData.settings();
         if (auto == null || auto.isEmpty() || CALog.whatIf() || CAProfile.match(s) != CAProfile.HIGH) return;
-        Class<?> c = Class.forName(CLS, true, Global.getSettings().getScriptClassLoader());
+        Class<?> c = CARefl.type(CLS);
         Object market = CARefl.declared(c, "market");
         if (market == null) return;
         for (IntelInfoPlugin i : new ArrayList<IntelInfoPlugin>(Global.getSector().getIntelManager().getIntel(c))) {

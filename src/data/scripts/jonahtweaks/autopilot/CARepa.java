@@ -84,8 +84,9 @@ public final class CARepa {
 
     /** Weekly, from CAAuto's day (after Storage logistics). */
     public static void daily(CAData d, CASettings s, float now) {
-        if (!on(s) || !CATime.due(lastRun, now, 7f)) return;
+        if (!on(s) || !CATime.due(lastRun, now, CATime.every("reverse engineering feed", 7f, 4))) return;   // plan 2026-11-30 (change 8): second run after 5 days
         lastRun = now;
+        CATime.fired("reverse engineering feed");
         MarketAPI hub = hub();
         if (hub == null) return;
         SubmarketAPI sub = hub.getSubmarket(SUB);

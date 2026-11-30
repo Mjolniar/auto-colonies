@@ -13,7 +13,14 @@ public final class CADay {
     /** The game clock's timestamp is in milliseconds (CampaignClock.getElapsedDaysSince divides by 86,400,000). */
     static float of(long timestamp) { return (float) (timestamp / 86400000.0); }
 
-    public static float now() {
+    /**
+     * plan 2026-11-30 (review): inside a daily pass every task reads the day the pass started on (CAPass.clock); the game
+     * clock at any other time. CATime.now and the classes' own now() all come through here.
+     */
+    public static float now() { return CAPass.day(CAPass.clock(), game()); }
+
+    /** The game clock's own day (0 with no sector). */
+    static float game() {
         try { return of(Global.getSector().getClock().getTimestamp()); } catch (Throwable t) { return 0f; }
     }
 }

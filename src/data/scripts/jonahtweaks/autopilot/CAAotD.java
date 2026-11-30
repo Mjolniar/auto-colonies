@@ -44,12 +44,42 @@ public class CAAotD {
     /** BMO requirements (AotD research and others) that cover this building and aren't met at this colony. */
     static List<Object> unmet(String id, MarketAPI m) throws Exception {
         List<Object> out = new ArrayList<Object>();
-        for (Object r : (Collection<?>) CARefl.invoke(reqSet, CARefl.invoke(reqInstance, null))) {
-            Collection<?> ids = (Collection<?>) CARefl.invoke(affected, r);
-            if (ids != null && ids.contains(id) && !Boolean.TRUE.equals(CARefl.invoke(metCriteria, r, m, id))) out.add(r);
-        }
+        List<Object> reqs = requirements().get(id);
+        if (reqs != null) for (Object r : reqs) if (!Boolean.TRUE.equals(CARefl.invoke(metCriteria, r, m, id))) out.add(r);
         return out;
     }
+
+    /**
+     * plan 2026-11-30 (change 10): BMO's requirements by the building they cover, in BMO's order. unmet() asked every
+     * requirement for its buildings on every call (one reflective call per requirement per building asked). The map is
+     * read again on a new game day, when BMO's set has another size, and after a load (reset); the criteria themselves
+     * (metCriteria) are still asked on every call. With no game day (no sector) nothing is kept.
+     */
+    static Map<String, List<Object>> reqById = null;
+    static int reqCount = -1, reqDay = Integer.MIN_VALUE;
+
+    static Map<String, List<Object>> requirements() throws Exception {
+        Collection<?> set = (Collection<?>) CARefl.invoke(reqSet, CARefl.invoke(reqInstance, null));
+        int day = CAEngine.today(), n = set.size();
+        Map<String, List<Object>> map = reqById;
+        if (map != null && day >= 0 && day == reqDay && n == reqCount) return map;
+        map = new HashMap<String, List<Object>>();
+        for (Object r : set) {
+            Collection<?> ids = (Collection<?>) CARefl.invoke(affected, r);
+            if (ids == null) continue;
+            for (Object x : ids) {
+                if (!(x instanceof String)) continue;
+                List<Object> l = map.get(x);
+                if (l == null) { l = new ArrayList<Object>(); map.put((String) x, l); }
+                if (!l.contains(r)) l.add(r);
+            }
+        }
+        reqById = map; reqDay = day; reqCount = n;
+        return map;
+    }
+
+    /** Called on every load (CAReset): the requirement map is read again. */
+    static void reset() { reqById = null; reqCount = -1; reqDay = Integer.MIN_VALUE; }
 
     /** 0.3.9.1 (H L1): hidden() when BMO's list couldn't be read: allows() then lets nothing through (fails closed). */
     static final Set<String> UNREADABLE = Collections.unmodifiableSet(new HashSet<String>());

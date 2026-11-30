@@ -27,6 +27,8 @@ public class CAReset {
         failed += run("action breaker", () -> CABreaker.reset());
         failed += run("game constants", () -> CAConst.reset());
         failed += run("step timings", () -> CAPerf.reset());
+        failed += run("BMO requirements", () -> CAAotD.reset());   // plan 2026-11-30 (change 10): the requirement map, read again once per load
+        failed += run("rapid research data", () -> CARapidResearch.reset());   // plan 2026-11-30 (change 4): VoK's CSV counts, read again once per load
         failed += run("daily pass queue", () -> CAPass.reset());   // 0.3.6.9: a pass cut off by the load
         failed += run("probe measurements", () -> CASimulator.reset());
         failed += run("engine caches", () -> { CAEngine.resetCaches(); CAPlan.resetCaches(); });   // A4: the spec list, CACache memos, CAPlan's memos
@@ -35,7 +37,7 @@ public class CAReset {
         failed += run("integration health", () -> CACompat.brokenClasses.clear());   // CACompat.check fills it again in runScan
         failed += run("saved data tidy-up", () -> CATidy.reset());
         failed += run("industry limit", () -> CAOverLimit.reset());
-        failed += run("fleet limit", () -> { CAFleetLimit.PEAKS.clear(); CAFleetLimit.WEEK.clear(); });   // 0.3.18.3: held patrol counts, weekly tallies
+        failed += run("fleet limit", () -> { CAFleetLimit.PEAKS.clear(); CAFleetLimit.WEEK.clear(); CAFleetLimit.uncapped = false; });   // 0.3.18.3: held patrol counts, weekly tallies
         failed += run("expansion scan", () -> CAExpansion.reset());
         failed += run("relocation", () -> { CARelocate.lastLook = -99f; CARelocate.status = null; });   // 0.3.19.2: the weekly look; 0.3.34.0: its status line
         failed += run("materials colonies", () -> CAMaterials.lastLook = -99f);   // 0.3.20.0: the weekly look
@@ -65,6 +67,7 @@ public class CAReset {
         // caches and cooldowns that held the other save's data (07 H6)
         failed += run("research ranking", () -> {
             CAResearch.BUILD_VALUES.clear(); CAResearch.buildValuedAt = -99f; CAResearch.buildValuedFor = null;   // 0.3.11.8
+            CAResearch.valueTriedAt = Float.NaN;   // plan 2026-11-30: the valuation's pass tasks, queued once a day
         CAResearch.cached = null; CAResearch.cachedAt = -99f; CAResearch.openCount = 0; CAResearch.totalCount = 0; CAResearch.rankFull = false; CAResearch.itemTechs.clear(); CAResearch.otherTechs.clear(); CAResearch.HELD.clear(); CAResearch.heldAt = null; CAResearch.heldDay = -99f; CATme.lastError = null;
             CAResearch.needs = new ArrayList<CAResearch.Need>(); CAResearch.topUpPending = false; CAResearch.spendItems = false; CAResearch.itemMode = 0;
         });

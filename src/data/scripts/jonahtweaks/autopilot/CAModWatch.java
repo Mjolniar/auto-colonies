@@ -50,8 +50,10 @@ public class CAModWatch {
      */
     public static void weekly(float now) {
         float day = CADay.now();
-        if (day - lastRun < 7f && day >= lastRun) { CADiagnostics.flushReport(); return; }
+        float every = CATime.every("mod watch", 7f, 5);   // plan 2026-11-30 (change 8): the second run of a session comes 6 days after the first
+        if (day - lastRun < every && day >= lastRun) { CADiagnostics.flushReport(); return; }
         lastRun = day;
+        CATime.fired("mod watch");
         // 0.3.20.2: each mod's watch and each part of the report is its own task right after this step (CAPass.parts), in order
         List<Runnable> parts = new ArrayList<Runnable>();
         last.clear();

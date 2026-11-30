@@ -67,8 +67,10 @@ public final class CAMaterials {
     static void run(CAData d, CASettings s, List<MarketAPI> auto) {
         if (s.materialsMode <= 0 || CALog.whatIf() || auto == null) return;
         float today = CATime.today();
-        if (today - lastLook < LOOK_DAYS && today >= lastLook) return;
+        float every = CATime.every("materials", LOOK_DAYS, 3);   // plan 2026-11-30 (change 8): the second look of a session comes 4 days after the first
+        if (today - lastLook < every && today >= lastLook) return;
         lastLook = today;
+        CATime.fired("materials");
         List<String> sh = shortNow(s);
         if (sh.isEmpty()) { back(d); return; }
         CAMark.set(SHORT, CAMark.now());

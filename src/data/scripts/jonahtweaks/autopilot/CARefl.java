@@ -43,21 +43,49 @@ public final class CARefl {
     static final class Members {
         volatile Object[] fields;
         final java.util.Map<java.util.List<Object>, Object> methods = new java.util.concurrent.ConcurrentHashMap<java.util.List<Object>, Object>();
+        /** plan 2026-11-30 (change 10): public fields found by name (field), and names with no public field (MISSING). */
+        final java.util.Map<String, Object> named = new java.util.concurrent.ConcurrentHashMap<String, Object>();
     }
 
     static final ClassValue<Members> MEMBERS = new ClassValue<Members>() {
         @Override protected Members computeValue(Class<?> type) { return new Members(); }
     };
 
-    /** Class.getMethod; 0.3.9.2 (J L12): a method found once is kept. */
+    /** plan 2026-11-30 (change 10): kept in place of a method or field that the class does not have, so it is not searched for on every call. */
+    static final Object MISSING = new Object();
+
+    /**
+     * plan 2026-11-30 (change 9): classes of other mods found by name through the script class loader, kept for the game
+     * session (the installed mods do not change while the game runs). A class that is not there is looked for again.
+     */
+    static final java.util.Map<String, Class<?>> types = new java.util.HashMap<String, Class<?>>();
+
+    /** Class.forName(name, true, the script class loader), kept once found. */
+    public static Class<?> type(String name) throws ClassNotFoundException {
+        synchronized (types) {
+            Class<?> c = types.get(name);
+            if (c != null) return c;
+        }
+        Class<?> c = Class.forName(name, true, com.fs.starfarer.api.Global.getSettings().getScriptClassLoader());
+        synchronized (types) { types.put(name, c); }
+        return c;
+    }
+
+    /**
+     * Class.getMethod; 0.3.9.2 (J L12): a method found once is kept. plan 2026-11-30 (change 10): so is a method the class
+     * does not have (NoSuchMethodException again, with no new search); a loaded class never changes.
+     */
     public static Object method(Class<?> c, String name, Class<?>... params) throws Exception {
         java.util.Map<java.util.List<Object>, Object> known = MEMBERS.get(c).methods;
         java.util.List<Object> key = new java.util.ArrayList<Object>();
         key.add(name);
         if (params != null) java.util.Collections.addAll(key, (Object[]) params);
         Object m = known.get(key);
+        if (m == MISSING) throw new NoSuchMethodException(c.getName() + "." + name);
         if (m != null) return m;
-        try { m = (Object) GET_METHOD.invoke(c, name, params); } catch (Throwable t) { throw wrap(t); }
+        try { m = (Object) GET_METHOD.invoke(c, name, params); }
+        catch (NoSuchMethodException e) { known.put(key, MISSING); throw e; }
+        catch (Throwable t) { throw wrap(t); }
         if (m != null) known.put(key, m);
         return m;
     }
@@ -78,9 +106,17 @@ public final class CARefl {
         return out;
     }
 
-    /** Class.getField. */
+    /** Class.getField. plan 2026-11-30 (change 10): a field found once is kept, and so is a name with no public field (NoSuchFieldException again). */
     public static Object field(Class<?> c, String name) throws Exception {
-        try { return (Object) GET_FIELD.invoke(c, name); } catch (Throwable t) { throw wrap(t); }
+        java.util.Map<String, Object> known = MEMBERS.get(c).named;
+        Object f = known.get(name);
+        if (f == MISSING) throw new NoSuchFieldException(c.getName() + "." + name);
+        if (f != null) return f;
+        try { f = (Object) GET_FIELD.invoke(c, name); }
+        catch (NoSuchFieldException e) { known.put(name, MISSING); throw e; }
+        catch (Throwable t) { throw wrap(t); }
+        if (f != null) known.put(name, f);
+        return f;
     }
 
     /** Method.invoke; target is null for a static method. */

@@ -175,12 +175,36 @@ public class CATerraformSurplus {
                 CATme.removalCostMult(), s.surplusTerraform, colony(m, prof, base, conds, hp, plan), rich);
         plans.put(m.getId(), r);
         planConds.put(m.getId(), key);   // 0.3.9.2 (I L3): stored with the plan, so a plan that failed leaves no key for the old one
-        planAt.put(m.getId(), now());
+        // plan 2026-11-30 (change 8): a colony's first plan of a session runs out 1 to 7 days later, by its slot, so the weekly re-plans fall on different days
+        planAt.put(m.getId(), CATime.staggered("surplus terraforming plan|" + m.getId(), now(), PLAN_DAYS, CATime.slot("surplus terraforming plan", m.getId())));
         return r;
     }
 
     /** 0.3.11.8: days a colony's surplus terraforming plan is kept while what it was made from stays the same. */
     static final float PLAN_DAYS = 7f;
+
+    /** Pure (plan 2026-11-30): a kept plan made on day `at` has not run out by age on day `now` (planNow's age test). */
+    static boolean planKept(Float at, float now) { return at != null && now >= at && now - at < PLAN_DAYS; }
+
+    /**
+     * plan 2026-11-30 (change 2c): one task per Auto colony whose kept plan ran out by age (or has none), for the daily pass
+     * ahead of offer(), under offer()'s own tests. Each task makes the plan offer() would make and keeps it, so offer() reads
+     * it. A plan redone because the colony changed is still made inside offer(). A failure is left to offer(), which
+     * plans again and reports it.
+     */
+    static List<Runnable> planTasks(List<MarketAPI> auto) {
+        List<Runnable> out = new ArrayList<Runnable>();
+        final CAData d = CAData.get();
+        final CASettings s = d.settings;
+        if (s.surplusTerraform >= 2 || CASurplus.line(s) <= 0f) return out;
+        if (!CAEconomy.buyerOpen(s)) return out;
+        for (final MarketAPI m : auto) {
+            if (CAHypershunt.is(m) || CAEngine.isOutpost(m) || m.getPlanetEntity() == null) continue;
+            if (plans.get(m.getId()) != null && planKept(planAt.get(m.getId()), now())) continue;
+            out.add(() -> { try { plan(m, d.colony(m.getId()), s); } catch (Throwable ignored) { } });
+        }
+        return out;
+    }
 
     /** While spending freely (CASurplus.rich), up to this many surplus projects start at a colony a day, on different structures. */
     static final int PARALLEL = 3;

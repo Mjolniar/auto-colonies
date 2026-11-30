@@ -43,7 +43,7 @@ public class CAItemOrders {
         catch (Throwable t) { return false; }
     }
 
-    static Class<?> cls(String name) throws Exception { return Class.forName(name, true, Global.getSettings().getScriptClassLoader()); }
+    static Class<?> cls(String name) throws Exception { return CARefl.type(name); }
 
     /** Pure: months an item pays back its cost in; infinite with no value. */
     static float payback(float cost, float perMonth) { return perMonth <= 0f ? Float.POSITIVE_INFINITY : Math.max(0f, cost) / perMonth; }

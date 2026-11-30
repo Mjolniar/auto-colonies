@@ -67,6 +67,9 @@ public class CAStory {
     static Choice choose(List<MarketAPI> markets, CAData d, CASettings s) {
         int have = Global.getSector().getPlayerStats().getStoryPoints();
         int left = s.storyPointRule == 2 ? s.storyPointMonthlyCap - s.spMonth : Integer.MAX_VALUE;
+        // plan 2026-11-30 (change 9): with no story point, or nothing left of the monthly cap, pick() below takes none (every
+        // cost is 1 or more), so the colonies' buildings are not valued first. The choice is the same: none
+        if (noneAffordable(have, left)) return null;
         List<MarketAPI> ms = new ArrayList<MarketAPI>();
         List<Industry> inds = new ArrayList<Industry>();
         List<Integer> costs = new ArrayList<Integer>();
@@ -144,6 +147,9 @@ public class CAStory {
             return false;
         }
     }
+
+    /** Pure (plan 2026-11-30): pick() can take nothing, whatever the costs: no story point, or nothing left of the monthly cap. */
+    static boolean noneAffordable(int have, int left) { return have <= 0 || left <= 0; }
 
     /** The cheapest cost that fits both what's left of the monthly cap and the story points you have, or -1. */
     static int pick(List<Integer> costs, int left, int have) {

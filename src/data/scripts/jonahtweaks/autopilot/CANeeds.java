@@ -180,7 +180,7 @@ public final class CANeeds {
         if (rawLinked || rawBroken) return rawLinked;
         try {
             if (!CAContracts.link()) { rawBroken = true; return false; }
-            Class<?> sd = Class.forName(CAContracts.PKG + "scripts.commoditydata.AoTDSupplyDemandData", true, Global.getSettings().getScriptClassLoader());
+            Class<?> sd = CARefl.type(CAContracts.PKG + "scripts.commoditydata.AoTDSupplyDemandData");
             sdSup = CARefl.method(sd, "getTotalRawUnitsFromSupply");
             sdDem = CARefl.method(sd, "getTotalRawUnitsFromDemand");
             rawLinked = true;

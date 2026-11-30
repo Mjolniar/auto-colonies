@@ -581,6 +581,18 @@ public class CASync {
 
     public static boolean mayBuild(IndustrySpecAPI spec) { return has("stations") || spec == null || !spec.hasTag(Industries.TAG_STATION); }
 
+    /** plan 2026-11-30 (change 10): mayBuild with has("stations") read by the caller, once for a whole evaluation (CAEngine.score asked it for every spec). */
+    public static boolean mayBuild(IndustrySpecAPI spec, boolean stations) { return stations || spec == null || !spec.hasTag(Industries.TAG_STATION); }
+
+    /** plan 2026-11-30 (change 10): as mayBuild(id), with has("stations") read by the caller. */
+    public static boolean mayBuild(String id, boolean stations) {
+        if (stations) return true;
+        try {
+            IndustrySpecAPI spec = Global.getSettings().getIndustrySpec(id);
+            return spec == null || !spec.hasTag(Industries.TAG_STATION);
+        } catch (Throwable t) { return true; }
+    }
+
     /**
      * Daily steps an ability runs, for abilities with no setting to hold; a step not listed always runs (CAStep). Steps whose
      * ability has a setting keep running with it held at off, so they still advise and clean up (the endgame ends, the
@@ -1486,8 +1498,12 @@ public class CASync {
         // 0.3.8.9: the day's beats (BROKEN, RETURN) are kept in the save until they show (CATriPad.init takes them off)
         List<String> pend = list("pending");
         if (!pend.isEmpty()) return new CATriPad(pend.get(0), null, false);
-        MarketAPI first = CATriPad.firstColony();
-        if (first != null && !seen(CATriPad.FOUND)) return new CATriPad(CATriPad.FOUND, first, false);
+        // plan 2026-11-30 (change 12c): the founding note's own test first. Once it has shown, the watcher no longer copies the
+        // sector's market list twice a second to find the first colony
+        if (!seen(CATriPad.FOUND)) {
+            MarketAPI first = CATriPad.firstColony();
+            if (first != null) return new CATriPad(CATriPad.FOUND, first, false);
+        }
         String chime = CATriPad.CHIME + ":" + generation();
         // 0.3.8.9: the chime and the tier scenes are marked seen when they show (CATriPad.init), so a failed show tries again
         if (dormant() && CAAutarch.inCargo() > 0 && !seen(chime)) return new CATriPad(CATriPad.CHIME, null, false);

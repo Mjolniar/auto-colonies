@@ -49,8 +49,10 @@ public class CACalibrate {
 
     /** Weekly: reads every clean building at every colony. */
     public static void run(float now) {
-        if (!CATime.due(last, now, 7f)) return;   // 0.3.0.0 (A1 fix): on the game's own (negative) clock, and an earlier save runs it at once
+        // plan 2026-11-30 (change 8): the second run of a session comes 2 days after the first, so it leaves the other weekly steps' day
+        if (!CATime.due(last, now, CATime.every("calibration", 7f, 1))) return;   // 0.3.0.0 (A1 fix): on the game's own (negative) clock, and an earlier save runs it at once
         last = now;
+        CATime.fired("calibration");
         CAData d = CAData.get();
         Map<String, Integer> deficit = CAEngine.empireDeficits();
         for (MarketAPI m : Misc.getPlayerMarkets(false)) {

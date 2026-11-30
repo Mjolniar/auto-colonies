@@ -1,5 +1,19 @@
 # Patch notes
 
+## 0.3.41.0 - 2026-11-30
+
+- Daily pass: Under fast-forward the pass takes one 4 ms share per drawn frame. Before, it took a share on every game step, several times a frame.
+- Daily pass: A pass still running when the next game day starts finishes at the old rate, so no day's pass is skipped. Every step of a pass reads the same game day.
+- Daily pass: The weekly research what-if and the surplus terraforming plans run one colony per slice. The planner's offer sources and its re-scores run as their own slices.
+- Daily pass: Weekly steps run on different days of the week. The market model check runs every 30 days.
+- Colonies: While idle money is piled up, a colony whose last look found nothing to start is looked at every 7 days, and at once when something changes (a building, an item, research, a short good, a stored item, a hold ending). A first build that turns worthwhile through price drift alone can start up to 6 days later.
+- Panel scores: 1 colony is scored per pass unless a panel was opened.
+- Money ladder: At a colony on the 7-day look, the Patrol HQ to Military Base upgrade is decided on the day of its look. Idle colonies are also looked at in the last two days of each month.
+- Surplus focus and producer plans: Kept up to 7 days while nothing they read changes.
+- Story mode: Rapid research data is read once a session. It was read every game day.
+- Colony screen: The button's search is skipped on another faction's market screen.
+- Log: The pass line gives wall time, drawn frames, the longest drawn frame, day length and the 3 largest steps. A monthly line gives passes, late passes and game steps per drawn frame.
+
 ## 0.3.40.0 - 2026-11-30
 
 - Stations: Station strength counts firepower first, 3 to 1 over hull. Firepower is the damage a second of the station's weapons and fighters (it was their ordnance points).

@@ -431,6 +431,19 @@ public class CAStores {
         Held(MarketAPI m, CargoStackAPI s) { market = m; stack = s; }
     }
 
+    /** plan 2026-11-30 (change 3): the colony items in every Autopilot Storage as one number: which items and how many, in any order. */
+    public static long specialSig() {
+        long sum = 0L;
+        int n = 0;
+        for (Store s : all()) for (CargoStackAPI st : s.cargo.getStacksCopy()) {
+            if (!st.isSpecialStack()) continue;
+            com.fs.starfarer.api.campaign.SpecialItemData data = st.getSpecialDataIfSpecial();
+            sum += CACache.mix(CACache.spread(data == null ? null : data.getId()), (long) st.getSize());
+            n++;
+        }
+        return CACache.mix(n, sum);
+    }
+
     public static List<Held> stacks() {
         List<Held> out = new ArrayList<Held>();
         for (Store s : all()) for (CargoStackAPI st : s.cargo.getStacksCopy()) out.add(new Held(s.market, st));

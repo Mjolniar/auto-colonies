@@ -72,7 +72,7 @@ public final class CAGarden {
         for (String root : ROOTS) {
             out.add(root);
             try {
-                Object l = CARefl.invoke(CARefl.method(Class.forName(TREE, true, CAWonders.cl()), "getIdsOfTreeFromIndustry", String.class), null, root);
+                Object l = CARefl.invoke(CARefl.method(CARefl.type(TREE), "getIdsOfTreeFromIndustry", String.class), null, root);
                 if (l instanceof Collection) for (Object o : (Collection<Object>) l) out.add(String.valueOf(o));
             } catch (Throwable ignored) { }
             for (Industry ind : m.getIndustries()) if (CAPlan.leadsTo(root, ind.getId())) out.add(ind.getId());
@@ -95,7 +95,7 @@ public final class CAGarden {
         LEAVING.clear();
         if (Global.getSettings().getIndustrySpec(GARDEN) == null) return;
         try {
-            Class<?> siteC = Class.forName(CAWonders.TOT + "industries.AoTDConstructionSite", true, CAWonders.cl());
+            Class<?> siteC = CARefl.type(CAWonders.TOT + "industries.AoTDConstructionSite");
             Object assigned = CARefl.method(siteC, "getAssignedWonder"), daysLeft = CARefl.method(siteC, "getDaysLeft");
             for (MarketAPI m : CAItems.autoMarkets()) {
                 for (Industry ind : m.getIndustries()) {
@@ -131,8 +131,8 @@ public final class CAGarden {
     static void step(CASettings s, List<String> lines, List<CAAction> offers, boolean act) throws Exception {
         IndustrySpecAPI spec = Global.getSettings().getIndustrySpec(GARDEN);
         if (spec == null || Global.getSettings().getIndustrySpec(CAWonders.SITE) == null) return;
-        Class<?> mgrC = Class.forName(CAWonders.GW + "GrandWonderManager", true, CAWonders.cl()), apiC = Class.forName(CAWonders.GW + "GrandWonderAPI", true, CAWonders.cl());
-        Class<?> siteC = Class.forName(CAWonders.TOT + "industries.AoTDConstructionSite", true, CAWonders.cl());
+        Class<?> mgrC = CARefl.type(CAWonders.GW + "GrandWonderManager"), apiC = CARefl.type(CAWonders.GW + "GrandWonderAPI");
+        Class<?> siteC = CARefl.type(CAWonders.TOT + "industries.AoTDConstructionSite");
         Object mgr = CARefl.invoke(CARefl.method(mgrC, "getInstance"), null);
         int built = ((Number) CARefl.invoke(CARefl.method(mgrC, "getBuiltSoFar", String.class), mgr, GARDEN)).intValue();
         Object assigned = CARefl.method(siteC, "getAssignedWonder");

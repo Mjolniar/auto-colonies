@@ -192,7 +192,7 @@ public class CAScreenButton implements EveryFrameScript {
             Object tab = call(core, "getCurrentTab");
             Screen s = timed(core, tab instanceof UIPanelAPI ? (UIPanelAPI) tab : (UIPanelAPI) core, !(tab instanceof UIPanelAPI), coreTab);
             if (!(tab instanceof UIPanelAPI)) s.note = "no current tab, searched the whole core UI";
-            else if (s.grid == null && tab != core) {
+            else if (s.grid == null && tab != core && !docksElsewhere(coreTab, dialog)) {
                 // a colony opened from the colonies list, or while docked, can sit outside the current tab
                 Screen whole = timed(core, (UIPanelAPI) core, true, coreTab);
                 whole.note = "not in the current tab " + tab.getClass().getName() + ", searched the whole core UI";
@@ -230,6 +230,21 @@ public class CAScreenButton implements EveryFrameScript {
                     + ": " + CAPerf.ms(ms) + " ms, " + s.all.size() + " components, building grid " + (s.grid != null ? "found" : "not found"));
         }
         return s;
+    }
+
+    /**
+     * plan 2026-11-30 (change 12b): the market screen of a market that is not yours (docked there, CARGO tab). No colony
+     * screen of yours shows there, and read() gives nothing for a market that is not yours, so the second search (the
+     * whole core UI, four times a second) is left out. Your colonies opened from Command show under OUTPOSTS and are
+     * searched as before. An unknown market (no target, or none on it) is searched as before.
+     */
+    static boolean docksElsewhere(com.fs.starfarer.api.campaign.CoreUITabId tab, InteractionDialogAPI dialog) {
+        if (tab != com.fs.starfarer.api.campaign.CoreUITabId.CARGO || dialog == null) return false;
+        try {
+            com.fs.starfarer.api.campaign.SectorEntityToken t = dialog.getInteractionTarget();
+            MarketAPI m = t == null ? null : t.getMarket();
+            return m != null && !m.isPlayerOwned();
+        } catch (Throwable e) { return false; }
     }
 
     /** The core tabs a colony's screen can show under: Command's colonies, or the docked market screen. */

@@ -488,13 +488,17 @@ public final class CAMarket {
     }
 
     static float lastWeek = Float.NaN;   // 0.3.0.0 (A1 fix): never fired; the game's day is negative, so -99 read as a later date
+    /** plan 2026-11-30 (change 8): days between two market model checks (the field keeps its name from the weekly check). */
+    static final float CHECK_DAYS = 30f;
 
     /**
      * Weekly: checks the model's shares against the game's (getExportMarketSharePercent, which rounds to whole percents)
      * and writes one line on where you hold most and the biggest markets you don't supply. starsector.log only.
      */
     public static void weekly(float now) {
-        if (!on() || !CATime.due(lastWeek, now, 7f) || Global.getSector() == null) return;   // 0.3.0.0 (A1 fix): on the game's own (negative) clock
+        // plan 2026-11-30 (change 8): every CHECK_DAYS (30), it was 7. The check rebuilds every good's snapshot and writes two
+        // log lines; nothing reads its result, and the day's snapshots are built on first use either way
+        if (!on() || !CATime.due(lastWeek, now, CHECK_DAYS) || Global.getSector() == null) return;   // 0.3.0.0 (A1 fix): on the game's own (negative) clock
         lastWeek = now;
         invalidate();
         int checked = 0, off = 0;

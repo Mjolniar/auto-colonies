@@ -141,8 +141,10 @@ public class CALogistics {
     public static void daily(CAData d, CASettings s, float now) {
         try { deliver(d); } catch (Throwable t) { CADiagnostics.LOG.warn(CADiagnostics.TAG + "storage logistics deliveries failed", t); }   // 0.3.9.1 (K L8)
         try { partsMove(d, s, now); } catch (Throwable t) { CADiagnostics.LOG.warn(CADiagnostics.TAG + "parts move failed", t); }
-        if (!active(s) || !CATime.due(lastRun, now, 7f)) return;   // 0.3.0.0 (A1 fix): on the game's own (negative) clock
+        // plan 2026-11-30 (change 8): the second gather of a session comes 3 days after the first, then weekly
+        if (!active(s) || !CATime.due(lastRun, now, CATime.every("storage logistics", 7f, 2))) return;   // 0.3.0.0 (A1 fix): on the game's own (negative) clock
         lastRun = now;
+        CATime.fired("storage logistics");
         if (s.logisticsAll) {   // 0.3.16.8: everything from every Storage to the capital's
             MarketAPI cap = CACapital.capital();
             if (cap == null || !access(cap)) {
@@ -189,8 +191,9 @@ public class CALogistics {
      * screen costs (base price x stockpileCostMult, the game's Local Resources price) plus the shipment fee, from the budget.
      */
     static void partsMove(CAData d, CASettings s, float now) {
-        if (!s.productionOn() || !s.partsToCapital || !CASurvival.partsRepairs() || !CATime.due(partsRun, now, 7f)) return;
+        if (!s.productionOn() || !s.partsToCapital || !CASurvival.partsRepairs() || !CATime.due(partsRun, now, CATime.every("parts move", 7f, 3))) return;   // plan 2026-11-30 (change 8): second run after 4 days
         partsRun = now;
+        CATime.fired("parts move");
         CAFloors.State st = CAFloors.state();
         MarketAPI cap = CACapital.capital();
         if (st == null || cap == null || !access(cap)) return;

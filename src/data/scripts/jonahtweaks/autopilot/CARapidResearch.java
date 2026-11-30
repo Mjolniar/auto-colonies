@@ -47,8 +47,22 @@ public final class CARapidResearch {
         return -1;
     }
 
-    /** 0.3.10.2: each project's databanks as VoK's CSV has them (every load starts from these); empty when it can't be read. */
+    /**
+     * plan 2026-11-30 (change 4): VoK's CSV counts as pristine() read them, kept until the next load (null: not read yet).
+     * sync() runs every game day, and each run loaded and parsed the CSV again (most of the story step's time).
+     */
+    static Map<String, Integer> csvCounts = null;
+
+    /** Called on every load (CAReset): the CSV is read again once. */
+    static void reset() { csvCounts = null; }
+
+    /**
+     * 0.3.10.2: each project's databanks as VoK's CSV has them (every load starts from these); empty when it can't be read.
+     * plan 2026-11-30: read once and kept (csvCounts); an empty or unreadable table is not kept, so it is tried again. Callers only read the map.
+     */
     static Map<String, Integer> pristine() {
+        Map<String, Integer> kept = csvCounts;
+        if (kept != null) return kept;
         Map<String, Integer> out = new HashMap<String, Integer>();
         try {
             JSONArray rows = Global.getSettings().getMergedSpreadsheetDataForMod("id", CSV, MOD);
@@ -59,6 +73,7 @@ public final class CARapidResearch {
                 if (id != null && n > 0) out.put(id, n);
             }
         } catch (Throwable t) { out.clear(); }
+        if (!out.isEmpty()) csvCounts = out;
         return out;
     }
 

@@ -52,7 +52,7 @@ public final class CABlackSite {
 
     // ---------------- the game ----------------
 
-    static Class<?> cls(String name) throws Exception { return Class.forName(name, true, Global.getSettings().getScriptClassLoader()); }
+    static Class<?> cls(String name) throws Exception { return CARefl.type(name); }
 
     static Object mgr() throws Exception { return CARefl.invoke(CARefl.method(cls(CAProjects.MGR), "getInstance"), null); }
 

@@ -63,7 +63,8 @@ public class CAPrune {
             if (!m.isPlayerOwned() || d.colony(m.getId()).mode != CAData.Mode.AUTO) continue;   // 0.3.8.8: lost or set off Auto since the list was made
             Float last = looked.get(m.getId());
             if (last != null && now - last < EVERY_DAYS && now >= last) continue;
-            looked.put(m.getId(), now);
+            // plan 2026-11-30 (change 8): a colony's second look of a session comes 1 to 5 days after its first, by its slot, so the colonies look on different days
+            looked.put(m.getId(), CATime.staggered("prune|" + m.getId(), now, EVERY_DAYS, CATime.slot("prune", m.getId())));
             try { check(d, m); }
             catch (Throwable t) { CADiagnostics.LOG.warn(CADiagnostics.TAG + "industry pruning check failed at " + m.getName(), t); }
         }

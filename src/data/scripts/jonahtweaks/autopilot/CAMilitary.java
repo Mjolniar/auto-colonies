@@ -17,7 +17,7 @@ import java.util.*;
  *   upgrade line;
  * - Military Base to High Command;
  * - Patrol HQ to Military Base, where the colony has a free industry slot and the planner found nothing worth starting
- *   there at its last look (CAPlanner.idle); a colony with a pick waiting keeps the slot for it.
+ *   there at its last look (CAPlanner.idleNow); a colony with a pick waiting keeps the slot for it.
  * Upgrades only, no new buildings, so a colony's one construction queue stays the planner's.
  * Limits: the rung's room (CARich.room: its share of the pool plus what came down, less its spending; price and the
  * construction fee); free cash; the planner's earmark and upkeep hold (CAPlanner.setAside); the stability floor and slot
@@ -209,7 +209,9 @@ public final class CAMilitary {
                         if (t <= 0 || !stationSize(t, m.getSize(), CACapital.is(m))) continue;
                     } else if (ind.getSpec().hasTag("patrol")) {
                         // Patrol HQ to Military Base becomes an industry: a free slot, and nothing worth starting there
-                        if (CABuild.freeSlots(m) <= 0 || !Boolean.TRUE.equals(CAPlanner.idle.get(m.getId()))) continue;
+                        // plan 2026-11-30 (review): idle as of the last planner pass (CAPlanner.idleNow). At a colony on the idle
+                        // wait that is the day of its look, so this upgrade can be up to 6 days later there
+                        if (CABuild.freeSlots(m) <= 0 || !CAPlanner.idleNow(m.getId())) continue;
                     } else if (!ind.getSpec().hasTag("military")) {
                         continue;   // High Command and mod buildings past it: nothing further here
                     }

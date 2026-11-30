@@ -502,20 +502,51 @@ public class CAResearch {
      * credits each pick to the tech that unlocks it, then puts the techs back exactly as they were.
      */
     static void valueBuildings(List<Tech> techs) {
-        Map<String, Tech> byIndustry = new HashMap<String, Tech>();
-        Map<Object, Boolean> was = new LinkedHashMap<Object, Boolean>();
+        Valuation v = valueBegin(techs);
+        if (v == null) return;
+        valueColonies(v, Misc.getPlayerMarkets(false));   // one what-if for every colony
+        valueEnd(v);
+        applyBuildValues(techs);
+    }
+
+    /** plan 2026-11-30 (change 2b): one what-if valuation under way: the techs, which tech unlocks which building, and the values so far. */
+    static final class Valuation {
+        final List<Tech> techs;
+        final Map<String, Tech> byIndustry = new HashMap<String, Tech>();
+        final Map<Tech, Float> total = new HashMap<Tech, Float>();
+        final Map<Tech, String> where = new HashMap<Tech, String>();
+        /** Marking the techs or the loop itself failed: the colonies after it are left out, as the one loop did. */
+        boolean failed;
+        Valuation(List<Tech> techs) { this.techs = techs; }
+    }
+
+    /** The valuation of these techs' buildings, or null when none of them unlocks a building (nothing to value). */
+    static Valuation valueBegin(List<Tech> techs) {
+        Valuation v = new Valuation(techs);
         for (Tech t : techs) {
             if (t.unlockedByCommission) continue;   // already buildable through your commission
-            for (String ind : t.industries) byIndustry.put(ind, t);
+            for (String ind : t.industries) v.byIndustry.put(ind, t);
         }
-        if (byIndustry.isEmpty()) return;
+        return v.byIndustry.isEmpty() ? null : v;
+    }
+
+    /**
+     * Marks the techs researched, asks the engine what each of these colonies would build, credits each pick to the tech
+     * that unlocks it, then puts the techs back exactly as they were. valueBuildings calls it once for every colony; the
+     * daily pass calls it once per colony (valueInPass), so the what-if state never lasts past one pass task.
+     */
+    static void valueColonies(Valuation va, List<MarketAPI> markets) {
+        if (va.failed) return;
+        List<Tech> techs = va.techs;
+        Map<String, Tech> byIndustry = va.byIndustry;
+        Map<Object, Boolean> was = new LinkedHashMap<Object, Boolean>();
         CAData d = CAData.get();
-        Map<Tech, Float> total = new HashMap<Tech, Float>();
-        Map<Tech, String> where = new HashMap<Tech, String>();
+        Map<Tech, Float> total = va.total;
+        Map<Tech, String> where = va.where;
         try {
             for (Tech t : techs) { was.put(t.raw, CARefl.getBoolean(fDone, t.raw)); CARefl.set(fDone, t.raw, true); }
             CAEngine.noProbe = true;
-            for (MarketAPI m : Misc.getPlayerMarkets(false)) {
+            for (MarketAPI m : markets) {
                 if (CAHypershunt.is(m)) continue;
                 CAEngine.Result r;
                 try { r = CAEngine.evaluate(m, d.colony(m.getId()).profile, d.settings.minStability); }
@@ -537,6 +568,7 @@ public class CAResearch {
                 }
             }
         } catch (Throwable e) {
+            va.failed = true;
             CADiagnostics.LOG.warn(CADiagnostics.TAG + "research building valuation failed", e);
         } finally {
             CAEngine.noProbe = false;
@@ -550,9 +582,99 @@ public class CAResearch {
                 }
             }
         }
+    }
+
+    /** The valuation's values kept by tech id (BUILD_VALUES), replacing the last valuation's. */
+    static void valueEnd(Valuation v) {
         BUILD_VALUES.clear();
-        for (Map.Entry<Tech, Float> e : total.entrySet()) BUILD_VALUES.put(e.getKey().id, new Object[]{e.getValue(), where.get(e.getKey())});
-        applyBuildValues(techs);
+        for (Map.Entry<Tech, Float> e : v.total.entrySet()) BUILD_VALUES.put(e.getKey().id, new Object[]{e.getValue(), v.where.get(e.getKey())});
+    }
+
+    /**
+     * The techs ranked() scores, worked out as ranked() does (keep the two in step): the ones that can start now or once
+     * their items are in storage, then the techs one step past those. Reads the research state and nothing else.
+     * `open` gets every unresearched tech by id, as ranked() hands them to planNeeds.
+     */
+    @SuppressWarnings("unchecked")
+    static List<Tech> scoredNow(Object mgr, Map<String, Tech> open) throws Exception {
+        Set<String> done = new HashSet<String>();
+        Map<String, Object> all = new LinkedHashMap<String, Object>();
+        for (Object o : (List<Object>) CARefl.invoke(repo, mgr)) {
+            all.put(String.valueOf(CARefl.get(fId, o)), o);
+            if (CARefl.getBoolean(fDone, o)) done.add(String.valueOf(CARefl.get(fId, o)));
+        }
+        List<Tech> cands = new ArrayList<Tech>();
+        Map<String, Tech> children = new LinkedHashMap<String, Tech>();
+        for (Object o : all.values()) {
+            if (CARefl.getBoolean(fDone, o)) continue;
+            Tech t = tech(mgr, o);
+            open.put(t.id, t);
+            if (t.available || t.needsItems) cands.add(t);
+        }
+        for (Tech t : open.values()) {
+            if (t.available || t.needsItems) continue;
+            for (Tech c : cands) {
+                boolean ok = !t.prereqs.isEmpty();
+                for (String p : t.prereqs) if (!done.contains(p) && !p.equals(c.id)) ok = false;
+                if (ok) { children.put(t.id, t); break; }
+            }
+        }
+        List<Tech> scored = new ArrayList<Tech>(cands);
+        scored.addAll(children.values());
+        return scored;
+    }
+
+    /** plan 2026-11-30 (change 2b): the day valueInPass last queued its tasks (NaN: not this session). */
+    static float valueTriedAt = Float.NaN;
+
+    /** Pure (plan 2026-11-30): the kept valuation made on day `at` has run out by age on day `now` (ranked()'s age test, the other way round). */
+    static boolean valuationOld(float at, float now) { return !(now >= at && now - at < BUILD_VALUE_DAYS); }
+
+    /**
+     * plan 2026-11-30 (change 2b): the what-if valuation ahead of the day's first ranked(), one colony a pass task. Call it
+     * from a pass task. When the kept valuation has run out by age (or there is none) and ranked() would value the
+     * buildings today, the tasks go right after the running one (CAPass.next), then `after` (the caller's own work, or
+     * null), and this returns true. ranked() then finds the valuation kept for the same techs and applies it. The values
+     * are the ones valueBuildings makes: each task marks the techs researched, scores one colony and puts the techs back.
+     * A valuation forced by a change in the tech set is still made inside ranked() in one go.
+     */
+    static boolean valueInPass(Runnable after) {
+        try {
+            if (!CAPass.draining() || rankFull || CAEngine.drawing > 0) return false;
+            if (CATime.fresh(valueTriedAt, now(), 1f)) return false;   // queued once today already: never twice, whatever its tasks did
+            if (cached != null && now() - cachedAt < 1f) return false;   // ranked today already
+            if (!valuationOld(buildValuedAt, now())) return false;
+            Object mgr = mgr();
+            if (mgr == null) return false;
+            boolean value;
+            try { value = ((Number) CARefl.invoke(facilities, mgr)).intValue() > 0; } catch (Throwable e) { value = true; }   // as ranked()
+            if (!value) return false;
+            Map<String, Tech> open = new LinkedHashMap<String, Tech>();
+            List<Tech> scored = scoredNow(mgr, open);
+            final String set = techSet(scored);
+            final Valuation v = valueBegin(scored);
+            if (v == null) return false;   // nothing to value: ranked() stamps it itself
+            // review: ranked() runs planNeeds ahead of the what-if, and the what-if reads the plan steps research locks
+            // (CAPlan.BLOCKED) as planNeeds leaves them. The same here, ahead of the tasks: on the first pass after a load
+            // BLOCKED is empty, and the what-if counted those steps as open. A failure leaves BLOCKED as planNeeds left it,
+            // as in ranked(), which logs it when it runs after the tasks
+            try { planNeeds(open); } catch (Throwable e) { }
+            List<Runnable> tasks = new ArrayList<Runnable>();
+            for (final MarketAPI m : Misc.getPlayerMarkets(false)) if (!CAHypershunt.is(m)) tasks.add(() -> {   // as the one loop: no Coronal Hypershunt
+                long t0 = System.nanoTime();
+                try { if (m.isPlayerOwned()) valueColonies(v, java.util.Collections.singletonList(m)); }
+                finally { try { CAPerf.record("research what-if (colony)", System.nanoTime() - t0); } catch (Throwable ignored) { } }
+            });
+            // plan 2026-11-30 (change 8): the first valuation of a session runs out after 5 days, then weekly, so it leaves the other weekly work's day
+            tasks.add(() -> { valueEnd(v); buildValuedFor = set; buildValuedAt = CATime.staggered("research valuation", now(), BUILD_VALUE_DAYS, 4); });
+            if (after != null) tasks.add(after);
+            valueTriedAt = now();
+            CAPass.next(tasks);
+            return true;
+        } catch (Throwable t) {
+            CAStep.warn("research step", "research valuation tasks failed", t);
+            return false;
+        }
     }
 
     /** 0.3.11.8: the last what-if valuation by tech id: {value, where}; kept BUILD_VALUE_DAYS (ranked). */
@@ -1162,6 +1284,9 @@ public class CAResearch {
         if (was != itemMode) cached = null;   // which techs Auto may start changed
         // 0.3.0.0 (A4 fix): the Research page never ranks while it draws, so the daily pass keeps one ranking a day for it while the page shows (research not Off)
         if (s.researchMode != 2) {
+            // plan 2026-11-30 (change 2b): a what-if valuation that ran out is made one colony a pass task first; this step then
+            // runs again after those tasks and ranks with the valuation kept
+            if (valueInPass(() -> CAStep.run("research step", () -> run(d, s)))) { CAStep.more(); return; }   // review: the step's failures in a row are counted when its last slice ends
             try { ranked(); } catch (Throwable t) { CAStep.warn("research step", "research ranking failed", t); }
         } else CAPlan.BLOCKED.clear();   // 0.3.9.1 (H L3): research Off blocks no plan step
         if (s.researchMode != 1) return;

@@ -195,8 +195,8 @@ public class CAWonders {
     static void daedalus(CASettings s, List<String> lines, List<CAAction> offers, boolean act) throws Exception {
         IndustrySpecAPI spec = Global.getSettings().getIndustrySpec(DAEDALUS);
         if (spec == null || Global.getSettings().getIndustrySpec(SITE) == null) return;
-        Class<?> mgrC = Class.forName(GW + "GrandWonderManager", true, cl()), apiC = Class.forName(GW + "GrandWonderAPI", true, cl());
-        Class<?> siteC = Class.forName(TOT + "industries.AoTDConstructionSite", true, cl());
+        Class<?> mgrC = CARefl.type(GW + "GrandWonderManager"), apiC = CARefl.type(GW + "GrandWonderAPI");
+        Class<?> siteC = CARefl.type(TOT + "industries.AoTDConstructionSite");
         Object mgr = CARefl.invoke(CARefl.method(mgrC, "getInstance"), null);
         int built = ((Number) CARefl.invoke(CARefl.method(mgrC, "getBuiltSoFar", String.class), mgr, DAEDALUS)).intValue();
         for (MarketAPI m : Misc.getPlayerMarkets(false)) if (m.hasIndustry(DAEDALUS)) built++;
@@ -290,7 +290,7 @@ public class CAWonders {
             if (host != null && Global.getSettings().getIndustrySpec(BFC) != null) lines.add(name(BFC) + " planned at " + host.getName() + " (research unlocks it first)");
             return;
         }
-        Class<?> mgrC = Class.forName(BIFROST, true, cl());
+        Class<?> mgrC = CARefl.type(BIFROST);
         Object mega = CARefl.call(CARefl.invoke(CARefl.method(mgrC, "getInstance"), null), "getMegastructure");
         Set<StarSystemAPI> have = new HashSet<StarSystemAPI>();
         Object sections = CARefl.call(mega, "getSections");

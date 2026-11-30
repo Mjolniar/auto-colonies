@@ -122,6 +122,132 @@ public class CAPlanner {
         offers.clear(); sigs.clear(); slotsSeen.clear(); threatSeen.clear(); wakes.clear(); waiting.clear(); idle.clear(); regen.clear();
         lastMonth = -1; lastTier = null; earmark = null; hold = null; lastPass = Float.NaN; lastStarted = 0; floorPass = false;
         worldSave = null;   // 0.3.17.7
+        idleSigs.clear(); idleWake.clear();   // plan 2026-11-30 (change 3)
+        idleUntil.clear(); passDay = Integer.MIN_VALUE;
+    }
+
+    // ---------------- plan 2026-11-30 (change 3): idle colonies look weekly while spending freely ----------------
+    // Spending freely gave every colony a look a day (CAAuto.wait), a full CAEngine.evaluate each, also where the last look
+    // found nothing worth starting. Such a colony now looks every IDLE_LOOK_DAYS, as every colony does outside spending
+    // freely, and is woken earlier by the planner's own events and by a change in what its look was read from (idleSig).
+    // What can come later: the first build or upgrade at a colony whose last look offered nothing, when it turns worthwhile
+    // through drift alone (market shares, unit value, income, shortage sizes, the surplus amount inside one money tier) or
+    // through a time-based hold inside the look running out. Up to 6 days later. A colony whose look offered anything
+    // keeps the daily look.
+
+    /** Days between the looks of a colony whose last look offered nothing, while spending freely. */
+    static final float IDLE_LOOK_DAYS = 7f;
+    /** Per colony whose last look offered nothing: what that look was read from (idleSig). */
+    static final Map<String, Long> idleSigs = new HashMap<String, Long>();
+    /** Per colony whose last look offered nothing: the day the first removal mark there runs out (none: no entry). */
+    static final Map<String, Float> idleWake = new HashMap<String, Float>();
+    /** Per colony on the idle wait: the next-look date that wait set (review). Another date in CAAuto.nextPass means another wait is in force. */
+    static final Map<String, Float> idleUntil = new HashMap<String, Float>();
+    /** The day of the planner pass under way or last run (begin); Integer.MIN_VALUE: none this session. */
+    static int passDay = Integer.MIN_VALUE;
+
+    /** Pure: the colony's wait in force is the idle wait: its next-look date is the one the idle wait set. */
+    static boolean idleWait(Float next, Float until) { return next != null && until != null && next.floatValue() == until.floatValue(); }
+
+    /**
+     * Pure (review): a colony has nothing worth starting, for the readers outside the planner (CAMilitary, idleShare for
+     * CARich.monthEnded). Up to 0.3.40.0 a colony looked every day while spending freely, so these readers had the answer
+     * of the last planner pass. A colony on the idle wait keeps an older answer; for these readers it counts only when
+     * its look is from the last planner pass. A colony on any other wait (the weekly look outside spending freely, a
+     * rejection's hold) is read as before. What can be later: CAMilitary's Patrol HQ upgrade at such a colony, up to 6 days.
+     */
+    static boolean idleNow(Boolean idle, boolean idleWait, float lookDay, int passDay) {
+        if (!Boolean.TRUE.equals(idle)) return false;
+        return !idleWait || lookDay == passDay;
+    }
+
+    /** A colony has nothing worth starting, as CAMilitary and idleShare read it (idleNow above). */
+    public static boolean idleNow(String id) {
+        Offer o = offers.get(id);
+        return idleNow(idle.get(id), idleWait(CAAuto.nextPass.get(id), idleUntil.get(id)), o == null ? Float.NaN : o.day, passDay);
+    }
+
+    /**
+     * The month ends within two days by the game's calendar (false when the clock can't be read). The month's idle count
+     * (CARich.monthEnded, the first step of the new month's first pass) reads the looks of the last pass before it, so the
+     * colonies on the idle wait look in the passes of these days. Passes are under 2 days apart, so the last one of a
+     * month is always inside the two days.
+     */
+    static boolean monthEnding() {
+        try {
+            com.fs.starfarer.api.campaign.CampaignClockAPI c = Global.getSector().getClock();
+            return monthEnding(c.getMonth(), c.createClock(c.getTimestamp() + 2L * 86400000L).getMonth());
+        } catch (Throwable t) { return false; }
+    }
+
+    /** Pure: the month in two days' time is another one. */
+    static boolean monthEnding(int month, int monthInTwoDays) { return month != monthInTwoDays; }
+
+    /**
+     * Pure: days to a colony's next look after a look. Under siege 1. Spending freely: 1 where the look offered something,
+     * IDLE_LOOK_DAYS where it offered nothing (idle). Else CAAuto.wait's 7.
+     */
+    static float lookWait(boolean siege, boolean rich, boolean idle) {
+        if (rich && !siege && idle) return IDLE_LOOK_DAYS;
+        return CAAuto.wait(siege, rich);
+    }
+
+    /**
+     * Pure: an idle colony gets its look before its date: there is no record of what its last look was read from, a
+     * removal mark there has run out, or what the look was read from has changed.
+     */
+    static boolean idleWoken(Long sigWas, long sigNow, Float wakeDay, float now) {
+        if (sigWas == null) return true;
+        if (wakeDay != null && !Float.isNaN(wakeDay) && now >= wakeDay) return true;
+        return sigWas != sigNow;
+    }
+
+    /**
+     * Pure: what an idle colony's look was read from, as one number: the cache epoch (a build, an item or core move, a
+     * settings or plan step change anywhere), the colony's result signature (CAEngine.resultSig: every colony's buildings,
+     * items, cores, conditions, size and administrator; its own stability, goal, mode and locks), its special project and
+     * production floor plan steps, the set of goods your colonies are short of, the colony items in Autopilot Storage, and
+     * how many techs are researched.
+     */
+    static long idleSig(int epoch, long result, long steps, long shortGoods, long stored, int researched) {
+        long h = CACache.mix(epoch, result);
+        h = CACache.mix(h, steps);
+        h = CACache.mix(h, shortGoods);
+        h = CACache.mix(h, stored);
+        return CACache.mix(h, researched);
+    }
+
+    /** The ids of the special project and production floor plan steps at m, in order, as one number. */
+    static long stepsSig(MarketAPI m) {
+        long h = 17L;
+        try {
+            for (CAPlan.Step st : CAProjects.stepsFor(m)) h = CACache.mix(h, CACache.spread(st.id));
+            h = CACache.mix(h, 31L);
+            for (CAPlan.Step st : CAFloors.stepsFor(m)) h = CACache.mix(h, CACache.spread(st.id));
+        } catch (Throwable t) { return System.nanoTime(); }   // unreadable: a value that never repeats, so the colony looks
+        return h;
+    }
+
+    /** The idle signature of m today. The empire's parts are read once a pass (the run keeps them). */
+    static long idleSigNow(Run r, MarketAPI m) {
+        if (!r.idleRead) {
+            r.idleRead = true;
+            r.resultSigs = CAEngine.resultSigs();
+            try { r.shortSig = CACache.unordered(CAEngine.empireDeficits().keySet()); } catch (Throwable t) { r.shortSig = System.nanoTime(); }
+            try { r.storedSig = CAStores.specialSig(); } catch (Throwable t) { r.storedSig = System.nanoTime(); }
+            r.researched = CAResearch.totalCount - CAResearch.openCount;
+        }
+        Long rs = r.resultSigs == null ? null : r.resultSigs.get(m.getId());
+        return idleSig(CACache.epoch(), rs != null ? rs : CAEngine.resultSig(m), stepsSig(m), r.shortSig, r.storedSig, r.researched);
+    }
+
+    /** The day the first removal mark at this colony runs out, or NaN with none. */
+    static float markEnd(String marketId) {
+        long first = Long.MAX_VALUE;
+        try {
+            for (CATombstone.Mark k : CATombstone.all(CAData.get())) if (k != null && marketId.equals(k.market) && k.until < first) first = k.until;
+        } catch (Throwable t) { return Float.NaN; }
+        return first == Long.MAX_VALUE ? Float.NaN : CADay.of(first);
     }
 
     // ---------------- 0.3.17.7: saving up for a colony plan's terraforming step ----------------
@@ -338,6 +464,10 @@ public class CAPlanner {
         final List<CAAction> all = new ArrayList<CAAction>(), started = new ArrayList<CAAction>(), proposed = new ArrayList<CAAction>();
         Earmark earmarkSet;
         Hold holdSet;
+        /** plan 2026-11-30 (change 2d): a re-score may wait for a pass task; the colony the sweep stopped for (null: none). */
+        boolean defer;
+        MarketAPI needs;
+        String needsId;
 
         int count(String reasonKind) {
             int n = 0;
@@ -356,6 +486,8 @@ public class CAPlanner {
         void after(CAAction a, Pool p);
         /** Proposes it for your approval. */
         void propose(CAAction a, String why);
+        /** plan 2026-11-30 (change 2d): the colony whose fresh evaluation rescore(a) would make now, or null when it needs none. */
+        default MarketAPI needs(CAAction a) { return null; }
     }
 
     static final Hooks PURE = new Hooks() {
@@ -506,6 +638,55 @@ public class CAPlanner {
     }
 
     static final int NOT_YET = 0, MOVED = 1, RESTART = 2, STARTED = 3;
+    /** plan 2026-11-30 (change 2d): consider() stopped before a re-score that needs a colony's fresh evaluation (Result.needs). */
+    static final int NEEDS = 4;
+
+    /**
+     * plan 2026-11-30 (change 2d): one execute under way: what the sweeps keep between them, so a sweep can stop for a
+     * colony's fresh evaluation (a pass task of its own) and go on afterwards with the same actions, pool, gate and marks.
+     */
+    static final class Sweep {
+        final Pool pool; final Hooks h;
+        final Result res = new Result();
+        final List<CAAction> alive = new ArrayList<CAAction>();
+        final Map<String, Float> gate = new HashMap<String, Float>();
+        final Set<String> proposedAt = new HashSet<String>();
+        /** floorPass for this execute (0.3.2.0), and the sweep guard's count. */
+        boolean floor;
+        int guard = 0;
+        /**
+         * Where a stopped sweep goes on (review): it stopped inside a loop over the actions (mid) at index `at`, with that
+         * loop's own flag (again: an action was marked earlier in the loop, so another loop follows).
+         */
+        boolean mid = false, again = true;
+        int at = 0;
+        Sweep(Pool pool, Hooks h) { this.pool = pool; this.h = h == null ? PURE : h; }
+    }
+
+    /** Pure: the index a sweep's loop over the actions begins at: the action it stopped at when it stopped inside a loop, else the first. */
+    static int resumeAt(boolean mid, int at) { return mid ? Math.max(0, at) : 0; }
+
+    /** What stays in a stopped sweep (drop). */
+    interface Keeps { boolean keep(CAAction a); }
+
+    /**
+     * Pure (plan 2026-11-30, change 2d, review): takes out of a stopped sweep every action not yet started that `k` turns
+     * down, also from the result's list, as if it had never been offered. The resume index moves with the actions taken
+     * out ahead of it; when the action the sweep stopped at leaves, the sweep goes on with the one after it. Returns how
+     * many left the sweep's ranked list.
+     */
+    static int drop(Sweep w, Keeps k) {
+        int n = 0;
+        for (int i = w.alive.size() - 1; i >= 0; i--) {
+            CAAction a = w.alive.get(i);
+            if (a.started || k.keep(a)) continue;
+            w.alive.remove(i);
+            if (i < w.at) w.at--;
+            n++;
+        }
+        for (Iterator<CAAction> it = w.res.all.iterator(); it.hasNext(); ) { CAAction a = it.next(); if (!a.started && !k.keep(a)) it.remove(); }
+        return n;
+    }
 
     /**
      * Pure: ranks the actions, starts what fits, and marks why the rest didn't (CAAction.reasonKind). The pool is booked as
@@ -513,70 +694,95 @@ public class CAPlanner {
      * between passes. Never throws for one action: a starter that throws is that action's failure.
      */
     static Result execute(List<CAAction> all, Pool pool, Hooks h) {
-        boolean was = floorPass;
-        floorPass = false;
-        for (CAAction a : all) if (a != null && a.floorFirst) floorPass = true;   // 0.3.2.0: emergencies rank ahead of floor actions
-        try { return run(all, pool, h); }
-        finally { floorPass = was; }
+        Sweep w = sweepStart(all, pool, h, false);
+        sweep(w);   // nothing is deferred, so one sweep finishes it
+        return w.res;
     }
 
-    static Result run(List<CAAction> all, Pool pool, Hooks h) {
-        if (h == null) h = PURE;
-        Result res = new Result();
-        List<CAAction> alive = new ArrayList<CAAction>();
-        for (CAAction a : all) {
-            if (a == null) continue;
-            res.all.add(a);
-            a.started = false; a.dropped = false; a.passed = false; a.reason = null; a.reasonKind = null; a.failWaits = false; a.openWait = false;
-            if (!a.worthwhile()) { mark(a, true, CAAction.WORTHLESS, "doesn't pay back its price within the horizon"); continue; }
-            if (a.tombstone > 0f) { mark(a, true, CAAction.TOMBSTONE, "was taken down here; not built again for " + Math.round(a.tombstone) + " more days"); continue; }
-            // 0.3.0.0 (B3 fix): you rejected it here: not proposed or started again till the rejection's 180 days are up
-            if (a.rejected > 0f) { mark(a, true, CAAction.REJECTED, "you turned it down; not proposed again for " + Math.max(1, Math.round(a.rejected)) + " more days"); continue; }
-            alive.add(a);
-        }
-        validate(pool, alive);
-        Collections.sort(alive, RANK);
-        Map<String, Float> gate = new HashMap<String, Float>();
-        Set<String> proposedAt = new HashSet<String>();
-        boolean again = true;
-        int guard = 0;
-        while (again && guard++ < 20000) {   // every sweep marks, starts or re-scores one action at least; the guard only stops a bug looping
-            again = false;
-            for (int i = 0; i < alive.size(); i++) {
-                CAAction a = alive.get(i);
-                if (a.started || a.dropped || a.passed) continue;
-                int r = consider(a, alive, pool, h, gate, proposedAt, res);
-                if (r == NOT_YET) continue;
-                if (r == MOVED) { again = true; continue; }
-                if (r == STARTED && a.followUp != null) {
-                    List<CAAction> more = null;
-                    try { more = a.followUp.next(a); } catch (Throwable t) { more = null; }
-                    if (more != null) for (CAAction x : more) {
-                        if (x == null) continue;
-                        res.all.add(x);
-                        if (!x.worthwhile()) { mark(x, true, CAAction.WORTHLESS, "doesn't pay back its price within the horizon"); continue; }
-                        alive.add(x);
-                    }
-                }
-                Collections.sort(alive, RANK);
-                again = true;
-                break;
+    /** The start of an execute: every action reset and checked, the earmark and hold validated, the rest ranked. defer: a re-score may wait for a pass task (sweep). */
+    static Sweep sweepStart(List<CAAction> all, Pool pool, Hooks h, boolean defer) {
+        Sweep w = new Sweep(pool, h);
+        w.res.defer = defer;
+        for (CAAction a : all) if (a != null && a.floorFirst) w.floor = true;   // 0.3.2.0: emergencies rank ahead of floor actions
+        boolean was = floorPass;
+        floorPass = w.floor;
+        try {
+            Result res = w.res;
+            List<CAAction> alive = w.alive;
+            for (CAAction a : all) {
+                if (a == null) continue;
+                res.all.add(a);
+                a.started = false; a.dropped = false; a.passed = false; a.reason = null; a.reasonKind = null; a.failWaits = false; a.openWait = false;
+                if (!a.worthwhile()) { mark(a, true, CAAction.WORTHLESS, "doesn't pay back its price within the horizon"); continue; }
+                if (a.tombstone > 0f) { mark(a, true, CAAction.TOMBSTONE, "was taken down here; not built again for " + Math.round(a.tombstone) + " more days"); continue; }
+                // 0.3.0.0 (B3 fix): you rejected it here: not proposed or started again till the rejection's 180 days are up
+                if (a.rejected > 0f) { mark(a, true, CAAction.REJECTED, "you turned it down; not proposed again for " + Math.max(1, Math.round(a.rejected)) + " more days"); continue; }
+                alive.add(a);
             }
-        }
-        // the saved-up-for pick keeps its earmark only while it waits for money or upkeep room; the same for the upkeep hold.
-        // 0.3.0.0 (B3 fix): a big step waits for both (upkeep is tested first), and an earmarked pick held back by the upkeep
-        // room kept for another still waits its turn, so neither loses what's kept for it
-        // 0.3.0.0 (B3 fix): also while the pick only waits for its colony's queue (QUEUE, or not offered while that colony
-        // builds): a short build the gate let go first there dropped it the next day, and cheap picks spent its savings
-        if (pool.earmark != null) {
-            CAAction e = find(alive, pool.earmark.key);
-            if (e == null ? !queueBusy(pool, pool.earmark.queue, pool.earmark.market) : !waits(e, true)) pool.earmark = null;
-        }
-        if (pool.hold != null) {
-            CAAction e = find(alive, pool.hold.key);
-            if (e == null ? !queueBusy(pool, pool.hold.queue, pool.hold.market) : !waits(e, false)) pool.hold = null;
-        }
-        return res;
+            validate(pool, alive);
+            Collections.sort(alive, RANK);
+        } finally { floorPass = was; }
+        return w;
+    }
+
+    /**
+     * Sweeps until every action is started, marked or dropped (true). With res.defer it stops (false, res.needs) when the
+     * next action to start is stale and its colony has no fresh evaluation yet: the caller makes that evaluation and calls
+     * sweep again. Nothing is changed on that action before the stop. The next call goes on inside the same loop over the
+     * actions, at the action it stopped at (resumeAt), with the loop's flag as it was, so the starts and marks are the
+     * ones a single sweep makes. A sweep that began again at the first action could start an action that became its
+     * queue's head earlier in that loop, ahead of the re-score; one sweep re-scores first, sorts, then takes both.
+     */
+    static boolean sweep(Sweep w) {
+        Pool pool = w.pool; Hooks h = w.h; Result res = w.res;
+        List<CAAction> alive = w.alive;
+        boolean was = floorPass;
+        floorPass = w.floor;
+        try {
+            res.needs = null; res.needsId = null;
+            // every loop marks, starts or re-scores one action at least; the guard only stops a bug looping. A sweep that
+            // stopped inside a loop (mid) goes on in that loop: no new loop is counted or begun for it
+            while (w.mid || (w.again && w.guard++ < 20000)) {
+                int from = resumeAt(w.mid, w.at);
+                if (!w.mid) w.again = false;
+                w.mid = false;
+                for (int i = from; i < alive.size(); i++) {
+                    CAAction a = alive.get(i);
+                    if (a.started || a.dropped || a.passed) continue;
+                    int r = consider(a, alive, pool, h, w.gate, w.proposedAt, res);
+                    if (r == NOT_YET) continue;
+                    if (r == NEEDS) { w.at = i; w.mid = true; return false; }
+                    if (r == MOVED) { w.again = true; continue; }
+                    if (r == STARTED && a.followUp != null) {
+                        List<CAAction> more = null;
+                        try { more = a.followUp.next(a); } catch (Throwable t) { more = null; }
+                        if (more != null) for (CAAction x : more) {
+                            if (x == null) continue;
+                            res.all.add(x);
+                            if (!x.worthwhile()) { mark(x, true, CAAction.WORTHLESS, "doesn't pay back its price within the horizon"); continue; }
+                            alive.add(x);
+                        }
+                    }
+                    Collections.sort(alive, RANK);
+                    w.again = true;
+                    break;
+                }
+            }
+            // the saved-up-for pick keeps its earmark only while it waits for money or upkeep room; the same for the upkeep hold.
+            // 0.3.0.0 (B3 fix): a big step waits for both (upkeep is tested first), and an earmarked pick held back by the upkeep
+            // room kept for another still waits its turn, so neither loses what's kept for it
+            // 0.3.0.0 (B3 fix): also while the pick only waits for its colony's queue (QUEUE, or not offered while that colony
+            // builds): a short build the gate let go first there dropped it the next day, and cheap picks spent its savings
+            if (pool.earmark != null) {
+                CAAction e = find(alive, pool.earmark.key);
+                if (e == null ? !queueBusy(pool, pool.earmark.queue, pool.earmark.market) : !waits(e, true)) pool.earmark = null;
+            }
+            if (pool.hold != null) {
+                CAAction e = find(alive, pool.hold.key);
+                if (e == null ? !queueBusy(pool, pool.hold.queue, pool.hold.market) : !waits(e, false)) pool.hold = null;
+            }
+            return true;
+        } finally { floorPass = was; }
     }
 
     /**
@@ -719,6 +925,13 @@ public class CAPlanner {
         }
         // it would start: re-score it first if something started since it was scored
         if (a.stale) {
+            // plan 2026-11-30 (change 2d): in a daily pass the colony's fresh evaluation is a task of its own (finish, go).
+            // Nothing on the action changes before the stop, so the sweep that goes on from here re-scores it as before
+            if (res.defer) {
+                MarketAPI need;
+                try { need = h.needs(a); } catch (Throwable t) { need = null; }
+                if (need != null) { res.needs = need; res.needsId = a.marketId; return NEEDS; }
+            }
             a.stale = false;
             boolean ok;
             try { ok = h.rescore(a); } catch (Throwable t) { ok = false; }
@@ -913,20 +1126,92 @@ public class CAPlanner {
         final List<MarketAPI> markets = new ArrayList<MarketAPI>();
         final List<CAAction> all = new ArrayList<CAAction>();
         final Set<String> managed = new HashSet<String>();
+        /** plan 2026-11-30 (change 2a): the modules' offers ran as pass tasks of their own (offerTasks), so finish adds none. */
+        boolean offered;
+        /** plan 2026-11-30: the actions task's own parts in ms (pool, starts), and colonies scored again, for the planner parts line. */
+        final Map<String, Float> parts = new LinkedHashMap<String, Float>();
+        int rescored;
+        /** plan 2026-11-30 (change 3): the empire's parts of the idle colonies' signature, read once a pass on first need (idleSigNow). */
+        boolean idleRead;
+        /** review: the month ends within two days: colonies on the idle wait look in this pass (monthEnding). */
+        boolean monthEnd;
+        Map<String, Long> resultSigs;
+        long shortSig, storedSig;
+        int researched;
+
+        void lap(String name, long t0) {
+            Float cur = parts.get(name);
+            parts.put(name, (cur == null ? 0f : cur) + (System.nanoTime() - t0) / 1000000f);
+        }
     }
 
     /**
      * Daily from CAAuto (step "planner"). auto: the Auto colonies not under siege (null: worked out here). 0.3.6.9: during
      * the daily pass (CAPass.draining) each colony's look is its own queued task ("planner look") and the actions start in a
      * last task ("planner actions", with its own breaker); called any other way, it all runs at once.
+     * plan 2026-11-30 (change 2): in a daily pass the modules' offers are tasks of their own between the looks and the
+     * actions (offerTasks), and a colony's fresh evaluation before a start is one too (go). The same actions start.
      */
     public static void run(CAData d, CASettings s, List<MarketAPI> auto) {
         if (!inCharge()) return;
         final Run r = begin(d, s, auto);
         List<Runnable> tasks = new ArrayList<Runnable>();
         for (final MarketAPI m : r.markets) tasks.add(() -> CAStep.guard("planner look", () -> lookColony(r, m)));
+        if (CAPass.draining()) tasks.addAll(offerTasks(r));
         tasks.add(() -> CAStep.run("planner actions", () -> finish(r)));   // its own breaker: three failed days stop the planner (inCharge)
         CAPass.next(tasks);
+    }
+
+    /** One module's offer (offerTasks). */
+    interface Offers { List<CAAction> get() throws Exception; }
+
+    /** One module's offer as a pass task: timed, added to the run's actions; a failure keeps the other modules' offers, as in modules. */
+    static Runnable offerTask(final Run r, final String what, final String failed, final Offers o) {
+        return () -> {
+            long t0 = System.nanoTime();
+            try { List<CAAction> l = o.get(); if (l != null) r.all.addAll(l); }
+            catch (Throwable t) { CAStep.warn("planner", failed, t); }
+            finally { try { CAPerf.record("planner offer: " + what, System.nanoTime() - t0); } catch (Throwable ignored) { } }
+        };
+    }
+
+    /**
+     * plan 2026-11-30 (change 2a to 2c): modules() as pass tasks, in its order and under its tests, each adding to the
+     * run's actions. Before surplus terraforming's offer, each Auto colony whose kept plan ran out is planned in a task of
+     * its own (2c); before surplus research's offer, a what-if valuation that ran out is made one colony a task (2b,
+     * CAResearch.valueInPass). The offers read the game and their own kept answers, never each other, the looks, the
+     * wake-ups or the kept offers, so finish gets the actions modules() would give it.
+     */
+    static List<Runnable> offerTasks(final Run r) {
+        final com.fs.starfarer.api.ModManagerAPI mods = Global.getSettings().getModManager();
+        List<Runnable> out = new ArrayList<Runnable>();
+        out.add(() -> {
+            r.offered = true;
+            if (r.auto.isEmpty()) return;
+            try { CAPass.parts("surplus terraforming plan (colony)", terraformingPlans(r.auto)); }
+            catch (Throwable t) { CAStep.warn("planner", "surplus terraforming plans failed", t); }
+        });
+        out.add(offerTask(r, "surplus terraforming", "surplus terraforming offer failed", () -> r.auto.isEmpty() ? null : terraforming(r.auto)));
+        out.add(() -> {
+            if (r.auto.isEmpty() || !mods.isModEnabled(CAResearch.MOD)) return;
+            try { if (CASurplusResearch.ranks(r.s)) CAResearch.valueInPass(null); }
+            catch (Throwable t) { CAStep.warn("planner", "research valuation tasks failed", t); }
+        });
+        out.add(offerTask(r, "surplus research", "surplus research offer failed",
+                () -> r.auto.isEmpty() || !mods.isModEnabled(CAResearch.MOD) ? null : CASurplusResearch.offer(r.auto)));
+        out.add(offerTask(r, "tier 4 station", "tier 4 station offer failed", () -> r.auto.isEmpty() ? null : CAStationTier4.offer(r.auto)));   // 0.3.11.3
+        out.add(offerTask(r, "ruin restoration", "ruin restoration offer failed",
+                () -> r.auto.isEmpty() || !mods.isModEnabled(CARuins.MOD) ? null : CARuins.offer(r.auto)));   // 0.3.10.7
+        out.add(offerTask(r, "wonders", "wonders offer failed", () -> mods.isModEnabled(CAResearch.MOD) ? CAWonders.offer() : null));
+        out.add(offerTask(r, "stable locations", "stable location offer failed", () -> CAObjectives.offer(r.d, r.s, r.auto)));
+        out.add(offerTask(r, "story points", "story point offer failed", () -> CAStory.offer(r.auto)));
+        return out;
+    }
+
+    /** plan 2026-11-30 (change 2c): surplus terraforming's plans that ran out, one colony a task (Terraforming Made Easy only; this method checks it, as terraforming does). */
+    static List<Runnable> terraformingPlans(List<MarketAPI> auto) {
+        if (!Global.getSettings().getModManager().isModEnabled("terraformingmadeeasy") || !CACompat.linked("CATerraformSurplus")) return new ArrayList<Runnable>();
+        return CATerraformSurplus.planTasks(auto);
     }
 
     static Run begin(CAData d, CASettings s, List<MarketAPI> auto) {
@@ -936,6 +1221,8 @@ public class CAPlanner {
         r.today = CATime.today();
         r.auto = auto != null ? auto : CASiege.free(CAItems.autoMarkets());
         r.rich = CASurplus.rich(s);
+        r.monthEnd = monthEnding();
+        passDay = r.today;   // review: the readers outside the planner count an idle-wait colony's answer on the day of its look (idleNow)
         empireEvents(d, s);
         regen.clear();
         r.markets.addAll(Misc.getPlayerMarkets(false));
@@ -963,7 +1250,19 @@ public class CAPlanner {
                 boolean woke = ev != null || wakes.contains(id) || (wakes.contains(ALL) && !heldByRejection(next, now, CAAuto.wait(false, false)));
                 Offer kept = offers.get(id);
                 if (kept != null && kept.approve != (c.mode == CAData.Mode.APPROVE)) woke = true;   // switched between Approve and Auto: a fresh look
+                // plan 2026-11-30 (change 3): a colony whose last look offered nothing waits IDLE_LOOK_DAYS while spending freely;
+                // a change in what that look was read from, or a removal mark there running out, brings its look forward
+                // review: only a colony whose wait in force is the idle wait (idleWait). One held by a rejection keeps its hold,
+                // as in 0.3.40.0. In the passes of the month's last two days every such colony looks, for the month's idle
+                // count (monthEnding); that look keeps the colony's own next date
+                boolean monthEnd = false;
+                if (!woke && rich && !siege && Boolean.TRUE.equals(idle.get(id)) && !dueColony(false, next, now) && idleWait(next, idleUntil.get(id))) {
+                    if (idleWoken(idleSigs.get(id), idleSigNow(r, m), idleWake.get(id), now)) woke = true;
+                    else if (r.monthEnd) { woke = true; monthEnd = true; }
+                    if (woke) CAPerf.count(CAPerf.LOOKS_WOKEN);
+                }
                 if (!dueColony(woke, next, now)) {
+                    CAPerf.count(CAPerf.LOOKS_SKIPPED);   // plan 2026-11-30: for the pass line
                     Offer o = kept;
                     if (o == null || o.approve || !CATime.fresh(o.day, now, OFFER_DAYS)) return;
                     for (CAAction a : o.list) {   // kept: re-scored before anything starts
@@ -975,10 +1274,25 @@ public class CAPlanner {
                     return;
                 }
                 CAAuto.nextPass.put(id, now + wait);
+                CAPerf.count(CAPerf.LOOKS_DUE);
                 Offer o = look(m, c, s, now, siege);
                 o.day = today;
                 offers.put(id, o);
                 all.addAll(o.list);
+                // plan 2026-11-30 (change 3): nothing worth starting here. What the look was read from is kept for the wake-up
+                // test, and while spending freely the next look is IDLE_LOOK_DAYS on. The colony's first such wait of a
+                // session is 1 to 7 days by its slot, so the idle colonies' looks fall on different days
+                if (Boolean.TRUE.equals(idle.get(id))) {
+                    idleSigs.put(id, idleSigNow(r, m));
+                    float end = markEnd(id);
+                    if (Float.isNaN(end)) idleWake.remove(id); else idleWake.put(id, end);
+                    if (lookWait(siege, rich, true) != wait) {
+                        float until = monthEnd && next != null && next > now ? next
+                                : CATime.staggered("idle look|" + id, now, IDLE_LOOK_DAYS, CATime.slot("idle look", id)) + IDLE_LOOK_DAYS;
+                        CAAuto.nextPass.put(id, until);
+                        idleUntil.put(id, until);
+                    } else idleUntil.remove(id);
+                } else { idleSigs.remove(id); idleWake.remove(id); idleUntil.remove(id); }
             } catch (Throwable t) { CAStep.warn("planner", "planner look failed at " + m.getName(), t); }
         }
     }
@@ -987,21 +1301,69 @@ public class CAPlanner {
     static void finish(Run run) {
         CAData d = run.d; CASettings s = run.s; float now = run.now; List<MarketAPI> auto = run.auto;
         List<CAAction> all = run.all; Set<String> managed = run.managed;
+        long t0 = System.nanoTime();
         wakes.clear();
         for (Iterator<String> it = offers.keySet().iterator(); it.hasNext(); ) if (!managed.contains(it.next())) it.remove();   // colonies lost or Off
         // 0.3.8.8: the colonies' event and idle records too, so a lost or Off colony's last idle look no longer counts (idleShare)
         for (Map<String, ?> seen : Arrays.<Map<String, ?>>asList(idle, sigs, slotsSeen, threatSeen))
             for (Iterator<String> it = seen.keySet().iterator(); it.hasNext(); ) if (!managed.contains(it.next())) it.remove();
-        all.addAll(modules(d, s, auto));
+        if (!run.offered) all.addAll(modules(d, s, auto));   // plan 2026-11-30 (change 2a): in a daily pass the offers ran as tasks of their own (offerTasks)
         // 0.3.8.8: the looks ran frames earlier: nothing starts at a colony lost since, or set to Off or Advisor since; one set
         // to Approve since gets proposals only
         for (Iterator<CAAction> it = all.iterator(); it.hasNext(); ) if (!stillManaged(it.next(), d)) it.remove();
         Pool pool = live(d, s, now, all);
         Live hooks = new Live(s);
-        Result r = execute(all, pool, hooks);
-        earmark = pool.earmark;
-        hold = pool.hold;
-        afterPass(r, pool, now);
+        hooks.defer = CAPass.draining();   // plan 2026-11-30 (change 2d): in a daily pass a colony's fresh evaluation is a task of its own
+        Sweep w = sweepStart(all, pool, hooks, hooks.defer);
+        run.lap("pool", t0);
+        go(run, w);
+    }
+
+    /**
+     * plan 2026-11-30 (change 2d): the starts. One sweep outside a daily pass. In one, the sweep stops when the next action
+     * to start needs its colony scored again; that evaluation runs as the next task, then this goes on (still the step
+     * "planner actions", so its breaker counts a failure here as before). When the sweeps are done: the earmark and the
+     * hold are kept and the pass is closed (afterPass), as finish did after execute.
+     */
+    static void go(final Run run, final Sweep w) {
+        long t0 = System.nanoTime();
+        // review: the sweep goes on frames after finish filtered the actions. Nothing starts at a colony lost since, or set
+        // to Off or Advisor since; one set to Approve since gets proposals only (stillManaged, as finish asks it)
+        if (w.mid) drop(w, a -> stillManaged(a, run.d));
+        boolean done = sweep(w);
+        run.lap("starts", t0);
+        if (!done) {
+            final MarketAPI m = w.res.needs;
+            final String id = w.res.needsId;
+            List<Runnable> next = new ArrayList<Runnable>();
+            next.add(() -> rescoreTask(run, m, id));
+            next.add(() -> CAStep.run("planner actions", () -> go(run, w)));
+            CAPass.next(next);
+            CAStep.more();   // review: this step goes on in another slice; its failures in a row are counted when the last slice ends
+            return;
+        }
+        long t1 = System.nanoTime();
+        earmark = w.pool.earmark;
+        hold = w.pool.hold;
+        afterPass(w.res, w.pool, run.now);
+        run.lap("after", t1);
+        try {
+            Map<String, Float> parts = new LinkedHashMap<String, Float>();
+            CAPerf.addRuns(parts, "surplus terraforming plan (colony)", "research what-if (colony)", "planner offer: ", "planner re-score (colony)");
+            parts.putAll(run.parts);
+            CAPerf.plannerParts(parts, w.res.started.size() + " started, " + run.rescored + " colonies scored again");
+        } catch (Throwable ignored) { }   // the log line never fails the step
+    }
+
+    /** plan 2026-11-30 (change 2d): one colony's fresh evaluation for the re-score, kept in regen for the sweep that goes on. */
+    static void rescoreTask(Run run, MarketAPI m, String id) {
+        long t0 = System.nanoTime();
+        Map<String, CAAction> fresh;
+        try { fresh = freshPicks(m); }
+        catch (Throwable t) { fresh = new HashMap<String, CAAction>(); }   // as a rescore that threw inside the sweep: the action is dropped as no longer offered
+        regen.put(id, fresh);
+        run.rescored++;
+        try { CAPerf.record("planner re-score (colony)", System.nanoTime() - t0); } catch (Throwable ignored) { }
     }
 
     /**
@@ -1304,6 +1666,7 @@ public class CAPlanner {
 
     /** A fresh evaluation of a colony's picks as actions, by key. */
     static Map<String, CAAction> freshPicks(MarketAPI m) {
+        try { CAPerf.count(CAPerf.RESCORED); } catch (Throwable ignored) { }   // plan 2026-11-30: for the pass line
         Map<String, CAAction> out = new HashMap<String, CAAction>();
         CAData d = CAData.get();
         CASettings s = d.settings;
@@ -1458,7 +1821,16 @@ public class CAPlanner {
     static final class Live implements Hooks {
         final CASettings s;
         float upkeepBefore;
+        /** plan 2026-11-30 (change 2d): in a daily pass a colony's fresh evaluation waits for a task of its own (go). */
+        boolean defer;
         Live(CASettings s) { this.s = s; }
+
+        /** The colony PICK_RESCORE would evaluate now: a pick with no fresh picks kept since the last start. Null outside a daily pass. */
+        public MarketAPI needs(CAAction a) {
+            if (!defer || a.rescore != PICK_RESCORE) return null;
+            if (a.market == null || !(a.payload instanceof PickRef) || ((PickRef) a.payload).remove != null) return null;   // PICK_RESCORE answers these with no evaluation
+            return regen.containsKey(a.marketId) ? null : a.market;
+        }
 
         public String start(CAAction a) {
             upkeepBefore = s.upkeepAdded;
@@ -1559,7 +1931,7 @@ public class CAPlanner {
     public static float idleShare() {
         if (idle.isEmpty()) return 0f;
         int n = 0;
-        for (Boolean b : idle.values()) if (Boolean.TRUE.equals(b)) n++;
+        for (String id : idle.keySet()) if (idleNow(id)) n++;   // review: a colony on the idle wait counts when its look is from the last pass
         return n / (float) idle.size();
     }
 
