@@ -228,6 +228,13 @@ public final class CAModContent {
                     if ("food".equals(r.com)) foodDelta += d;
                 }
             }
+            // 0.3.42.0 (Random Assortment of Things 3.4.1): Ancient Industries also gives Light Industry 1 drugs where drugs are
+            // legal (AncientIndustriesCondition); Bionic Plantlife makes Farming need 1 organics (BionicPlantlifeCondition)
+            if (id.equals("lightindustry") && m.hasCondition("rat_ancient_industries") && !m.isIllegal("drugs")) {
+                if (p.supplied.containsKey("drugs")) CAEngine.supplyChange(p, "drugs", 1, deficit, CAConditions.name("rat_ancient_industries"));
+                else CAEngine.supply(p, "drugs", 1, deficit);
+            }
+            if (id.equals("farming") && m.hasCondition("rat_bionic_plantlife")) CAEngine.demand(p, "organics", 1, deficit);
             if (m.hasCondition(PROD_UNION) && tagged(inst, id, "heavyindustry")) {
                 for (Map.Entry<String, Integer> e : new ArrayList<Map.Entry<String, Integer>>(p.supplied.entrySet())) {
                     int d = unionDelta(e.getValue() == null ? 0 : e.getValue(), true, true);

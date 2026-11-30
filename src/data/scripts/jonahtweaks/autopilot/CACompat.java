@@ -100,40 +100,40 @@ public class CACompat {
         ENTRIES.add(new Entry("aotd_theory_of_toolbox", "Ashes of the Domain: Theory of Toolbox", "1.0.13", NONE, NONE, NONE, NONE, () -> CAContracts.link()));
         // 0.3.0.0 (07 M9): the five mods CM is compiled against get their calls checked by CALinkScan (.scans): the CM classes
         // that import them, and the mod's packages. Nexerelin also puts rule commands under the game's package (Nex_*).
-        ENTRIES.add(new Entry("terraformingmadeeasy", "Terraforming Made Easy", "2.10.0",
+        ENTRIES.add(new Entry("terraformingmadeeasy", "Terraforming Made Easy", "2.10.6",
                 a("tme_atmosphere_regulator", "tme_geomorphology_station", "tme_terrestrial_engine", "tme_mineral_replicator", "tme_element_synthesizer",
                         "tme_agricultural_laboratory", "tme_unification_center"), NONE, NONE, NONE, null)
                 .scans(a("CATerraform", "CATerraformSurplus"), "terraformingmadeeasy/"));
         ENTRIES.add(new Entry("IndEvo", "Industrial Evolution", "4.1.b",
                 a("IndEvo_embassy", "IndEvo_PrivatePort", "IndEvo_AdAssem", "IndEvo_AdManuf", "IndEvo_ComForge", "IndEvo_AdInfra"), NONE, NONE, NONE, null)
                 .scans(a("CAIndEvo", "CACourier"), "indevo/"));
-        ENTRIES.add(new Entry("nexerelin", "Nexerelin", "0.12.2d", NONE, NONE, NONE, NONE, null)
+        ENTRIES.add(new Entry("nexerelin", "Nexerelin", "0.12.3b", NONE, NONE, NONE, NONE, null)
                 .scans(a("CADefense", "CASpies", "CAWar", "CAAutonomy", "CAWarListener", "CADiplomacy", "CAConquest", "CAScorched", "CAExpansionNex",
                         "CAExpansion", "CAStance", "CAWarPolicy", "CAWarPage"),   // the 0.3.0 war and expansion classes too: scanning one that calls nothing costs nothing
                         "exerelin/", "com/fs/starfarer/api/impl/campaign/rulecmd/Nex_"));
-        ENTRIES.add(new Entry("assortment_of_things", "Random Assortment of Things", "3.4.0", NONE, NONE, NONE, NONE, null)
+        ENTRIES.add(new Entry("assortment_of_things", "Random Assortment of Things", "3.4.1", NONE, NONE, NONE, NONE, null)
                 .scans(a("CASettlement"), "assortment_of_things/"));
         ENTRIES.add(new Entry("niko_stationAugments", "Station Augments", "2.4.3", NONE, NONE, NONE, NONE, null)
                 .scans(a("CAAugments"), "niko_SA/"));
-        ENTRIES.add(new Entry("EmergentThreats_IX_Revival", "Emergent Threats: IX Revival", "1.4.4", a("ix_fuel_production"), NONE, NONE, a("ix_antimatter_stabilizer"), null));
+        ENTRIES.add(new Entry("EmergentThreats_IX_Revival", "Emergent Threats: IX Revival", "1.5.1", a("ix_fuel_production"), NONE, NONE, a("ix_antimatter_stabilizer"), null));
         // 0.3.0.0 (07 M9): the station builder's handles (CATascStations) count too, not only the terraforming ones
         ENTRIES.add(new Entry("Terraforming & Station Construction", "Terraforming & Station Construction", "10.0.9",
                 a(CATasc.PROCESSOR, CATasc.REFLECTOR, "BOGGLED_DOMED_CITIES", "BOGGLED_GENELAB", "BOGGLED_CHAMELEON", "BOGGLED_MESOZOIC_PARK", "BOGGLED_KLETKA_SIMULATOR"),
                 a("terraforming_controller"), NONE, a("domain_artifacts"), () -> CATasc.link() && CATascStations.link()));
-        ENTRIES.add(new Entry("GrandColonies", "Grand.Colonies", "2.1.b", NONE, a("GrandColonies_CrampedCondition"), NONE, NONE, () -> CAGrand.link()));
+        ENTRIES.add(new Entry("GrandColonies", "Grand.Colonies", "2.1.c", NONE, a("GrandColonies_CrampedCondition"), NONE, NONE, () -> CAGrand.link()));
         ENTRIES.add(new Entry("alcoholism", "Substance.Abuse", "1.1.d", a("alcohol_brewery"), NONE, a("alcoholism_recipe_book", "alcoholism_stout_item"), a("alcoholism_stout_c"), null));
         ENTRIES.add(new Entry("vic", "Volkov Industrial Conglomerate", "1.6.3a", a("vic_antiEVCt1", "vic_antiEVCt2", "vic_antiEVCt3"), a("VIC_VBomb_scar"),
                 a("vic_soil_nanites2"), a("vic_genetech"), null));
-        ENTRIES.add(new Entry("roider", "Roider Union", "2.3.1", a("roider_dives", "roider_union_hq"), NONE, a(CAMods.CHARTER), NONE, null));
+        ENTRIES.add(new Entry("roider", "Roider Union", "2.3.2", a("roider_dives", "roider_union_hq"), NONE, a(CAMods.CHARTER), NONE, null));
         // 0.2.38.0
-        ENTRIES.add(new Entry("omega_core_everywhere", "Omega Core Everywhere", "1.2.5", NONE, NONE, NONE, a(CAOmega.CORE), () -> CAOmega.linkOce()));
+        ENTRIES.add(new Entry("omega_core_everywhere", "Omega Core Everywhere", "1.3.1", NONE, NONE, NONE, a(CAOmega.CORE), () -> CAOmega.linkOce()));
         // 0.3.18.3: renamed Colonial Hypergrowth (same id and package). It registers its Omega admin plugin in its own onGameLoad,
         // which runs after Auto Colonies' under the new name, so the link is its plugin class (or the plugin once registered)
         ENTRIES.add(new Entry("astral_ascension_renewed", "Colonial Hypergrowth", "1.2.1", NONE,
                 a("population_11", "aar_arcology_world", "aar_ecumenopolis", "aar_crowned_world"), NONE, a(CAOmega.CORE), () -> CAOmega.adminPlugin() != null || CAOmega.aarLoaded()));
-        ENTRIES.add(new Entry("niko_scavengableindustries", "Niko's Scavengable Industries", "1.0.0",
+        ENTRIES.add(new Entry("niko_scavengableindustries", "Niko's Scavengable Industries", "1.0.1",
                 a("NSI_blastCoreMining", "NSI_SpyBureau", "NSI_SpyOutpost", "NSI_cryosanctum", "NSI_outpostDefense", "NSI_ASBUplink", "NSI_expertDockworks"), NONE, NONE, NONE, null));
-        ENTRIES.add(new Entry("JYD", "Junk Yard Dogs", "3.7.0", a("JYD_forge", "JYD_scrap"), NONE, NONE, NONE, null));
+        ENTRIES.add(new Entry("JYD", "Junk Yard Dogs", "3.7.1", a("JYD_forge", "JYD_scrap"), NONE, NONE, NONE, null));
         ENTRIES.add(new Entry("CFT", "Carter's Freetraders", "3.3.3", a("CFT_biolab", "CFT_greyindustry"), NONE, NONE, NONE, null));
         ENTRIES.add(new Entry("vulpoids", "Vulpoids", "0.10.3", a("organfarms", "biofacility", "vulpoidagency"), NONE,
                 a("vulpoid_biofactory", "lobster_bioforge", "midas_nanoforge", "air_filter_core"), a("vulpoids"), null));
@@ -155,7 +155,7 @@ public class CACompat {
         // 0.3.3.1: Kadur Remnant, by condition ids (CAKadur)
         ENTRIES.add(new Entry(CAKadur.MOD, "Kadur Remnant", "3.2.4support3", NONE, a(CAKadur.MAJORITY, CAKadur.VIRUS), NONE, NONE, null));
         // 0.3.3.2: Mod Index batch 1, by ids and setting names (CAIndexMods)
-        ENTRIES.add(new Entry(CAIndexMods.JDP, "JaydeePiracy", "6.0.3", a(CAIndexMods.PLANETKILLER_SITE),
+        ENTRIES.add(new Entry(CAIndexMods.JDP, "JaydeePiracy", "6.1.0", a(CAIndexMods.PLANETKILLER_SITE),
                 a(CAIndexMods.QUARRY, CAIndexMods.MESHUGATRON, CAIndexMods.EUTROPHIC), a(CAIndexMods.PLANETKILLER), NONE, null));
         ENTRIES.add(new Entry(CAIndexMods.CORRUPT, "Corrupt.Officials", "1.0.b", NONE, a(CAIndexMods.CORRUPT_COND), NONE, NONE, null));
         ENTRIES.add(new Entry(CAIndexMods.TAHLAN, "Tahlan Shipworks", "1.4", NONE, a(CAIndexMods.KASSADARI), NONE, NONE, null));

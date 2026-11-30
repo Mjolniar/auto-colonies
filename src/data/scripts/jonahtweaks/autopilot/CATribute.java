@@ -46,7 +46,9 @@ public final class CATribute {
         Class<?> c = CARefl.type(CLS);
         Object market = CARefl.declared(c, "market");
         if (market == null) return;
-        for (IntelInfoPlugin i : new ArrayList<IntelInfoPlugin>(Global.getSector().getIntelManager().getIntel(c))) {
+        List<IntelInfoPlugin> all = new ArrayList<IntelInfoPlugin>(Global.getSector().getIntelManager().getIntel(c));
+        try { all.addAll(Global.getSector().getIntelManager().getCommQueue(c)); } catch (Throwable ignored) { }   // 0.3.42.0: a demand still in the comm queue
+        for (IntelInfoPlugin i : all) {
             if (i == null || i.isEnding() || i.isEnded()) continue;
             Object mo = CARefl.get(market, i);
             if (!(mo instanceof MarketAPI) || !auto.contains(mo)) continue;

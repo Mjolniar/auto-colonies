@@ -125,7 +125,10 @@ public class CAWar {
     // ---------------- the sector ----------------
 
     static boolean underWay(Class<?> type, MarketAPI target) {
-        for (IntelInfoPlugin i : Global.getSector().getIntelManager().getIntel(type)) {
+        // 0.3.42.0: a fleet whose intel is still in the comm queue counts too, as Nexerelin 0.12.3b's own checks do
+        java.util.List<IntelInfoPlugin> all = new java.util.ArrayList<IntelInfoPlugin>(Global.getSector().getIntelManager().getIntel(type));
+        try { all.addAll(Global.getSector().getIntelManager().getCommQueue(type)); } catch (Throwable ignored) { }
+        for (IntelInfoPlugin i : all) {
             if (!(i instanceof OffensiveFleetIntel)) continue;
             OffensiveFleetIntel o = (OffensiveFleetIntel) i;
             if (!o.isEnded() && !o.isEnding() && o.getTarget() == target) return true;

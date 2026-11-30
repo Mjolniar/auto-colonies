@@ -43,6 +43,18 @@ public class CAFloors {
     static final String[] ORDER_GOODS = {"ships", "hand_weapons", "advanced_components"};
     /** Producer inputs (floor 9). */
     static final String[] INPUT_GOODS = {"metals", "rare_metals", "heavy_machinery"};
+
+    /**
+     * Pure (0.3.42.0): ships a month a consumer takes; 0 when it isn't one. Junk Yard Dogs' Scrapyard demands ships at the
+     * colony's size and its Workshop at size - 1 (JYD_scrapyard, JYD_workshop); the others take the table's number.
+     */
+    static int shipsEaten(String id, int size) {
+        if (id == null) return 0;
+        if ("JYD_scrap".equals(id)) return Math.max(0, size);
+        if ("JYD_forge".equals(id)) return Math.max(0, size - 1);
+        Integer n = SHIP_CONSUMERS.get(id);
+        return n == null ? 0 : n;
+    }
     /** Ship consumers and the ships they take a month (their demand counts against floor 3). */
     static final Map<String, Integer> SHIP_CONSUMERS = new LinkedHashMap<String, Integer>();
     static {
@@ -350,8 +362,8 @@ public class CAFloors {
                     if (x != 0f) { v += x; add(parts, ORDERS, x, e.getKey(), null); }
                 }
             }
-            Integer eats = id == null ? null : SHIP_CONSUMERS.get(id);
-            if (eats != null && !in.upgrade) {
+            int eats = shipsEaten(id, in.size);   // 0.3.42.0: Junk Yard Dogs' buildings by colony size
+            if (eats > 0 && !in.upgrade) {
                 Float n = st.orderNeed.get("ships"), m = st.orderMade.get("ships");
                 float x = consumerLoss(n == null ? 0f : n, m == null ? 0f : m, eats, in.base("ships"), st.unitValue, st.valOrders);
                 if (x != 0f) { v += x; add(parts, ORDERS, x, "ships", null); }

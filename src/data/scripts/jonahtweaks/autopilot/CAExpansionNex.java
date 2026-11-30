@@ -120,7 +120,10 @@ public class CAExpansionNex {
     static ColonyExpeditionIntel find(CAExpansion.Order o) {
         if (o == null || o.planetId == null) return null;
         ColonyExpeditionIntel best = null;
-        for (IntelInfoPlugin i : Global.getSector().getIntelManager().getIntel(ColonyExpeditionIntel.class)) {
+        // 0.3.42.0: Nexerelin 0.12.3b also counts intel still in the comm queue (NexUtils.getCurrentAndQueuedIntelOfClass)
+        java.util.List<IntelInfoPlugin> all = new java.util.ArrayList<IntelInfoPlugin>(Global.getSector().getIntelManager().getIntel(ColonyExpeditionIntel.class));
+        try { all.addAll(Global.getSector().getIntelManager().getCommQueue(ColonyExpeditionIntel.class)); } catch (Throwable ignored) { }
+        for (IntelInfoPlugin i : all) {
             if (!(i instanceof ColonyExpeditionIntel)) continue;
             ColonyExpeditionIntel c = (ColonyExpeditionIntel) i;
             if (!c.isPlayerSpawned()) continue;

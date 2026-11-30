@@ -1,5 +1,13 @@
 # Patch notes
 
+## 0.3.42.0 - 2026-11-30
+
+- Integrations: Checked against the installed versions and set as written for them: Nexerelin 0.12.3b, Emergent Threats IX Revival 1.5.1, Terraforming Made Easy 2.10.6, Random Assortment of Things 3.4.1, Roider Union 2.3.2, Grand.Colonies 2.1.c, Omega Core Everywhere 1.3.1, Junk Yard Dogs 3.7.1, JaydeePiracy 6.1.0, Niko's Scavengable Industries 1.0.1.
+- Nexerelin: A colony expedition, a war fleet or a tribute demand whose intel is still in the comm queue is counted, as Nexerelin 0.12.3b counts it. A second fleet is no longer sent at a target whose first fleet is queued.
+- Random Assortment of Things: Ancient Industries counts 1 drugs from Light Industry where drugs are legal. Bionic Plantlife counts Farming's 1 organics demand.
+- Omega Core Everywhere: Exomatter Processing and the Commodity Forge are no longer valued as output x2 for an Omega core. Omega Core Everywhere gives them their own effects.
+- Junk Yard Dogs: The Scrapyard counts ships taken at the colony's size and the Workshop at size - 1. Both were fixed numbers.
+
 ## 0.3.41.0 - 2026-11-30
 
 - Daily pass: Under fast-forward the pass takes one 4 ms share per drawn frame. Before, it took a share on every game step, several times a frame.

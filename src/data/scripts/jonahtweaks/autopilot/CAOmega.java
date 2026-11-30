@@ -154,6 +154,8 @@ public class CAOmega {
             fx[0] += 10f * CAResearch.DATABANK_VALUE; why[0] = "research x4 and 10 databanks a month";
         } else if (id.equals("IndEvo_Academy")) {
             fx[0] += 20000f; why[0] = "officers to their top level, administrators learn Hypercognition";
+        } else if (id.equals("aotd_exomatter_processing") || id.equals("IndEvo_ComForge")) {
+            return null;   // 0.3.42.0: Omega Core Everywhere 1.3.1 gives these their own effect (Tenebrium batches, assembler output), not output x2: no value counted
         } else if (CAPlan.stationTier(ind.getSpec()) > 0) {
             fx[4] += 0.3f; why[0] = "station never disrupted, full combat readiness";
         } else {

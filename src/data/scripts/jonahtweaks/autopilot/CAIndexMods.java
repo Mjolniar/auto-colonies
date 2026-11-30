@@ -11,7 +11,7 @@ import java.util.*;
  * 0.3.3.2: Mod Index batch 1. Each mod is reached by condition, building and setting ids only; no class of these mods is
  * referenced. Without a mod, no colony has its conditions or buildings and nothing here changes. Checked offline by
  * JTIndexBatch1Check.
- * - JaydeePiracy 6.0.3 (jaydeepiracy): three conditions change what a new building makes and needs (CAEngine.effects). The
+ * - JaydeePiracy 6.1.0 (jaydeepiracy; written for 6.0.3, checked against 6.1.0 on 2026-11-30): three conditions change what a new building makes and needs (CAEngine.effects). The
  *   numbers are the mod's own, inline in its condition classes, so they are copied here.
  *   - Quarry Lakes (jdp_quarryLakes): Refining needs no ore or transplutonic ore, heavy machinery demand +2.
  *   - Domain-era Meshugatron (jdp_domainMeshugatron): Fuel Production +3 fuel (the Synchrotron's bonus), volatiles demand +3.
