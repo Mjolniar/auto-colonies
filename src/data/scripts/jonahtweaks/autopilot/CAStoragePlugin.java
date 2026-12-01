@@ -76,7 +76,7 @@ public class CAStoragePlugin extends BaseSubmarketPlugin {
      */
     static boolean usable(String id, boolean installable) {
         if (id == null || "IndEvo_amb".equals(id)) return false;   // ambassadors are installed from normal Storage
-        return installable || CAItems.ITEM_VALUE.containsKey(id) || id.startsWith("IndEvo_vpc_")
+        return installable || CAItems.ITEM_VALUE.containsKey(id) || CAValue.isVpc(id)
                 || CABrewery.BOOK.equals(id) || (id.startsWith("alcoholism_") && id.endsWith("_item"));
     }
 
@@ -159,7 +159,7 @@ public class CAStoragePlugin extends BaseSubmarketPlugin {
             com.fs.starfarer.api.campaign.SpecialItemSpecAPI spec = stack.getSpecialItemSpecIfSpecial();
             if (data == null || spec == null) return false;
             boolean colonyItem = com.fs.starfarer.api.impl.campaign.econ.impl.ItemEffectsRepo.ITEM_EFFECTS.containsKey(data.getId())
-                    || CAItems.ITEM_VALUE.containsKey(data.getId()) || data.getId().startsWith("IndEvo_vpc_") || installsIn(spec);   // 0.3.10.9
+                    || CAItems.ITEM_VALUE.containsKey(data.getId()) || CAValue.isVpc(data.getId()) || installsIn(spec);   // 0.3.10.9
             boolean usedUp = false;
             com.fs.starfarer.api.campaign.SpecialItemPlugin plugin = stack.getPlugin();
             if (plugin != null) {

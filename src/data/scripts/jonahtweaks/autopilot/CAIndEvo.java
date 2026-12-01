@@ -13,25 +13,41 @@ import com.fs.starfarer.api.characters.MarketConditionSpecAPI;
 import com.fs.starfarer.api.characters.PersonAPI;
 import com.fs.starfarer.api.impl.campaign.ids.Factions;
 import com.fs.starfarer.api.util.Misc;
-import indevo.industries.changeling.industry.SubIndustryAPI;
-import indevo.industries.changeling.industry.SubIndustryData;
-import indevo.industries.changeling.industry.SwitchableIndustryAPI;
 import indevo.industries.embassy.AmbassadorItemHelper;
 import indevo.industries.embassy.listeners.AmbassadorItemTrackerPlugin;
 import indevo.industries.embassy.listeners.AmbassadorPersonManager;
 import indevo.industries.senate.conditions.EdictAPI;
-import indevo.items.specialitemdata.AmbassadorItemData;
 
 import java.util.*;
 
 /**
  * Industrial Evolution automation for Auto colonies: ambassadors (hire and install), VPC chips, and Senate edicts.
  * Only loaded when Industrial Evolution is enabled; every call into its code is guarded.
+ * 0.3.43.0: written for 5.1.a, and 4.1.b still works. Only classes and members both versions have are linked; what differs
+ * is reached by name (CARefl):
+ * - Ambassadors: the item is a plain SpecialItemData holding the person's id (AmbassadorItemHelper.createItem); 4.1.b's was
+ *   AmbassadorItemData, a class 5.1.a no longer has. One hire per faction at a time, as 5.1.a's own dialog.
+ * - Specialties: Mining and Refining keep their own building (indevo.industries.changeling.industry.Specialization, the pick
+ *   in market memory), output by percent; 4.1.b's were the Specialized Mining and Refining buildings (SwitchableIndustryAPI).
+ * - VPC chips: IndEvo_vpc, IndEvo_vpc_rare and IndEvo_vpc_ultra, the goods in the item's data ("tier|good,good"); 4.1.b's
+ *   were one id per good (IndEvo_vpc_supplies). CAValue.isVpc matches both.
+ * - Edicts: getUnavailableReason is gone; the first unmet requirement is read (getRequirements).
  */
 public class CAIndEvo {
     static final String AMB = "IndEvo_amb";
     static final float HIRE_FEE = CATuning.HIRE_FEE, MOVE_FEE = CATuning.MOVE_FEE;   // 0.3.0.0 (A3): the same fees as CAItems', in CATuning
     static final java.util.Map<String, Float> edictHeld = new java.util.HashMap<String, Float>();   // 0.3.0.0: edicts held for stability, retried after 30 days (session only)
+    /** Industrial Evolution's classes reached by name: 5.1.a's specializations and research gate, 4.1.b's specialty buildings and ambassador item. */
+    static final String SPEC_CLS = "indevo.industries.changeling.industry.Specialization", DATA_CLS = "indevo.industries.changeling.industry.SubIndustryData",
+            SUB_CLS = "indevo.industries.changeling.industry.SubIndustryAPI", SWITCH_CLS = "indevo.industries.changeling.industry.SwitchableIndustryAPI",
+            AOTD_CLS = "indevo.industries.compatibility.AotdManager", OLD_ITEM_CLS = "indevo.items.specialitemdata.AmbassadorItemData",
+            SETTINGS_CLS = "indevo.utils.helper.Settings";
+
+    /** One of Industrial Evolution's on/off settings by its key (indevo.utils.helper.Settings, in 4.1.b and 5.1.a). On when it can't be read. */
+    static boolean setting(String key) {
+        try { return Boolean.TRUE.equals(CARefl.invoke(CARefl.method(CARefl.type(SETTINGS_CLS), "getBoolean", String.class), null, key)); }
+        catch (Throwable t) { return true; }
+    }
 
     public static void run(List<MarketAPI> markets) {
         CASettings s = CAData.settings();
@@ -64,11 +80,48 @@ public class CAIndEvo {
         for (MarketAPI m : Misc.getPlayerMarkets(false)) {
             Industry e = m.getIndustry("IndEvo_embassy");
             if (e == null || e.getSpecialItem() == null) continue;
-            FactionAPI f = AmbassadorItemHelper.getFactionForItem(e.getSpecialItem());
+            FactionAPI f = factionOf(e.getSpecialItem());
             if (f != null) out.add(f.getId());
         }
         return out;
     }
+
+    /** The ambassador an item stands for, or null (5.1.a throws for an item whose person is gone; 4.1.b answers null). */
+    static PersonAPI personOf(SpecialItemData data) {
+        try { return AmbassadorItemHelper.getPersonForItem(data); } catch (Throwable t) { return null; }
+    }
+
+    static FactionAPI factionOf(SpecialItemData data) {
+        PersonAPI p = personOf(data);
+        return p == null ? null : p.getFaction();
+    }
+
+    /** An ambassador's item: 5.1.a's AmbassadorItemHelper.createItem (the person's id as its data), or 4.1.b's AmbassadorItemData. */
+    static SpecialItemData ambassadorItem(PersonAPI person) throws Exception {
+        Object create;
+        try { create = CARefl.method(AmbassadorItemHelper.class, "createItem", PersonAPI.class); }
+        catch (NoSuchMethodException old) {
+            return (SpecialItemData) CARefl.construct(CARefl.type(OLD_ITEM_CLS), new Class<?>[]{String.class, String.class, PersonAPI.class}, AMB, null, person);
+        }
+        return (SpecialItemData) CARefl.invoke(create, null, person);
+    }
+
+    /** Industrial Evolution's tracker for a hired ambassador. Its constructor takes the item as SpecialItemData in 5.1.a, AmbassadorItemData in 4.1.b. */
+    static Object tracker(PersonAPI person, SpecialItemData data) throws Exception {
+        try { return CARefl.construct(AmbassadorItemTrackerPlugin.class, new Class<?>[]{PersonAPI.class, SpecialItemData.class}, person, data); }
+        catch (NoSuchMethodException old) {
+            return CARefl.construct(AmbassadorItemTrackerPlugin.class, new Class<?>[]{PersonAPI.class, CARefl.type(OLD_ITEM_CLS)}, person, data);
+        }
+    }
+
+    /** Industrial Evolution's trackers: one for each hired ambassador that hasn't taken office (yours and Autopilot's). */
+    static List<AmbassadorItemTrackerPlugin> trackers() {
+        try { return Global.getSector().getListenerManager().getListeners(AmbassadorItemTrackerPlugin.class); }
+        catch (Throwable t) { return new ArrayList<AmbassadorItemTrackerPlugin>(); }
+    }
+
+    /** Pure (0.3.43.0): a hire needs an empty Embassy beyond the ambassadors waiting in Storage and beyond the ones still on their way (5.1.a's own rule). */
+    static boolean roomToHire(int emptyEmbassies, int waiting, int tracked) { return emptyEmbassies > Math.max(waiting, tracked); }
 
     /** Installs an ambassador waiting in a colony's normal Storage (Industrial Evolution only tracks them there). */
     static boolean installAmbassador(CASettings s, List<MarketAPI> markets) {
@@ -80,7 +133,7 @@ public class CAIndEvo {
             for (CargoStackAPI stack : st.getStacksCopy()) {
                 if (!stack.isSpecialStack() || stack.getSpecialDataIfSpecial() == null || !AMB.equals(stack.getSpecialDataIfSpecial().getId())) continue;
                 SpecialItemData data = stack.getSpecialDataIfSpecial();
-                PersonAPI p = data instanceof AmbassadorItemData ? ((AmbassadorItemData) data).getPerson() : null;
+                PersonAPI p = personOf(data);
                 Long hired = p == null ? null : d.ambTransit().get(p.getId());
                 if (hired != null && Global.getSector().getClock().getElapsedDaysSince(hired) < CATuning.TRAVEL_DAYS) continue;
                 Industry target = src.isPlayerOwned() && markets.contains(src) ? emptyEmbassy(src) : null;
@@ -93,7 +146,7 @@ public class CAIndEvo {
                 st.removeItems(CargoAPI.CargoItemType.SPECIAL, data, 1f);
                 if (p != null) d.ambTransit().remove(p.getId());
                 CABudget.charge(s, 0f, fee, 0f);
-                FactionAPI f = AmbassadorItemHelper.getFactionForItem(data);
+                FactionAPI f = factionOf(data);
                 CALog.did(tm.getName() + ": " + (f == null ? "" : f.getDisplayName() + " ") + "ambassador installed in the Embassy.");
                 return true;
             }
@@ -113,12 +166,15 @@ public class CAIndEvo {
     }
 
     /** Hires an ambassador remotely, the way Industrial Evolution's own dialog does, for an empty Embassy. */
-    static boolean hireAmbassador(CASettings s, List<MarketAPI> markets) {
+    static boolean hireAmbassador(CASettings s, List<MarketAPI> markets) throws Exception {
         MarketAPI target = null; Industry emb = null;
         int empty = 0;
         for (MarketAPI m : markets) { Industry e = emptyEmbassy(m); if (e != null) { empty++; if (target == null) { target = m; emb = e; } } }
-        if (target == null || empty <= waitingAmbassadors()) return false;
+        List<AmbassadorItemTrackerPlugin> tracked = trackers();
+        if (target == null || !roomToHire(empty, waitingAmbassadors(), tracked.size())) return false;
         Set<String> taken = embassyFactions();
+        // 0.3.43.0: one ambassador per faction at a time (5.1.a): a faction with one hired and not in office isn't hired from again
+        for (AmbassadorItemTrackerPlugin t : tracked) if (t != null && t.faction != null) taken.add(t.faction.getId());
         Set<String> allowed = AmbassadorItemHelper.getAllowedFactionID();
         FactionAPI player = Global.getSector().getPlayerFaction();
         float stopAt = CASettings.STOP_VALUES[Math.max(0, Math.min(3, s.ambassadorStopAt))];
@@ -160,8 +216,8 @@ public class CAIndEvo {
         if (!CAItems.canPay(s, fee)) return false;
         PersonAPI person = AmbassadorPersonManager.getAmbassador(src);
         if (person == null) return false;
-        AmbassadorItemData data = new AmbassadorItemData(AMB, null, person);
-        Global.getSector().getListenerManager().addListener(new AmbassadorItemTrackerPlugin(person, data));
+        SpecialItemData data = ambassadorItem(person);
+        Global.getSector().getListenerManager().addListener(tracker(person, data));
         AmbassadorPersonManager.removeAmbassadorFromMarket(src);
         CABudget.charge(s, 0f, fee, 0f);
         String who = src.getFaction().getDisplayName() + " ambassador " + person.getNameString();
@@ -193,7 +249,7 @@ public class CAIndEvo {
                 CargoAPI here = CAStores.of(m);
                 for (CargoStackAPI stack : here.getStacksCopy()) {   // one that's already here
                     SpecialItemData data = chip(stack);
-                    if (data == null || !ind.wantsToUseSpecialItem(data)) continue;
+                    if (data == null || !ind.wantsToUseSpecialItem(data) || chipBlocked(m, data)) continue;
                     float fee = CABudget.fee(s, MOVE_FEE);
                     if (!CAItems.canPay(s, fee)) return false;
                     ind.setSpecialItem(new SpecialItemData(data.getId(), data.getData()));
@@ -207,7 +263,7 @@ public class CAIndEvo {
                 for (CAStores.Held held : CAStores.stacks()) {   // stored at another colony: shipped here first (0.2.37.0)
                     if (held.market == m) continue;
                     SpecialItemData data = chip(held.stack);
-                    if (data == null || !ind.wantsToUseSpecialItem(data)) continue;
+                    if (data == null || !ind.wantsToUseSpecialItem(data) || chipBlocked(m, data)) continue;
                     if (CAStores.ship(held.market, m, null, data, 1, "for " + ind.getCurrentName())) return true;
                     break;   // couldn't pay for shipping today
                 }
@@ -218,13 +274,27 @@ public class CAIndEvo {
 
     static SpecialItemData chip(CargoStackAPI stack) {
         SpecialItemData data = stack.isSpecialStack() && stack.getSize() >= 1f ? stack.getSpecialDataIfSpecial() : null;
-        return data != null && data.getId().startsWith("IndEvo_vpc_") ? data : null;
+        return data != null && CAValue.isVpc(data.getId()) ? data : null;
+    }
+
+    /** Pure (0.3.43.0): the Pather interest a 5.1.a chip adds to its building (VPCItemPlugin.Tier, the part of the item's data before the bar). 0 for a 4.1.b chip. */
+    static float chipInterest(String data) {
+        int bar = data == null ? -1 : data.indexOf('|');
+        if (bar <= 0) return 0f;
+        String tier = data.substring(0, bar).trim().toLowerCase(java.util.Locale.ROOT);
+        return tier.equals("common") ? 1f : tier.equals("uncommon") ? 2f : tier.equals("rare") ? 4f : tier.equals("ultra") ? 6f : 0f;
+    }
+
+    /** A chip that adds Pather interest isn't installed under Tech Luddic, or past Low profile's Pather line (as any colony item, CAItems). */
+    static boolean chipBlocked(MarketAPI m, SpecialItemData data) {
+        float add = chipInterest(data.getData());
+        return add > 0f && (CATech.luddic() || CALowProfile.pathBlocked(m, add));
     }
 
     /** A chip this building can use is on its way to the colony. */
     static boolean chipComing(MarketAPI m, Industry ind) {
         for (CAStores.Shipment sh : CAData.get().shipments()) {
-            if (sh.special == null || !m.getId().equals(sh.to) || !sh.special.getId().startsWith("IndEvo_vpc_")) continue;
+            if (sh.special == null || !m.getId().equals(sh.to) || !CAValue.isVpc(sh.special.getId())) continue;
             try { if (ind.wantsToUseSpecialItem(sh.special)) return true; } catch (Throwable t) { return true; }
         }
         return false;
@@ -299,14 +369,28 @@ public class CAIndEvo {
         return true;
     }
 
-    /** The edict this colony should run, or null. Harsh edicts (forced labour, cleansing, single-child) are never automated; Labour Restrictions only as a stability fix (0.3.40.0). */
+    /** Why an edict can't be enacted here: 4.1.b's getUnavailableReason, or the first unmet requirement of 5.1.a's getRequirements. */
+    static String unavailableReason(EdictAPI e, MarketAPI m) {
+        try { return (String) CARefl.invoke(CARefl.method(EdictAPI.class, "getUnavailableReason", MarketAPI.class), e, m); } catch (Throwable ignored) { }
+        try {
+            for (Object r : (List<?>) CARefl.invoke(CARefl.method(EdictAPI.class, "getRequirements", MarketAPI.class), e, m))
+                if (!CARefl.getBoolean(CARefl.field(r.getClass(), "met"), r)) return String.valueOf(CARefl.get(CARefl.field(r.getClass(), "text"), r));
+        } catch (Throwable ignored) { }
+        return null;
+    }
+
+    /**
+     * The edict this colony should run, or null. Harsh edicts (forced labour, cleansing, single-child) are never automated; Labour
+     * Restrictions only as a stability fix (0.3.40.0). 0.3.43.0: nor Forced Relocation: it takes growth from the colony that
+     * enacts it (-10 a size) and gives it to your others in the system, with -3 stability at each. It was listed for Growth
+     * colonies under size 5, and never passed its own check (which reads the enacted condition).
+     */
     static String wantedEdict(MarketAPI m, CAData.Profile prof) {
         // 0.3.38.0: Lockdown cuts output to 30% for 93 days, so only while the colony is under siege or invasion
         if (CAThreat.isHigh(m) && (CASiege.held(m) || (m.getStarSystem() != null && CASiege.incoming(m.getStarSystem()) != null))) return "IndEvo_edict_lockdown";
         // 0.3.40.0: Labour Restrictions (+4 stability, -1 on every industry line) while the colony is under its stability floor
         if (CAStability.below(m) && !m.isFreePort() && !labourHeld(m)) return LABOUR;
         if (prof == CAData.Profile.WAR) return "IndEvo_edict_deadlines";
-        if (prof == CAData.Profile.GROWTH && m.getSize() < 5) return "IndEvo_edict_forced_reloc";
         if (prof == CAData.Profile.INCOME || prof == CAData.Profile.BALANCED || prof == CAData.Profile.SELF || prof == CAData.Profile.MATERIALS) return "IndEvo_edict_ind_incent";
         return null;
     }
@@ -326,8 +410,7 @@ public class CAIndEvo {
                 boolean met;   // 0.3.9.7 (G2): IndEvo's Senate menu offers an edict when isPresenceConditionMet; getUnavailableReason is its tooltip
                 try { met = e.isPresenceConditionMet(m); } catch (Throwable t) { met = false; }   // an edict that reads its own condition throws on a bare instance
                 if (!met) {
-                    String reason = null;
-                    try { reason = e.getUnavailableReason(m); } catch (Throwable ignored) { }
+                    String reason = unavailableReason(e, m);
                     if (CALog.once(key)) CALog.quiet(m.getName() + ": " + spec.getName() + " unavailable: " + reason);   // 0.3.0.9: starsector.log only
                     continue;
                 }
@@ -382,50 +465,167 @@ public class CAIndEvo {
         return Global.getSettings().getCommoditySpec(com).getBasePrice() * CAEngine.unitValue * units * need;
     }
 
-    /** Estimated value of a specialty: the specialised commodity at about 1.5x, or everything at 1x for the base type. */
+    static final String[] MINED = {"ore", "rare_ore", "volatiles", "organics"}, REFINED = {"metals", "rare_metals"};
+
+    /** Pure: the commodity a specialty is for, or null (the base type, or an id that isn't known). */
+    static String focusOf(String sub) {
+        return sub == null ? null : sub.equals("ore_mining") ? "ore" : sub.equals("rare_mining") ? "rare_ore" : sub.equals("volatile_mining") ? "volatiles"
+                : sub.equals("organics_mining") ? "organics" : sub.equals("ore_refining") ? "metals" : sub.equals("rare_refining") ? "rare_metals" : null;
+    }
+
+    /**
+     * Pure (0.3.43.0): the share of its normal output a line keeps under a 5.1.a specialty (MiningSpecializations,
+     * RefiningSpecializations): the focus +40%, the others -50%; -40% under Ore Mining and in a refinery. 1 for the base type.
+     */
+    static float focusShare(String sub, String com) {
+        String focus = focusOf(sub);
+        if (focus == null) return 1f;
+        if (focus.equals(com)) return 1.4f;
+        return "ore_mining".equals(sub) || sub.endsWith("_refining") ? 0.6f : 0.5f;
+    }
+
+    /** Estimated value of a 4.1.b specialty (flat +2 on its line, -2 or -3 on the others): the specialised commodity at about 1.5x, or everything at 1x for the base type. */
     static float specialtyValue(MarketAPI m, String sub, java.util.Map<String, Integer> deficit) {
         if (sub.equals("base_mining"))
             return commodityValue(m, "ore", deficit) + commodityValue(m, "rare_ore", deficit) + commodityValue(m, "volatiles", deficit) + commodityValue(m, "organics", deficit);
         if (sub.equals("base_refining")) return commodityValue(m, "metals", deficit) + commodityValue(m, "rare_metals", deficit);
-        String com = sub.equals("ore_mining") ? "ore" : sub.equals("rare_mining") ? "rare_ore" : sub.equals("volatile_mining") ? "volatiles"
-                : sub.equals("organics_mining") ? "organics" : sub.equals("ore_refining") ? "metals" : sub.equals("rare_refining") ? "rare_metals" : null;
+        String com = focusOf(sub);
         return com == null ? 0f : 1.5f * commodityValue(m, com, deficit);
+    }
+
+    /** 0.3.43.0: estimated value of a specialty: 5.1.a's by percent (every line at its focusShare), or 4.1.b's. */
+    static float specialtyValue(MarketAPI m, String sub, java.util.Map<String, Integer> deficit, boolean percent) {
+        if (!percent) return specialtyValue(m, sub, deficit);
+        float v = 0f;
+        for (String com : sub.endsWith("_refining") ? REFINED : MINED) v += commodityValue(m, com, deficit) * focusShare(sub, com);
+        return v;
     }
 
     /** 0.3.9.1 (H M6): days a switched specialty is kept before Auto looks at it again (a switch costs about 50,000). */
     static final float SWITCH_HOLD_DAYS = 90f;
+    /** 0.3.43.0: months a switch has to pay its cost back in (10,000 to 50,000 by specialty). */
+    static final float SWITCH_PAYBACK_MONTHS = 36f;
 
-    static boolean specialize(CASettings s, List<MarketAPI> markets) {
+    /** Pure (0.3.43.0): a switch is worth its cost: the gain a month pays it back within SWITCH_PAYBACK_MONTHS. */
+    static boolean switchPays(float gainMonthly, float cost) { return gainMonthly > 0f && gainMonthly * SWITCH_PAYBACK_MONTHS >= cost; }
+
+    static boolean specialize(CASettings s, List<MarketAPI> markets) throws Exception {
+        Class<?> spec;
+        try { spec = CARefl.type(SPEC_CLS); } catch (ClassNotFoundException old) { return specializeOld(s, markets); }
+        return specializeNew(s, markets, spec);
+    }
+
+    /** The specialty kinds: 5.1.a's Specialization field, and the id both versions use for the setting (4.1.b's building id, the mark's key). */
+    static final String[][] SPECIALTIES = {{"MINING", "IndEvo_SwitchableMining"}, {"REFINING", "IndEvo_SwitchableRefining"}};
+
+    static boolean held(String mark, long now) {
+        Long at = CAMark.at(mark);
+        return at != null && now >= at && CAMark.days(at, now) < SWITCH_HOLD_DAYS;   // 0.3.9.1 (H M6): no switching back and forth
+    }
+
+    static String switched(MarketAPI m, Industry ind, String name, float cost, float bestV, float current) {
+        return m.getName() + ": Switched " + ind.getCurrentName() + " to " + name + " for " + Misc.getDGSCredits(cost)
+                + ". Estimated " + CAEngine.credits(bestV) + "/month, current " + CAEngine.credits(current) + ".";
+    }
+
+    /**
+     * 0.3.43.0, Industrial Evolution 5.1.a: a colony's Mining and Refining (the vanilla buildings and Ashes of the Domain's
+     * tiers, by tag) take a specialty kept in the market's memory. The switch is at once and costs the specialty's price, as
+     * the mod's own dialog charges it (ChangelingIndustryDialogueDelegate); the dialog also asks the research gate
+     * (AotdManager.getMissingResearchReason) and the specialty itself (isAvailableToBuild).
+     */
+    static boolean specializeNew(CASettings s, List<MarketAPI> markets, Class<?> spec) throws Exception {
+        Class<?> dataCls = CARefl.type(DATA_CLS), subCls = CARefl.type(SUB_CLS);
+        Object idF = CARefl.field(dataCls, "id"), costF = CARefl.field(dataCls, "cost"), nameF = CARefl.field(dataCls, "name");
         java.util.Map<String, Integer> deficit = CAEngine.empireDeficits();
         long now = CAMark.now();
-        for (MarketAPI m : markets) {
-            for (String id : new String[]{"IndEvo_SwitchableMining", "IndEvo_SwitchableRefining"}) {
-                Industry ind = m.getIndustry(id);
-                if (!(ind instanceof SwitchableIndustryAPI) || !ind.isFunctional() || ind.isBuilding() || ind.isUpgrading()) continue;
-                if (CAData.get().colony(m.getId()).locks.contains(id)) continue;
-                String mark = "specialty:" + m.getId() + ":" + id;   // 0.3.9.1 (H M6): no switching back and forth
-                Long at = CAMark.at(mark);
-                if (at != null && now >= at && CAMark.days(at, now) < SWITCH_HOLD_DAYS) continue;
-                SwitchableIndustryAPI sw = (SwitchableIndustryAPI) ind;
-                if (!sw.canChange() || sw.getCurrent() == null) continue;
-                float current = specialtyValue(m, sw.getCurrent().getId(), deficit);
-                SubIndustryData best = null; float bestV = current * 1.15f;
-                for (SubIndustryData data : sw.getIndustryList()) {
-                    if (data.id.equals(sw.getCurrent().getId())) continue;
-                    SubIndustryAPI inst = data.newInstance();
-                    inst.init(ind);
-                    if (!inst.isAvailableToBuild()) continue;
-                    float v = specialtyValue(m, data.id, deficit);
+        for (int k = 0; k < SPECIALTIES.length; k++) {   // by index: ids, read by no text call
+            String[] kind = SPECIALTIES[k];
+            if (!setting(kind[1])) continue;   // the mod's own switch for it (Setting.SWITCHABLEMINING, SWITCHABLEREFINING)
+            Object sp = CARefl.get(CARefl.field(spec, kind[0]), null);
+            if (sp == null) continue;
+            List<?> list = (List<?>) CARefl.get(CARefl.field(spec, "list"), sp);
+            for (MarketAPI m : markets) {
+                Industry ind = null;
+                for (Industry i : m.getIndustries())
+                    if (Boolean.TRUE.equals(CARefl.invoke(CARefl.method(spec, "appliesTo", Industry.class), sp, i))) { ind = i; break; }
+                if (ind == null || !ind.isFunctional() || ind.isBuilding() || ind.isUpgrading()) continue;
+                if (CAData.get().colony(m.getId()).locks.contains(ind.getId())) continue;
+                String mark = "specialty:" + m.getId() + ":" + kind[1];
+                if (held(mark, now)) continue;
+                String cur = (String) CARefl.invoke(CARefl.method(spec, "getCurrentId", MarketAPI.class), sp, m);
+                if (cur == null) continue;
+                float current = specialtyValue(m, cur, deficit, true);
+                Object best = null; float bestV = current * 1.15f;
+                for (Object data : list) {
+                    String id = (String) CARefl.get(idF, data);
+                    if (id == null || id.equals(cur)) continue;
+                    try {
+                        Object why = CARefl.invoke(CARefl.method(CARefl.type(AOTD_CLS), "getMissingResearchReason", String.class, MarketAPI.class), null,
+                                CARefl.invoke(CARefl.method(dataCls, "getUnlockId"), data), m);
+                        if (why != null) continue;   // Ashes of the Domain research not done
+                    } catch (ClassNotFoundException | NoSuchMethodException ignored) { }
+                    Object inst = CARefl.invoke(CARefl.method(dataCls, "newInstance"), data);
+                    CARefl.invoke(CARefl.method(subCls, "init", Industry.class), inst, ind);
+                    if (!Boolean.TRUE.equals(CARefl.invoke(CARefl.method(subCls, "isAvailableToBuild"), inst))) continue;
+                    float v = specialtyValue(m, id, deficit, true);
                     if (v > bestV) { bestV = v; best = data; }
                 }
                 if (best == null) continue;
-                float fee = CABudget.constructionFee(s, best.cost);
-                if (best.cost + fee > CABudget.available(s) || CABuild.credits() < best.cost + fee) return false;
-                sw.setCurrent(best.newInstance(), false);
-                CABudget.pay(s, null, best.cost, fee, 0f);
+                float cost = CARefl.getFloat(costF, best);
+                if (!switchPays(bestV - current, cost)) continue;
+                float fee = CABudget.constructionFee(s, cost);
+                if (cost + fee > CABudget.available(s) || CABuild.credits() < cost + fee) return false;
+                CARefl.invoke(CARefl.method(spec, "setCurrent", MarketAPI.class, dataCls), sp, m, best);
+                CABudget.pay(s, null, cost, fee, 0f);
                 CAMark.set(mark, now);   // 0.3.9.1 (H M6)
-                CALog.did(m.getName() + ": Switched " + ind.getCurrentName() + " to " + best.name + " for " + Misc.getDGSCredits(best.cost)
-                        + ". Estimated " + CAEngine.credits(bestV) + "/month, current " + CAEngine.credits(current) + ".");
+                CALog.did(switched(m, ind, String.valueOf(CARefl.get(nameF, best)), cost, bestV, current));
+                return true;
+            }
+        }
+        return false;
+    }
+
+    /** Industrial Evolution 4.1.b: Specialized Mining and Refining are their own buildings (SwitchableIndustryAPI), reached by name since 0.3.43.0. */
+    static boolean specializeOld(CASettings s, List<MarketAPI> markets) throws Exception {
+        Class<?> api;
+        try { api = CARefl.type(SWITCH_CLS); } catch (ClassNotFoundException none) { return false; }
+        Class<?> dataCls = CARefl.type(DATA_CLS), subCls = CARefl.type(SUB_CLS);
+        Object idF = CARefl.field(dataCls, "id"), costF = CARefl.field(dataCls, "cost"), nameF = CARefl.field(dataCls, "name");
+        java.util.Map<String, Integer> deficit = CAEngine.empireDeficits();
+        long now = CAMark.now();
+        for (MarketAPI m : markets) {
+            for (int k = 0; k < SPECIALTIES.length; k++) {   // by index: ids, read by no text call
+                String[] kind = SPECIALTIES[k];
+                String id = kind[1];
+                Industry ind = m.getIndustry(id);
+                if (ind == null || !api.isInstance(ind) || !ind.isFunctional() || ind.isBuilding() || ind.isUpgrading()) continue;
+                if (CAData.get().colony(m.getId()).locks.contains(id)) continue;
+                String mark = "specialty:" + m.getId() + ":" + id;
+                if (held(mark, now)) continue;
+                Object curSub = CARefl.invoke(CARefl.method(api, "getCurrent"), ind);
+                if (curSub == null || !Boolean.TRUE.equals(CARefl.invoke(CARefl.method(api, "canChange"), ind))) continue;
+                String cur = (String) CARefl.invoke(CARefl.method(subCls, "getId"), curSub);
+                float current = specialtyValue(m, cur, deficit, false);
+                Object best = null; float bestV = current * 1.15f;
+                for (Object data : (List<?>) CARefl.invoke(CARefl.method(api, "getIndustryList"), ind)) {
+                    String did = (String) CARefl.get(idF, data);
+                    if (did == null || did.equals(cur)) continue;
+                    Object inst = CARefl.invoke(CARefl.method(dataCls, "newInstance"), data);
+                    CARefl.invoke(CARefl.method(subCls, "init", Industry.class), inst, ind);
+                    if (!Boolean.TRUE.equals(CARefl.invoke(CARefl.method(subCls, "isAvailableToBuild"), inst))) continue;
+                    float v = specialtyValue(m, did, deficit, false);
+                    if (v > bestV) { bestV = v; best = data; }
+                }
+                if (best == null) continue;
+                float cost = CARefl.getFloat(costF, best);
+                if (!switchPays(bestV - current, cost)) continue;
+                float fee = CABudget.constructionFee(s, cost);
+                if (cost + fee > CABudget.available(s) || CABuild.credits() < cost + fee) return false;
+                CARefl.invoke(CARefl.method(api, "setCurrent", subCls, boolean.class), ind, CARefl.invoke(CARefl.method(dataCls, "newInstance"), best), false);
+                CABudget.pay(s, null, cost, fee, 0f);
+                CAMark.set(mark, now);   // 0.3.9.1 (H M6)
+                CALog.did(switched(m, ind, String.valueOf(CARefl.get(nameF, best)), cost, bestV, current));
                 return true;
             }
         }

@@ -147,6 +147,29 @@ public final class CAValue {
         return out;
     }
 
+    /** 0.3.43.0: an Industrial Evolution VPC item: 5.x's IndEvo_vpc, IndEvo_vpc_rare and IndEvo_vpc_ultra, and 4.x's IndEvo_vpc_ with its goods. */
+    static boolean isVpc(String id) { return id != null && (id.equals("IndEvo_vpc") || id.startsWith("IndEvo_vpc_")); }
+
+    /** 0.3.43.0: a chip's key for vpcShare: its id, and for a 5.x chip its goods after a bar (the item's data is "tier|good,good"). */
+    static String vpcKey(String id, String data) {
+        int bar = data == null ? -1 : data.indexOf('|');
+        return bar < 0 ? id : id + "|" + data.substring(bar + 1);
+    }
+
+    /** 0.3.43.0: the goods a chip key stands for: a 5.x chip lists them, a 4.x id names them in its suffix (vpcGoods). */
+    static List<String> chipGoods(String key, Collection<String> goods) {
+        List<String> out = new ArrayList<String>();
+        if (key == null) return out;
+        int bar = key.indexOf('|');
+        if (bar < 0) return key.startsWith("IndEvo_vpc_") ? vpcGoods(key.substring("IndEvo_vpc_".length()), goods) : out;
+        if (!isVpc(key.substring(0, bar))) return out;
+        for (String g : key.substring(bar + 1).split(",")) {
+            g = g.trim();
+            if (!g.isEmpty() && goods.contains(g) && !out.contains(g)) out.add(g);
+        }
+        return out;
+    }
+
     /** Shortages per good from per-colony data and the best level builds under way will bring (pure; JTValueCheck). */
     static Map<String, Integer> shortages(Econ e, Map<String, Map<String, Integer>> pending) {
         Map<String, Integer> out = new HashMap<String, Integer>();
@@ -1157,22 +1180,19 @@ public final class CAValue {
             for (CAStores.Held h : CAStores.stacks()) {
                 if (!h.stack.isSpecialStack() || h.stack.getSpecialDataIfSpecial() == null) continue;
                 String sid = h.stack.getSpecialDataIfSpecial().getId();
-                if (sid != null) chips.add(sid);
+                if (sid != null) chips.add(vpcKey(sid, h.stack.getSpecialDataIfSpecial().getData()));   // 0.3.43.0: a 5.x chip's goods are in its data
             }
         } catch (Throwable ignored) { }
         return vpcShare(m, units, chips);
     }
 
-    /** vpcShare over these special items' ids (the IndEvo_vpc_ ones count); split out for JTValueCheck. */
+    /** vpcShare over these chips' keys (vpcKey; only VPC items count); split out for JTValueCheck. */
     static float vpcShare(MarketAPI m, int units, Collection<String> chips) {
         if (m == null || units <= 0 || !CAMarket.on() || rawEstimates) return 1f;
         float best = -1f;
         try {
             List<String> ids = CAMarket.goods();
-            for (String sid : chips) {
-                if (sid == null || !sid.startsWith("IndEvo_vpc_")) continue;
-                for (String com : vpcGoods(sid.substring("IndEvo_vpc_".length()), ids)) best = Math.max(best, netShare(m, com, units));
-            }
+            for (String key : chips) for (String com : chipGoods(key, ids)) best = Math.max(best, netShare(m, com, units));
         } catch (Throwable ignored) { }
         return best < 0f ? 1f : best;
     }

@@ -99,7 +99,7 @@ public class CAItems {
         float sc = itemScore(id, m, p);
         if (sc <= 0f || ind == null) return sc;
         if (id.equals("uaf_garrison_transmitter") && (ind.getId().equals("grounddefenses") || ind.getId().equals("heavybatteries"))) sc /= 3f;
-        // 0.3.35.0: Industrial Evolution's Transmitter in a Military Base or High Command only unlocks Interstellar Relays
+        // 0.3.35.0: Industrial Evolution's Transmitter in a Military Base or High Command only unlocks its relays (both kinds, anywhere); it does its own work in an Interstellar Relay
         if (id.equals("IndEvo_transmitter") && !ind.getId().equals("IndEvo_IntArray")) return 0f;
         return sc;
     }
@@ -112,13 +112,16 @@ public class CAItems {
             "vulpoid_biofactory",
             // 0.3.35.0: Industrial Evolution's Wormhole Anchor links the colony's Storage into one cargo with every Warphouse;
             // What We Left Behind's Overgrown Nanoforge cuts ship and fleet quality to a quarter and doubles faction fleet size
-            "wormhole_anchor", "niko_MPC_overgrownNanoforgeItem"));
+            "wormhole_anchor", "niko_MPC_overgrownNanoforgeItem",
+            // 0.3.43.0: Industrial Evolution 5 lists these as installable. An ambassador goes in through CAIndEvo; a Forge Template
+            // in a Hull Forge, Hull Deconstructor or Ancient Laboratory starts work on a ship, which is your call
+            "IndEvo_amb", "IndEvo_ForgeTemplate", "IndEvo_EmptForgeTemplate", "IndEvo_DegForgeTemplate"));
 
     /** True when Autopilot Storage holds an Industrial Evolution VPC chip. */
     public static boolean storageHasVPC() {
         for (CAStores.Held h : CAStores.stacks()) {
             CargoStackAPI stack = h.stack;
-            if (stack.isSpecialStack() && stack.getSpecialDataIfSpecial() != null && stack.getSpecialDataIfSpecial().getId().startsWith("IndEvo_vpc_")) return true;
+            if (stack.isSpecialStack() && stack.getSpecialDataIfSpecial() != null && CAValue.isVpc(stack.getSpecialDataIfSpecial().getId())) return true;
         }
         return false;
     }
@@ -314,6 +317,7 @@ public class CAItems {
             SpecialItemSpecAPI spec = stack.getSpecialItemSpecIfSpecial();
             SpecialItemData data = stack.getSpecialDataIfSpecial();
             if (spec == null || data == null || NEVER.contains(spec.getId())) continue;
+            if (CAValue.isVpc(spec.getId())) continue;   // 0.3.43.0: Industrial Evolution 5 lists its chips as colony items; CAIndEvo places them, under their own settings
             if (CADiagnostics.itemLevel(spec.getId()) == CADiagnostics.Level.QUARANTINED) continue;   // its code failed before
             if (stack.getSize() <= CAResearch.held(held.market, spec.getId())) continue;   // 0.3.17.7: research gathers it there for a tech
             InstallableItemEffect effect = ItemEffectsRepo.ITEM_EFFECTS.get(spec.getId());   // any mod's item, if it registers an effect
@@ -562,7 +566,7 @@ public class CAItems {
             if (!stack.isSpecialStack() || stack.getSize() < 1f) continue;
             SpecialItemSpecAPI spec = stack.getSpecialItemSpecIfSpecial();
             SpecialItemData data = stack.getSpecialDataIfSpecial();
-            if (spec == null || data == null || NEVER.contains(spec.getId()) || LAMP.equals(spec.getId()) || spec.getId().startsWith("IndEvo_vpc_")) continue;
+            if (spec == null || data == null || NEVER.contains(spec.getId()) || LAMP.equals(spec.getId()) || CAValue.isVpc(spec.getId())) continue;
             if (CADiagnostics.itemLevel(spec.getId()) == CADiagnostics.Level.QUARANTINED) continue;
             InstallableItemEffect effect = ItemEffectsRepo.ITEM_EFFECTS.get(spec.getId());
             if (effect == null || spec.getParams() == null || CABrewery.minSize(data) < 0) continue;

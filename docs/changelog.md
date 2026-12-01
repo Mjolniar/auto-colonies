@@ -1,5 +1,18 @@
 # Patch notes
 
+## 0.3.43.0 - 2026-11-30
+
+- Industrial Evolution: Updated for 5.1.a. 4.1.b still works.
+- Industrial Evolution: Fixed the ambassador, VPC chip, specialty and edict steps failing with 5.1.a.
+- Ambassadors: One ambassador per faction is hired at a time. None is hired while each empty Embassy already has an ambassador on the way.
+- Specialties: With 5.1.a, Mining and Refining at Auto colonies are switched to the specialty worth most, by 5.1.a's numbers (focus +40%, other lines -50%, or -40% under Ore Mining and in a refinery). Ashes of the Domain research locks are followed.
+- Specialties: A switch is made only when its gain pays the cost back within 36 months.
+- VPC chips: The Variable Production Chip, Package and Suite of 5.1.a are installed and valued by the goods on the chip.
+- VPC chips: A chip that adds Pather interest is skipped under Tech Luddic and past Low profile's Pather line.
+- Items: Ambassadors and Forge Templates are never placed by the item placer. VPC chips are placed by the VPC step only, under its settings.
+- Edicts: Forced Relocation is no longer an automatic edict.
+- Centralization Bureau: The estimate counts only the buildings on Industrial Evolution's list, counts an upgrade as the building it came from (Orbital Works as Heavy Industry, High Command as Military Base) and skips buildings that are not working.
+
 ## 0.3.42.0 - 2026-11-30
 
 - Integrations: Checked against the installed versions and set as written for them: Nexerelin 0.12.3b, Emergent Threats IX Revival 1.5.1, Terraforming Made Easy 2.10.6, Random Assortment of Things 3.4.1, Roider Union 2.3.2, Grand.Colonies 2.1.c, Omega Core Everywhere 1.3.1, Junk Yard Dogs 3.7.1, JaydeePiracy 6.1.0, Niko's Scavengable Industries 1.0.1.

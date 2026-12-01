@@ -146,6 +146,15 @@ public final class CARefl {
         return null;
     }
 
+    /**
+     * 0.3.43.0: a public constructor by its parameter types (through MethodHandles, as the rest: the script loader refuses
+     * java.lang.reflect). NoSuchMethodException when the class has no such constructor.
+     */
+    public static Object construct(Class<?> c, Class<?>[] params, Object... args) throws Exception {
+        try { return MethodHandles.publicLookup().findConstructor(c, MethodType.methodType(void.class, params)).invokeWithArguments(args); }
+        catch (Throwable t) { throw wrap(t); }
+    }
+
     /** A public no-argument method by name, e.g. call(panel, "getChildrenCopy"). */
     public static Object call(Object target, String name) throws Exception { return invoke(method(target.getClass(), name), target); }
 

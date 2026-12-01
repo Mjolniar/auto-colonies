@@ -26,6 +26,38 @@ public class CAEstimates {
 
     public static boolean has(String id) { return IDS.contains(id); }
 
+    /** Industrial Evolution's Centralization Bureau list (bureau_industry_whitelist.csv, as the mod reads it), or null when it can't be read. */
+    @SuppressWarnings("unchecked")
+    static Set<String> bureauList() {
+        try {
+            Object path = CARefl.get(CARefl.field(CARefl.type("indevo.ids.Ids"), "BUREAU_LIST"), null);
+            Object set = CARefl.invoke(CARefl.method(CARefl.type("indevo.utils.helper.MiscIE"), "getCSVSetFromMemory", String.class), null, path);
+            return set instanceof Set ? (Set<String>) set : null;
+        } catch (Throwable t) { return null; }
+    }
+
+    /** Pure (0.3.43.0): the building the Bureau counts id as: the first of its upgrade chain that's on the list (down: a building's downgrade, or null). */
+    static String bureauFamily(String id, Set<String> list, java.util.Map<String, String> down) {
+        Set<String> seen = new HashSet<String>();
+        String cur = id;
+        while (cur != null && seen.add(cur)) {
+            String d = down == null ? null : down.get(cur);
+            if (d == null || list == null || !list.contains(d)) break;
+            cur = d;
+        }
+        return cur;
+    }
+
+    static String bureauFamily(String id, Set<String> list) {
+        if (list == null || id == null) return id;
+        java.util.Map<String, String> down = new java.util.HashMap<String, String>();
+        Set<String> seen = new HashSet<String>();
+        for (String cur = id; cur != null && seen.add(cur); cur = down.get(cur)) {
+            try { down.put(cur, com.fs.starfarer.api.Global.getSettings().getIndustrySpec(cur).getDowngrade()); } catch (Throwable t) { break; }
+        }
+        return bureauFamily(id, list, down);
+    }
+
     /**
      * Vaults of Knowledge's Research Facility: research only runs while you own one, and it costs 10,000 a month. With
      * none, it's worth half of what your colonies' plans wait on in research (CAResearch.needs, from the last ranking),
@@ -88,15 +120,22 @@ public class CAEstimates {
             note(p, "Produces the commodity of a VPC chip from Autopilot Storage" + (share < 1f ? " (" + Math.round(share * 100f) + "% above what the colony makes already)" : ""));
         } else if (id.equals("IndEvo_AdInfra")) {
             // 0.3.40.0 (CentralizationBureau): with a Gamma core, +1 on every line of each industry here that another colony of
-            // yours in the system also has. Nothing without a core, or with no industry shared
+            // yours in the system also has. Nothing without a core, or with no industry shared.
+            // 0.3.43.0 (5.1.a getBonus, getFamilyId): only the buildings on the mod's list count, an upgrade counts as what it
+            // was built from (Orbital Works as Heavy Industry, High Command as Military Base), and one that isn't working gets nothing
             float v = 0f;
             try {
+                Set<String> list = bureauList();
+                Set<String> elsewhere = new HashSet<String>();
+                for (MarketAPI o : com.fs.starfarer.api.util.Misc.getMarketsInLocation(m.getContainingLocation(), m.getFactionId())) {
+                    if (o == m) continue;
+                    for (com.fs.starfarer.api.campaign.econ.Industry oi : o.getIndustries())
+                        if (list == null || list.contains(oi.getId())) elsewhere.add(bureauFamily(oi.getId(), list));
+                }
                 for (com.fs.starfarer.api.campaign.econ.Industry ind : m.getIndustries()) {
-                    if (!ind.isIndustry() || ind.isHidden()) continue;
-                    boolean shared = false;
-                    for (MarketAPI o : com.fs.starfarer.api.util.Misc.getMarketsInLocation(m.getContainingLocation(), m.getFactionId()))
-                        if (o != m && o.hasIndustry(ind.getId())) shared = true;
-                    if (!shared) continue;
+                    if (ind.isHidden() || !ind.isFunctional()) continue;
+                    if (list == null ? !ind.isIndustry() : !list.contains(ind.getId())) continue;
+                    if (!elsewhere.contains(bureauFamily(ind.getId(), list))) continue;
                     for (com.fs.starfarer.api.campaign.econ.MutableCommodityQuantity q : ind.getAllSupply())
                         if (q.getQuantity().getModifiedInt() > 0) v += com.fs.starfarer.api.Global.getSettings().getCommoditySpec(q.getCommodityId()).getBasePrice() * CAEngine.unitValue;
                 }

@@ -104,7 +104,7 @@ public class CACompat {
                 a("tme_atmosphere_regulator", "tme_geomorphology_station", "tme_terrestrial_engine", "tme_mineral_replicator", "tme_element_synthesizer",
                         "tme_agricultural_laboratory", "tme_unification_center"), NONE, NONE, NONE, null)
                 .scans(a("CATerraform", "CATerraformSurplus"), "terraformingmadeeasy/"));
-        ENTRIES.add(new Entry("IndEvo", "Industrial Evolution", "4.1.b",
+        ENTRIES.add(new Entry("IndEvo", "Industrial Evolution", "5.1.a",
                 a("IndEvo_embassy", "IndEvo_PrivatePort", "IndEvo_AdAssem", "IndEvo_AdManuf", "IndEvo_ComForge", "IndEvo_AdInfra"), NONE, NONE, NONE, null)
                 .scans(a("CAIndEvo", "CACourier"), "indevo/"));
         ENTRIES.add(new Entry("nexerelin", "Nexerelin", "0.12.3b", NONE, NONE, NONE, NONE, null)

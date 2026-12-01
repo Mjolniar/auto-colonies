@@ -157,7 +157,7 @@ public class CAItemOrders {
             String id = (String) CARefl.call(spec, "getId");
             if (CAItems.CORES[0].equals(id)) { alphaSpec = spec; continue; }   // 0.3.30.0: AI cores (the Turing Engine), below
             SpecialItemSpecAPI ss = Global.getSettings().getSpecialItemSpec(id);
-            if (ss == null || ss.getParams() == null || CAItems.NEVER.contains(id) || CAItems.LAMP.equals(id) || id.startsWith("IndEvo_vpc_")) continue;
+            if (ss == null || ss.getParams() == null || CAItems.NEVER.contains(id) || CAItems.LAMP.equals(id) || CAValue.isVpc(id)) continue;
             CAItems.Idle it = new CAItems.Idle();
             it.data = new SpecialItemData(id, null); it.spec = ss; it.effect = ItemEffectsRepo.ITEM_EFFECTS.get(id);
             if (it.effect == null) continue;
