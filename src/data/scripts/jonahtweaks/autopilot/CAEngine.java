@@ -488,7 +488,6 @@ public class CAEngine {
                 CAModContent.adjust(m, p, inst, deficit);   // 0.3.35.0: Phase Lab, IX Revival, Yunru's Worlds and Toolbox conditions on its lines
                 CASynergies.score(syn, p);
                 upkeep(m, spec, null, p);
-                CAModContent.governmentUpkeep(m, p, spec.getTags());   // 0.3.47.0: Industrial Evolution governments on its upkeep
                 CARogue.score(rog, p);   // 0.3.2.1: what it starts, ends or changes in the colony's Rogue Planets conditions
                 float cramped = CAGrand.penalty(m, p.upkeep);
                 if (cramped > 0f) { p.fx[0] -= cramped; p.lines.add("Past Grand.Colonies' building limit: upkeep here rises about " + credits(cramped) + " per month"); }
@@ -554,7 +553,6 @@ public class CAEngine {
                     trust(upSpec, p, p.measured);
                     CASynergies.score(syn, p);
                     upkeep(m, upSpec, ind.getSpec(), p);
-                    CAModContent.governmentUpkeep(m, p, upSpec.getTags());   // 0.3.47.0
                     CARogue.score(rog, p);   // 0.3.2.1
                     CALowProfile.score(m, upInst, ind, p);
                     CAOddisz.score(m, upInst, p);   // an upgrade's cost adds to Sol's meter too (0.2.45.0)
@@ -878,8 +876,9 @@ public class CAEngine {
 
     static void upkeep(MarketAPI m, IndustrySpecAPI spec, IndustrySpecAPI replaced, Pick p) {
         float f = CACalibrate.upkeepFactor(spec.getId());
-        float u = baseUpkeep(m, spec) * f;
-        if (replaced != null) u -= baseUpkeep(m, replaced) * CACalibrate.upkeepFactor(replaced.getId());
+        // 0.3.50.0: Industrial Evolution governments, each building by its own tags (CAModContent.governmentUpkeepMult)
+        float u = baseUpkeep(m, spec) * f * CAModContent.governmentUpkeepMult(m, spec.getTags());
+        if (replaced != null) u -= baseUpkeep(m, replaced) * CACalibrate.upkeepFactor(replaced.getId()) * CAModContent.governmentUpkeepMult(m, replaced.getTags());
         p.fx[0] -= u;
         p.upkeep = u;
         if (u > 0) p.lines.add("Upkeep about " + Misc.getDGSCredits(u) + " per month" + (Math.abs(f - 1f) > 0.05f ? " (corrected from your colonies)" : ""));

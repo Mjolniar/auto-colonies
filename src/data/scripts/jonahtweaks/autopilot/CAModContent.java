@@ -67,6 +67,9 @@ public final class CAModContent {
         for (String id : new String[]{"IndEvo_Artillery_mortar", "IndEvo_Artillery_missile", "IndEvo_Artillery_railgun"})
             l.put(id, "it restores a Domain artillery station. Its worth is in fleet combat");
         l.put("niko_MPC_coronaResist", "it shields the system's fleets from corona damage and does nothing for the colony");
+        // 0.3.50.0: with its second slot counted (0.3.47.0) its estimate was below zero at every size, and the endgame swap, the
+        // capital's make-room swap and the over-limit step rank by that value: a base you built could be taken down
+        l.put("IndEvo_pirateHaven", "it takes two industry slots and stages raids on other factions' systems");
         l.put("niko_MPC_overgrownNanoforge", "it comes with the Overgrown Nanoforge condition and can't be built");   // 0.3.44.0: its code needs the planet, so it could not be probed
         l.put("niko_MPC_constructionAcceleratorIndustry", "it only speeds up other construction and needs six goods");
         return l;
@@ -205,19 +208,20 @@ public final class CAModContent {
     }
 
     /**
-     * 0.3.47.0: the government's upkeep multiplier on a pick, called after CAEngine.upkeep has set p.upkeep (adjust runs before
-     * it, where the pick's upkeep is still 0, so 0.3.44.0 to 0.3.46.0 never applied it). tags: the building's spec tags.
+     * 0.3.50.0: the government's upkeep multiplier for a building with these spec tags at m (1 with no government). CAEngine.upkeep
+     * multiplies the new building's upkeep and the replaced one's each by its own (an upgrade from Patrol HQ to Military Base
+     * under Corporate Governance changes the tag the government reads), and CACalibrate takes it out of its readings.
+     * 0.3.47.0 applied one multiplier to the difference, after the fact.
      */
-    static void governmentUpkeep(MarketAPI m, CAEngine.Pick p, java.util.Collection<String> tags) {
-        if (m == null || p == null || tags == null || p.upkeep == 0f) return;
+    static float governmentUpkeepMult(MarketAPI m, java.util.Collection<String> tags) {
         try {
-            String gov = m.hasCondition(GOVERNMENT) ? government(m) : null;
-            if (gov == null) return;
+            if (m == null || tags == null || !m.hasCondition(GOVERNMENT)) return 1f;
+            String gov = government(m);
+            if (gov == null) return 1f;
             float hz = 1f;
             try { hz = com.fs.starfarer.api.impl.campaign.econ.impl.PopulationAndInfrastructure.getUpkeepHazardMult(m.getHazardValue()); } catch (Throwable ignored) { }
-            float g = governmentFx(gov, tags.contains("industrial"), tags.contains("rural"), governmentMilitary(gov, tags), hz)[0];
-            if (g != 1f) { p.fx[0] -= p.upkeep * (g - 1f); p.upkeep *= g; }
-        } catch (Throwable ignored) { }
+            return governmentFx(gov, tags.contains("industrial"), tags.contains("rural"), governmentMilitary(gov, tags), hz)[0];
+        } catch (Throwable t) { return 1f; }
     }
 
     /**

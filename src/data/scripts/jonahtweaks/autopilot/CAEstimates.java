@@ -15,7 +15,7 @@ public class CAEstimates {
             "commerce", "ii_orbitalstation", "ii_battlestation", "ii_starfortress", "ii_stellacastellum",
             "IndEvo_AdInfra", "IndEvo_ComArray", "IndEvo_IntArray", "IndEvo_senate", "IndEvo_embassy", "IndEvo_Academy",
             "IndEvo_dryDock", "IndEvo_EngHub", "IndEvo_ReqCenter", "IndEvo_PrivatePort", "IndEvo_Museum", "IndEvo_PetStore",
-            "IndEvo_Warehouse", "IndEvo_ScrapYard", "IndEvo_SupCom", "IndEvo_pirateHaven", "IndEvo_AdAssem", "IndEvo_AdManuf", "IndEvo_ComForge",
+            "IndEvo_Warehouse", "IndEvo_ScrapYard", "IndEvo_SupCom", "IndEvo_AdAssem", "IndEvo_AdManuf", "IndEvo_ComForge",
             "IndEvo_LightPalace", "IndEvo_DarkPalace", "IndEvo_Memorial", "IndEvo_LeisureOrbitals", "IndEvo_Megachurch",
             "IndEvo_IcePalace", "IndEvo_LavaFortress", "IndEvo_CloudPainter", "IndEvo_LifeTree",
             "ix_surveillance_center", "tw_tributary_port",

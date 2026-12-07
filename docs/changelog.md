@@ -1,5 +1,11 @@
 # Patch notes
 
+## 0.3.50.0 - 2026-12-07
+
+- Industrial Evolution: Fixed a built Privateer Base being open to removal by the endgame swap, the capital's make-room swap and the over-limit step since 0.3.47.0. The Privateer Base is left to you: Auto colonies neither build it nor take it down.
+- Industrial Evolution: Fixed government upkeep being counted twice once the weekly upkeep correction had read a colony under that government. Saved upkeep corrections are read again from your colonies.
+- Industrial Evolution: Government upkeep is counted per building. An upgrade between two buildings the government treats differently is counted right (Patrol HQ to Military Base under Corporate Governance), and plan steps and the pick's upkeep line show it.
+
 ## 0.3.49.0 - 2026-12-07
 
 - AI cores: Fixed cores being pulled out at a Rural Polity colony to make room for an Alpha core that was then not placed there.

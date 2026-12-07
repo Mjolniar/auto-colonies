@@ -45,6 +45,11 @@ public class CACalibrate {
             d.calUpN().remove("patrolhq");
             d.calVersion = 3;
         }
+        if (d.calVersion < 4) {   // 0.3.50.0: 4, factors read at a colony under an Industrial Evolution government held its multiplier
+            d.calUp().clear();
+            d.calUpN().clear();
+            d.calVersion = 4;
+        }
     }
 
     /** Weekly: reads every clean building at every colony. */
@@ -62,7 +67,9 @@ public class CACalibrate {
                     if (ind.isHidden() || !ind.isFunctional() || ind.isBuilding() || ind.isUpgrading()
                             || ind.getAICoreId() != null || ind.isImproved() || ind.getSpecialItem() != null) continue;
                     String id = ind.getId();
-                    float pred = CAEngine.baseUpkeep(m, ind.getSpec());
+                    // 0.3.50.0: with the government's multiplier, which CAEngine.upkeep applies itself: a factor read at a colony
+                    // under one would count it twice
+                    float pred = CAEngine.baseUpkeep(m, ind.getSpec()) * CAModContent.governmentUpkeepMult(m, ind.getSpec().getTags());
                     float act = ind.getUpkeep().getModifiedValue();
                     if (pred > 100f && act > 0f) sample(d.calUp(), d.calUpN(), id, act / pred);
                     if (!CAEngine.estimated(id)) continue;
