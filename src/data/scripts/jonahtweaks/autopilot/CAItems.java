@@ -249,6 +249,7 @@ public class CAItems {
         if (items && l.lap("polluting forge", pullPollutingForge(d, markets))) return;
         if (items && l.lap("items", placeItem(d, s, markets))) return;
         if (items && !s.disableStabilizers && l.lap("fuel", convertFuel(d, s, removable(s, markets)))) return;   // replaces a building, so only with Allow removals (0.3.34.0: per colony)
+        if (!s.useAICores) { alphaWant = 0f; alphaWantAt = null; }   // 0.3.51.0: the room noted for an Alpha is from the last placement pass
         if (s.useAICores && l.lap("cores", placeCore(d, s, markets))) return;
         boolean quiet = CALowProfile.on();   // Low profile places no Omega or IX cores (0.2.43.0)
         boolean omega = CASync.has("omega");   // 0.3.6.0 story mode: Omega and IX cores

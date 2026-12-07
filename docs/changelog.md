@@ -1,5 +1,13 @@
 # Patch notes
 
+## 0.3.51.0 - 2026-12-07
+
+- Garden of Elysium: Fixed an approval given for one colony being used for another colony that became the better host. The approval is for the colony the ask named. A save with an approval and no site yet gets one new ask.
+- Relocation: Fixed an approval abandoning a colony after its target planet was taken, relocation was turned Off or an expedition had started. The approval checks the target again.
+- Relocation: A colony you refused to abandon is passed over, and the next weakest colony is looked at.
+- AI cores: Fixed an Alpha Core being ordered from production with Use AI cores Off.
+- Saves: Garden site and approval marks of colonies that are gone are dropped.
+
 ## 0.3.50.0 - 2026-12-07
 
 - Industrial Evolution: Fixed a built Privateer Base being open to removal by the endgame swap, the capital's make-room swap and the over-limit step since 0.3.47.0. The Privateer Base is left to you: Auto colonies neither build it nor take it down.

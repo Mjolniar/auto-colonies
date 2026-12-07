@@ -183,6 +183,7 @@ public final class CARelocate {
         Weak best = null;
         for (MarketAPI m : auto) {
             if (blocked(d, m, x.capital) != null) continue;
+            if (s.abandonMode == 1 && CAApprovals.held(KEY + m.getId(), KIND)) continue;   // 0.3.51.0: you rejected this one: the next weakest is looked at
             if (r.why != null) {
                 boolean yours = CAItems.governedByYou(m), hired = !yours && CAItems.adminAt(m) != null;
                 if (!roomAfter(r.governed, r.max, r.admins, r.maxAdmins, r.idle, r.pending, s.expandAdmins(), yours, hired)) continue;
@@ -291,6 +292,12 @@ public final class CARelocate {
         if (no != null) return "Not abandoned: " + no;
         Long last = CAMark.at(LAST);   // 0.3.33.1: one colony a year, approvals too
         if (last != null && CAMark.days(last, CAMark.now()) < PACE_DAYS) return "Not abandoned: a colony was abandoned less than a year ago";
+        // 0.3.51.0: the ask stays up to 8 days. The planet it named has to be the next expedition's target still, with
+        // relocation on and no expedition under way: an approval after the planet was taken abandoned the colony for nothing
+        CAExpansion.Prospect p = null;
+        try { p = CAExpansion.best(d, d.settings, false); } catch (Throwable ignored) { }
+        if (d.settings.abandonMode <= 0 || p == null || planet == null || !planet.equals(p.planetName) || !d.expandOrders().isEmpty() || d.expandPendingId != null)
+            return "Not abandoned: " + planet + " is no longer the next expedition's target";
         return abandon(d, d.settings, m, planet, "your approval");
     }
 

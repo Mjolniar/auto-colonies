@@ -25,6 +25,12 @@ public final class CAGarden {
     static final String GARDEN = "aotd_garden_of_elysium";
     /** CAMark keys: your approval (also the ask's key), and a Grand Wonder site Autopilot built for the Garden. */
     static final String OK_MARK = "wonderok:" + GARDEN, SITE_MARK = "gardensite:";
+    /**
+     * 0.3.51.0: your approval is for the colony the ask named (OK_AT + colony). The approval mark alone held no colony, and
+     * the host is picked again every pass: with the site still waiting to start, a colony that then became the better host
+     * got the site and lost its farms and resorts without an ask.
+     */
+    static final String OK_AT = "gardenok:";
     /** The trees the Garden replaces (GardensOfElysium.finishedConstruction). */
     static final String[] ROOTS = {"aotd_monoculture_plots", "aotd_resort_center"};
     /** Days before the Garden finishes that the cores and items of what it replaces go to Autopilot Storage. */
@@ -225,13 +231,13 @@ public final class CAGarden {
 
     /** The Garden's site waits for your approval; the ask is offered again each day it could start, a rejection holds 180 days. */
     static boolean approved(MarketAPI m, float cost, Map<?, ?> goods, List<String> lines) {
-        if (CAMark.at(OK_MARK) != null) return true;
+        if (CAMark.at(OK_AT + m.getId()) != null) return true;
         List<String> names = new ArrayList<String>();
         if (goods != null) for (Object k : goods.keySet()) names.add(CAProjects.name(String.valueOf(k)));
         List<String> gone = new ArrayList<String>();
         for (Industry ind : replaced(m)) gone.add(ind.getCurrentName());
         CAApprovals.offer(OK_MARK, "wonder", m, "Build the " + CAWonders.name(GARDEN), cost, CABudget.constructionFee(CAData.settings(), cost), null,
-                () -> { CAMark.set(OK_MARK, CAMark.now()); return null; },
+                () -> { CAMark.set(OK_MARK, CAMark.now()); CAMark.set(OK_AT + m.getId(), CAMark.now()); return null; },
                 "A Grand Wonder site will be built at " + m.getName() + ", and then the " + CAWonders.name(GARDEN) + " goes up on it over 180 days.",
                 names.isEmpty() ? null : "While it's being built, it takes " + CAContracts.join(names) + " from your exports, and you pay 10% of their price.",
                 "It makes food and luxury goods, and your fleet can rest there for a combat readiness boost.",

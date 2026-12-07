@@ -189,7 +189,7 @@ public class CAItemOrders {
             }
         }
         // 0.3.30.0 (plan 2026-11-25, batch 7): an Alpha Core when core placement has room for one that pays back sooner
-        if (alphaSpec != null && CAItems.alphaWant > 0f && CAStores.count(CAItems.CORES[0]) < 1f) {
+        if (alphaSpec != null && CAData.settings().useAICores && CAItems.alphaWant > 0f && CAStores.count(CAItems.CORES[0]) < 1f) {   // 0.3.51.0: not with AI cores Off
             float cost = ((Number) CARefl.call(alphaSpec, "getProductionCost")).floatValue();
             float pay = payback(cost, CAItems.alphaWant);
             Map<String, Integer> need = (Map<String, Integer>) CARefl.call(alphaSpec, "getMapOfResourcesNeeded");
