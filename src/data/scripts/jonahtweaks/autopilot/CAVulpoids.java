@@ -151,7 +151,11 @@ public final class CAVulpoids {
     }
 
     static void step(MarketAPI m) {
-        if (!m.isPlayerOwned() || !m.hasCondition(POP)) return;
+        if (!m.isPlayerOwned()) return;
+        if (!m.hasCondition(POP)) {   // 0.3.45.0: the population is gone and the mod took its workforces with it (a saturation bombardment): no hold
+            for (String id : ASSIGNED) if (CAMark.at(key(MARK, m, id)) != null) CAMark.clear(key(MARK, m, id));
+            return;
+        }
         int cap = m.getMemoryWithoutUpdate().getInt(CAP);
         CAData.Profile prof = CAData.get().colony(m.getId()).profile;
         int count = 0;

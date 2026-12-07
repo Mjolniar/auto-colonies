@@ -51,7 +51,7 @@ public final class CATech {
     /** Pure: AI cores on or off after a Tech change. was, v: Tech before and after; on: cores now; wereOff: they were Off before Luddic. */
     static boolean coresAfter(int was, int v, boolean on, boolean wereOff) {
         if (v == LUDDIC) return false;
-        if (was == LUDDIC) return !wereOff;
+        if (was == LUDDIC) return on || !wereOff;   // 0.3.45.0: cores you turned On under Luddic stay On
         return on;
     }
 

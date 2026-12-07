@@ -153,7 +153,8 @@ public class CAEstimates {
             try { cores = CAData.settings().useAICores && (m.hasIndustry("IndEvo_AdInfra") || CAStores.count("gamma_core") + CAStores.count("beta_core") + CAStores.count("alpha_core") > 0f); } catch (Throwable ignored) { }
             if (!cores) v = 0f;
             p.fx[0] += v;
-            note(p, v > 0f ? "Centralization Bureau: +1 on the lines of industries your other colonies here share. Needs an AI core" : "No industry here is shared with another colony of yours in the system");
+            note(p, v > 0f ? "Centralization Bureau: +1 on the lines of industries your other colonies here share. Needs an AI core"
+                    : !cores ? "Centralization Bureau: no AI core is on hand for it" : "No industry here is shared with another colony of yours in the system");
         } else if (id.equals("IndEvo_ComArray")) {
             p.fx[4] += 0.25f; note(p, "Larger local fleets, shared across relays in the system");
         } else if (id.equals("IndEvo_IntArray")) {

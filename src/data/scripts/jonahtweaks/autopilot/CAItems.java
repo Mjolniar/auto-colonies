@@ -291,7 +291,10 @@ public class CAItems {
     static boolean waiting(String itemId) {
         for (CAStores.Held h : CAStores.stacks()) {
             CargoStackAPI st = h.stack;
-            if (st.isSpecialStack() && st.getSize() >= 1f && st.getSpecialDataIfSpecial() != null && itemId.equals(st.getSpecialDataIfSpecial().getId())) return true;
+            if (!st.isSpecialStack() || st.getSize() < 1f || st.getSpecialDataIfSpecial() == null || !itemId.equals(st.getSpecialDataIfSpecial().getId())) continue;
+            // 0.3.45.0: only one the placer can use: not quarantined, and beyond what research gathers there for a tech (as placements())
+            try { if (CADiagnostics.itemLevel(itemId) == CADiagnostics.Level.QUARANTINED || st.getSize() <= CAResearch.held(h.market, itemId)) continue; } catch (Throwable ignored) { }
+            return true;
         }
         return false;
     }

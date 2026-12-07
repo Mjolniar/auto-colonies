@@ -320,6 +320,14 @@ public class CAIndEvo {
     /** Pure (0.3.40.0): Labour Restrictions comes off once its minimum time has run and the colony holds its floor without it. */
     static boolean liftNow(int remainingDays, float stability, float floor) { return remainingDays <= 0 && stability - LABOUR_STABILITY >= floor; }
 
+    /** The edict's own requirements hold at m (a bare instance, as applyEdict asks it). False when they can't be read. */
+    static boolean allowed(String id, MarketAPI m) {
+        try {
+            Object o = Global.getSettings().getInstanceOfScript(Global.getSettings().getMarketConditionSpec(id).getScriptClass());
+            return o instanceof EdictAPI && ((EdictAPI) o).isPresenceConditionMet(m);
+        } catch (Throwable t) { return false; }
+    }
+
     /** Lifts a Labour Restrictions edict Autopilot enacted, free of IndEvo's early-removal unrest (its minimum time has run). */
     static boolean liftLabour(List<MarketAPI> markets) {
         for (MarketAPI m : markets) {
@@ -327,7 +335,9 @@ public class CAIndEvo {
             MarketConditionAPI mc = m.getCondition(LABOUR);
             if (mc == null || !(mc.getPlugin() instanceof EdictAPI)) {   // gone: you lifted it, so it isn't enacted again for the hold
                 CAMark.clear(LABOUR_MARK + m.getId());
-                CAMark.set(LABOUR_HOLD + m.getId(), CAMark.now());
+                // 0.3.45.0: Industrial Evolution ends an edict itself when its requirements fail (the Senate in range is disrupted
+                // or gone, the colony is a free port). Only one that could still stand was lifted by you
+                if (allowed(LABOUR, m)) CAMark.set(LABOUR_HOLD + m.getId(), CAMark.now());
                 continue;
             }
             EdictAPI e = (EdictAPI) mc.getPlugin();

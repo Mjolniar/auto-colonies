@@ -1,5 +1,17 @@
 # Patch notes
 
+## 0.3.45.0 - 2026-12-07
+
+- Stations: Fixed Escape on a repeated station prompt setting Pick by score. It keeps the line you chose.
+- Industrial Evolution: Fixed Labour Restrictions being held for 180 days after Industrial Evolution ended it (no Senate in range, a free port). The hold applies only to one you lifted.
+- Industrial Evolution: Under Corporate Governance a military building counts triple upkeep, and under Managed Democracy 0.7. Under Forge World an industrial building counts no hazard upkeep and a rural one double.
+- Industrial Evolution: The Centralization Bureau line says when no AI core is on hand for it.
+- Items: Fixed a Dimensional Nanoforge that research holds for a tech keeping a Pristine Nanoforge from being swapped in.
+- Nexerelin: A tribute that Nexerelin ends is forgotten. A later tribute you accept at that colony is left alone.
+- Vulpoids: Fixed workforces removed with the Vulpoid population being held for 180 days. They are assigned again when the population returns.
+- Tech: Leaving Luddic keeps AI cores On when you turned them On under Luddic.
+- Saves: Specialty switch marks of colonies that are gone are dropped.
+
 ## 0.3.44.0 - 2026-12-07
 
 - Random Assortment of Things: Updated for 3.5.0. 3.4.1 still works.

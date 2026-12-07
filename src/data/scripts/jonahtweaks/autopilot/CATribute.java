@@ -42,12 +42,27 @@ public final class CATribute {
 
     static void run(List<MarketAPI> auto) throws Exception {
         CASettings s = CAData.settings();
-        if (auto == null || auto.isEmpty() || CALog.whatIf() || CAProfile.match(s) != CAProfile.HIGH) return;
-        Class<?> c = CARefl.type(CLS);
+        if (auto == null || auto.isEmpty() || CALog.whatIf()) return;
+        boolean high = CAProfile.match(s) == CAProfile.HIGH;
+        List<String> marks = CAMark.keys(MARK);
+        if (!high && marks.isEmpty()) return;
+        Class<?> c;
+        try { c = CARefl.type(CLS); }
+        catch (ClassNotFoundException gone) { for (String k : new ArrayList<String>(marks)) CAMark.clear(k); return; }   // Nexerelin was taken out
         Object market = CARefl.declared(c, "market");
         if (market == null) return;
         List<IntelInfoPlugin> all = new ArrayList<IntelInfoPlugin>(Global.getSector().getIntelManager().getIntel(c));
         try { all.addAll(Global.getSector().getIntelManager().getCommQueue(c)); } catch (Throwable ignored) { }   // 0.3.42.0: a demand still in the comm queue
+        // 0.3.45.0: Nexerelin ends a tribute itself (the colony passes size 5, the claim is lost, war, a commission). The mark of
+        // one that's over is dropped on every profile, so a later tribute you accept at that colony is never taken for Autopilot's
+        java.util.Set<String> paying = new java.util.HashSet<String>();
+        for (IntelInfoPlugin i : all) {
+            if (i == null || i.isEnding() || i.isEnded()) continue;
+            Object mo = CARefl.get(market, i);
+            if (mo instanceof MarketAPI && ((Number) CARefl.call(i, "getState")).intValue() == 1) paying.add(((MarketAPI) mo).getId());
+        }
+        for (String k : new ArrayList<String>(marks)) if (!paying.contains(k.substring(MARK.length()))) CAMark.clear(k);
+        if (!high) return;
         for (IntelInfoPlugin i : all) {
             if (i == null || i.isEnding() || i.isEnded()) continue;
             Object mo = CARefl.get(market, i);

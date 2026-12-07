@@ -185,9 +185,19 @@ public final class CAModContent {
      * line}. Rural Polity: an industrial building costs double upkeep and 3 stability, a rural one half upkeep and gives 1.
      * Hidden Arcology: every other building makes 2 less on each line.
      */
-    static float[] governmentFx(String gov, boolean industrial, boolean rural) {
+    static float[] governmentFx(String gov, boolean industrial, boolean rural) { return governmentFx(gov, industrial, rural, false, 1f); }
+
+    /**
+     * 0.3.45.0: with the upkeep changes of the other governments. Corporate Governance: a military building costs triple upkeep.
+     * Managed Democracy: a military building costs 0.7. Forge World: an industrial building pays no hazard upkeep (hazardMult:
+     * the game's hazard upkeep multiplier here) and a rural one double.
+     */
+    static float[] governmentFx(String gov, boolean industrial, boolean rural, boolean military, float hazardMult) {
         if ("rural".equals(gov)) return industrial ? new float[]{2f, -3f, 0f} : rural ? new float[]{0.5f, 1f, 0f} : new float[]{1f, 0f, 0f};
         if ("hidden".equals(gov)) return new float[]{1f, 0f, -2f};
+        if ("corpos".equals(gov)) return new float[]{military ? 3f : 1f, 0f, 0f};
+        if ("helldivers".equals(gov)) return new float[]{military ? 0.7f : 1f, 0f, 0f};
+        if ("warhammer".equals(gov)) return new float[]{(industrial && hazardMult > 0f ? 1f / hazardMult : 1f) * (rural ? 2f : 1f), 0f, 0f};
         return new float[]{1f, 0f, 0f};
     }
 
@@ -236,7 +246,9 @@ public final class CAModContent {
             String gov = m.hasCondition(GOVERNMENT) ? government(m) : null;
             if (gov != null) {
                 java.util.Set<String> tags = inst != null && inst.getSpec() != null ? inst.getSpec().getTags() : Global.getSettings().getIndustrySpec(id).getTags();
-                float[] g = governmentFx(gov, tags.contains("industrial"), tags.contains("rural"));
+                float hz = 1f;
+                try { hz = com.fs.starfarer.api.impl.campaign.econ.impl.PopulationAndInfrastructure.getUpkeepHazardMult(m.getHazardValue()); } catch (Throwable ignored) { }
+                float[] g = governmentFx(gov, tags.contains("industrial"), tags.contains("rural"), tags.contains("military"), hz);
                 if (g[0] != 1f && p.upkeep > 0f) { p.fx[0] -= p.upkeep * (g[0] - 1f); p.upkeep *= g[0]; }
                 if (g[1] != 0f) {
                     p.fx[1] += g[1];

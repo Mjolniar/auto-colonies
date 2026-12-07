@@ -116,7 +116,11 @@ public class CAStationAsk implements InteractionDialogPlugin {
             }
             markSeen(lines);
             o.addOption(CASettings.STATION_NAMES[0], 0);
-            o.setShortcut(0, Keyboard.KEY_ESCAPE, false, false, false, true);
+            // 0.3.45.0: asked again for a new line after you chose one: Escape keeps your line (it used to set Pick by score)
+            CASettings cs = CAData.get().settings;
+            boolean keep = cs.playerSet().contains("stationLine") && !"score".equals(cs.stationLine);
+            if (keep) o.addOption("Keep " + CAPresets.name(cs, CAPresets.STATIONS), -1);
+            o.setShortcut(keep ? -1 : 0, Keyboard.KEY_ESCAPE, false, false, false, true);
         } catch (Throwable e) {
             CADiagnostics.LOG.warn(CADiagnostics.TAG + "station line pop-up failed", e);
             dialog.getOptionPanel().clearOptions();
@@ -132,13 +136,15 @@ public class CAStationAsk implements InteractionDialogPlugin {
             int v = data instanceof Integer ? (Integer) data : 0;
             CAData d = CAData.get();
             CASettings s = d.settings;
-            CAPresets.apply(s, CAPresets.STATIONS, v);
-            s.playerSet().add("stationLine");   // your choice: mode changes and presets leave it
-            s.playerRows().add("p_station");
+            if (v >= 0) {   // 0.3.45.0: -1 keeps the line you chose before
+                CAPresets.apply(s, CAPresets.STATIONS, v);
+                s.playerSet().add("stationLine");   // your choice: mode changes and presets leave it
+                s.playerRows().add("p_station");
+            }
             d.stationAsked = true;
             hold = false;
             CALunaSync.sync();
-            CALog.think("Stations: " + CASettings.STATION_NAMES[v] + ", your choice.");   // 0.3.8.6: your pick; Thinking list
+            if (v >= 0) CALog.think("Stations: " + CASettings.STATION_NAMES[v] + ", your choice.");   // 0.3.8.6: your pick; Thinking list
         } catch (Throwable t) { CADiagnostics.LOG.warn(CADiagnostics.TAG + "station line choice failed", t); }
         dialog.dismiss();
     }
