@@ -1,5 +1,13 @@
 # Patch notes
 
+## 0.3.49.0 - 2026-12-07
+
+- AI cores: Fixed cores being pulled out at a Rural Polity colony to make room for an Alpha core that was then not placed there.
+- AI cores: Under Rural Polity, Omega cores and Panopticon cores are not put into empty buildings either. A core may still move between two buildings of the same colony.
+- Money ladder: The month's end is read from the roll-over's month only on the month's first day.
+- Rogue Planets: Reworded the reactor and vault excavation lines.
+- Settings: Reworded the Materials colonies description.
+
 ## 0.3.48.0 - 2026-12-07
 
 - Profile: Fixed Profile reading Custom after Tech left Luddic when Profile was changed under Luddic. The AI cores row takes the profile's values under Luddic, and the cores stay Off.

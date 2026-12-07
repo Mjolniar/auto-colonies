@@ -186,7 +186,7 @@ ca_p_prod,Production,Radio,Light,"Off, Light, Full, Mode default, Custom","Off k
 ca_fhulls,Hull sources,Int,1,,Target number of ship producers. Accepted range is 0 to 3.,0,3,Advanced
 ca_fcap,Hull capacity a month,Int,100000,,"Target ship production capacity, in credits per month. Accepted range is 0 to 1,000,000, in steps of 50,000.",0,1000000,Advanced
 ca_fmonths,Order goods within (months),Int,6,,Ashes of the Domain order goods are spread over this many months. Accepted range is 3 to 24.,3,24,Advanced
-ca_materials,Materials colonies,Radio,Off,"Off, Ask first, Auto","When production orders run short of goods, a Balanced Auto colony gets switched to the Materials goal so it mines and refines for your faction instead of for money (one in five colonies at most). It goes back to Balanced once the orders have what they need. Requires Vaults of Knowledge.",,,Advanced
+ca_materials,Materials colonies,Radio,Off,"Off, Ask first, Auto","When production orders run short of goods, a Balanced Auto colony gets switched to the Materials goal so it mines and refines for your faction (one in five colonies at most). It goes back to Balanced once the orders have what they need. Requires Vaults of Knowledge.",,,Advanced
 ca_fqual,Production quality,Double,0.8,,"Target ship production quality. Accepted range is 0.5 to 1.2, in steps of 0.1.",0.5,1.2,Advanced
 ca_fparts,Parts reserve,Int,100,,"This many Domain-grade Parts are kept beyond the fleet's repair need. Accepted range is 0 to 1,000, in steps of 50.",0,1000,Advanced
 ca_fsup,Supplies floor,Radio,No shortage,"Off, No shortage, Fleet use",Target supplies production.,,,Advanced

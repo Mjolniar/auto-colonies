@@ -260,6 +260,7 @@ public class CAOmega {
                     String cur = ind.getAICoreId();
                     int tier = CAItems.tier(cur);
                     if (cur != null && tier < 0) continue;   // an Omega core or a mod's core is already in
+                    if (cur == null && CAModContent.ruralPolity(m)) continue;   // 0.3.49.0: 1 stability a core under Industrial Evolution's Rural Polity
                     if (tier == 0 && s.alphaMode == 0 && !CAItems.alphaRemovable(ind)) continue;   // 0.3.9.7 (C7): an Alpha core that stays
                     String[] why = new String[1];
                     float[] fx = buildingFx(m, ind, deficit, why);

@@ -69,6 +69,7 @@ public class CAPanopticon {
         });
         for (MarketAPI m : centers) {
             Industry ind = m.getIndustry(CENTER);
+            if (ind.getAICoreId() == null && CAModContent.ruralPolity(m)) continue;   // 0.3.49.0: 1 stability a core under Industrial Evolution's Rural Polity
             int have = rank(ind.getAICoreId());
             CargoAPI here = CAStores.of(m);
             for (String id : BEST_FIRST) {   // one already stored here goes straight in

@@ -179,7 +179,9 @@ public class CAPlanner {
             // 0.3.46.0: against the month this pass's roll-over step saw (CABudget.rollMonth, the pass's first step), so a pass
             // that crosses midnight on the month's last day still counts as the month's last
             int month = c.getMonth();
-            try { int seen = CAData.settings().month; if (seen >= 0) month = seen; } catch (Throwable ignored) { }
+            // 0.3.49.0: only on the month's first day (a pass that crossed midnight); a roll-over step that failed leaves an old
+            // month behind, which would make every pass a month-end pass
+            try { int seen = CAData.settings().month; if (seen >= 0 && c.getDay() <= 1) month = seen; } catch (Throwable ignored) { }
             return monthEnding(month, c.createClock(c.getTimestamp() + 2L * 86400000L).getMonth());
         } catch (Throwable t) { return false; }
     }

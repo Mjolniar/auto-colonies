@@ -1213,7 +1213,9 @@ public class CAItems {
         String wantAt = null;
         for (CoreSlot to : slots) {
             if (to.threat && !defensive(to.ind)) continue;   // a threatened colony only gets cores in its defenses
-            if (to.cur < 0 && CAModContent.ruralPolity(to.m)) continue;   // 0.3.46.0: a core in one more building costs 1 stability under Rural Polity
+            // 0.3.46.0: a core in one more building costs 1 stability under Rural Polity. 0.3.49.0: a move between two buildings
+            // of the same colony adds none there and is allowed
+            boolean ruralEmpty = to.cur < 0 && CAModContent.ruralPolity(to.m);
             if (incoming.contains(to.m.getId()) && CAStores.of(to.m).getCommodityQuantity(CORES[0]) + CAStores.of(to.m).getCommodityQuantity(CORES[1])
                     + CAStores.of(to.m).getCommodityQuantity(CORES[2]) < 1f) continue;
             int room = limit.get(to.m) - points.get(to.m);
@@ -1227,13 +1229,13 @@ public class CAItems {
                 int extra = points(k) - (to.cur >= 0 ? points(to.cur) : 0);
                 float gain = to.rank(k) - (to.cur >= 0 ? to.rank(to.cur) : 0f);
                 float worth = to.net[k] - (to.cur >= 0 ? to.net[to.cur] : 0f);   // 0.3.30.1: credits a month, without rank's research-first bonus
-                if (k == 0 && have[0] == 0 && extra <= room && worth > want) { want = worth; wantAt = to.m.getName() + "'s " + to.ind.getCurrentName(); }
+                if (!ruralEmpty && k == 0 && have[0] == 0 && extra <= room && worth > want) { want = worth; wantAt = to.m.getName() + "'s " + to.ind.getCurrentName(); }
                 if (have[k] > 0) {
-                    if (extra <= room && gain > bestGain) { bestGain = gain; bestTo = to; bestFrom = null; bestK = k; }
+                    if (!ruralEmpty && extra <= room && gain > bestGain) { bestGain = gain; bestTo = to; bestFrom = null; bestK = k; }
                     continue;
                 }
                 for (CoreSlot from : slots) {   // none in storage: the same kind from where it adds least
-                    if (from.cur != k || from == to || (k == 0 && s.alphaMode == 0 && !alphaRemovable(from.ind))) continue;
+                    if (from.cur != k || from == to || (ruralEmpty && from.m != to.m) || (k == 0 && s.alphaMode == 0 && !alphaRemovable(from.ind))) continue;
                     if ((from.m == to.m ? extra - points(k) : extra) > room) continue;
                     float g = gain - from.rank(k);
                     if (g > CORE_MOVE_MARGIN && g > bestGain) { bestGain = g; bestTo = to; bestFrom = from; bestK = k; }
@@ -1296,6 +1298,7 @@ public class CAItems {
                             CASettings s, String none) {
         for (CoreSlot to : slots) {
             if (!to.first || to.cur == 0 || to.threat || to.net[0] <= 0f) continue;
+            if (to.cur < 0 && CAModContent.ruralPolity(to.m)) continue;   // 0.3.49.0: no core goes into an empty building under Rural Polity, so no room is made for one
             int room = limit.get(to.m) - points.get(to.m);
             int extra = points(0) - (to.cur >= 0 ? points(to.cur) : 0);
             if (extra <= room) continue;   // it fits: the ordinary pass puts it in

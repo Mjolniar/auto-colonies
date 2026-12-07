@@ -245,7 +245,7 @@ With LunaLib, the settings are in its menu (F3 by default) under Auto Colonies. 
 | Hull sources | 0 to 3 | 1 | It wants this many ship producers. |
 | Hull capacity a month | 0 to 1,000,000 | 100,000 | It wants this much ship production capacity, in credits a month. |
 | Order goods within | 3 to 24 months | 6 | It spreads Ashes of the Domain order goods over this many months. |
-| Materials colonies | Off, Ask first, Auto | Off | When production orders run short of goods, a Balanced Auto colony gets switched to the Materials goal so it mines and refines for your faction instead of for money (one in five colonies at most). It goes back to Balanced once the orders have what they need. Requires Vaults of Knowledge. |
+| Materials colonies | Off, Ask first, Auto | Off | When production orders run short of goods, a Balanced Auto colony gets switched to the Materials goal so it mines and refines for your faction (one in five colonies at most). It goes back to Balanced once the orders have what they need. Requires Vaults of Knowledge. |
 | Production quality | 0.5 to 1.2 | 0.8 | It wants this ship production quality. |
 | Parts reserve | 0 to 1,000 | 100 | It keeps this many Domain-grade Parts beyond the fleet's repair need. |
 | Supplies floor | Off, No shortage, Fleet use | No shortage | It wants this much supplies production. |

@@ -704,11 +704,11 @@ public class CARogue {
         if (conds.contains(REACTOR)) {
             boolean both = have.contains(REFINING) && have.contains(FUEL);
             if ((REFINING.equals(id) && have.contains(FUEL)) || (FUEL.equals(id) && have.contains(REFINING)))
-                return "Volatile Additive Reactor: the second of the pair is yours to build. If either stops working, every building is disrupted 180 days";
+                return "Volatile Additive Reactor: Autopilot doesn't build the second of the pair. If either stops working, every building is disrupted 180 days";
             if (both && from != null && (REFINING.equals(from) || FUEL.equals(from)))
                 return "Volatile Additive Reactor: Refining and Fuel Production stay as they are while the reactor runs";
         }
-        if (conds.contains(VAULT) && TECHMINING.equals(id)) return "Forgotten Vault-World: the vault excavation is yours to start";
+        if (conds.contains(VAULT) && TECHMINING.equals(id)) return "Forgotten Vault-World: Autopilot doesn't start the vault excavation";
         return null;
     }
 
@@ -739,7 +739,7 @@ public class CARogue {
     static String keepReason(Set<String> conds, Set<String> have, String id, boolean hardOnly) {
         if (conds.contains(REACTOR) && (REFINING.equals(id) || FUEL.equals(id)) && have.contains(REFINING) && have.contains(FUEL))
             return "Volatile Additive Reactor: taking down or replacing Refining or Fuel Production melts the reactor down";
-        if (!hardOnly && conds.contains(VAULT) && TECHMINING.equals(id)) return "Forgotten Vault-World: the vault excavation is yours to run";
+        if (!hardOnly && conds.contains(VAULT) && TECHMINING.equals(id)) return "Forgotten Vault-World: Autopilot doesn't run the vault excavation";
         return null;
     }
 
