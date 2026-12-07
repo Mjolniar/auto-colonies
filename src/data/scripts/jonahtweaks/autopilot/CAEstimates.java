@@ -185,8 +185,9 @@ public class CAEstimates {
             // 0.3.37.0 (PirateSubpopulationCondition): the base cancels its subpopulation's -2; +2 with pirates at Neutral or better
             boolean friendly = false;
             try { friendly = com.fs.starfarer.api.Global.getSector().getPlayerFaction().isAtWorst("pirates", com.fs.starfarer.api.campaign.RepLevel.NEUTRAL); } catch (Throwable ignored) { }
-            // 0.3.44.0: it takes two industry slots (the game's count shows both since 5.1.a): the second slot's worth comes off
-            p.fx[0] += 1500f * s - CAExpansion.slotPrice(s); if (friendly) p.fx[1] += 2f;
+            // 0.3.44.0: it takes two industry slots (the game's count shows both since 5.1.a): the second slot's worth comes off.
+            // 0.3.47.0: in credits (slotPrice is in base-price units, as CAExpansion multiplies it)
+            p.fx[0] += 1500f * s - CAExpansion.slotPrice(s) * CAEngine.unitValue; if (friendly) p.fx[1] += 2f;
             note(p, "Privateer income; takes two industry slots and adds a lawless subpopulation" + (friendly ? ", +2 stability while pirates are Neutral" : ""));
         } else if (id.startsWith("IndEvo_") && (id.endsWith("Palace") || id.equals("IndEvo_Memorial") || id.equals("IndEvo_LeisureOrbitals")
                 || id.equals("IndEvo_Megachurch") || id.equals("IndEvo_LavaFortress") || id.equals("IndEvo_CloudPainter")

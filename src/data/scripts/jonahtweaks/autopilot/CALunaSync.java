@@ -392,9 +392,9 @@ public final class CALunaSync {
                 + "after its first fit. A new or upgraded station always gets fitted, and Off leaves them alone after that.");
         radio("settle", "RAT settlement", "settlementMode", CASettings.SETTLE_NAMES, "Requires Random Assortment of Things.");
         credits("settleinc", "Found when a site earns", "settlementMinIncome", 5000, 10000000, 5000, "A settlement is founded once a site earns this much. Requires Random Assortment of Things.");
-        bool("spec", "IndEvo specialties", "disableSpecialties", true, "Requires Industrial Evolution.");
-        bool("vpc", "VPC chips", "disableVPC", true, "Requires Industrial Evolution.");
-        bool("forge", "Forge may use up chips", "disableForgeVPC", true, "Requires Industrial Evolution.");
+        bool("spec", "IndEvo specialties", "disableSpecialties", true, "Switches a colony's Mining and Refining to the specialty that's worth the most, when the switch pays for itself within 3 years. Requires Industrial Evolution.");
+        bool("vpc", "VPC chips", "disableVPC", true, "Installs VPC chips from Autopilot Storage in the Variable Assembler, Variable Manufactory and Commodity Forge. Requires Industrial Evolution.");
+        bool("forge", "Forge may use up chips", "disableForgeVPC", true, "The Commodity Forge uses a chip up after three production cycles. Turn this off to keep your chips out of it. Requires Industrial Evolution.");
         bool("ship", "Courier shipping", "disableShipping", true, "Requires Industrial Evolution.");
         bool("stab", "Antimatter Stabilizers", "disableStabilizers", true, "Requires Emergent Threats IX Revival.");
         bool("workforces", "Vulpoid workforces", "noWorkforces", true, "Auto colonies with a Vulpoid population get the workforces that add most, filling free capacity only. "

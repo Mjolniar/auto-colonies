@@ -215,9 +215,9 @@ With LunaLib, the settings are in its menu (F3 by default) under Auto Colonies. 
 | Station refits | Once a year, Every 2 years, Every 180 days, Off | Once a year | How often a station's weapons and augments can get changed after its first fit. A new or upgraded station always gets fitted, and Off leaves them alone after that. |
 | RAT settlement | Advisor, Approve, Auto, Off | Empire mode | Needs Random Assortment of Things. |
 | Found when a site earns | 5,000 to 10,000,000 | 20,000 | It founds a settlement where a site earns at least this much a month. Needs Random Assortment of Things. |
-| IndEvo specialties | On, Off | On | Needs Industrial Evolution. |
-| VPC chips | On, Off | On | Needs Industrial Evolution. |
-| Forge may use up chips | On, Off | On | Needs Industrial Evolution. |
+| IndEvo specialties | On, Off | On | It switches a colony's Mining and Refining to the specialty that's worth the most, when the switch pays for itself within 3 years. Needs Industrial Evolution. |
+| VPC chips | On, Off | On | It installs VPC chips from Autopilot Storage in the Variable Assembler, Variable Manufactory and Commodity Forge. Needs Industrial Evolution. |
+| Forge may use up chips | On, Off | On | The Commodity Forge uses a chip up after three production cycles, so turn this off to keep your chips out of it. Needs Industrial Evolution. |
 | Courier shipping | On, Off | On | It ships goods to a colony that's short, Domain-grade Parts and Ship Components included. Needs Industrial Evolution. |
 | Antimatter Stabilizers | On, Off | On | Needs Emergent Threats IX Revival. |
 | Vulpoid workforces | On, Off | On | Auto colonies with a Vulpoid population get the workforces that add most (Security Foxes where there are Pather cells, Servants, Customs Agents, Orbital Workers, Celebrities, Farmers, Mine Laborers). It only fills free capacity, workforces you assigned stay, and Clerks are left to you. Needs Vulpoids. |

@@ -488,6 +488,7 @@ public class CAEngine {
                 CAModContent.adjust(m, p, inst, deficit);   // 0.3.35.0: Phase Lab, IX Revival, Yunru's Worlds and Toolbox conditions on its lines
                 CASynergies.score(syn, p);
                 upkeep(m, spec, null, p);
+                CAModContent.governmentUpkeep(m, p, spec.getTags());   // 0.3.47.0: Industrial Evolution governments on its upkeep
                 CARogue.score(rog, p);   // 0.3.2.1: what it starts, ends or changes in the colony's Rogue Planets conditions
                 float cramped = CAGrand.penalty(m, p.upkeep);
                 if (cramped > 0f) { p.fx[0] -= cramped; p.lines.add("Past Grand.Colonies' building limit: upkeep here rises about " + credits(cramped) + " per month"); }
@@ -553,6 +554,7 @@ public class CAEngine {
                     trust(upSpec, p, p.measured);
                     CASynergies.score(syn, p);
                     upkeep(m, upSpec, ind.getSpec(), p);
+                    CAModContent.governmentUpkeep(m, p, upSpec.getTags());   // 0.3.47.0
                     CARogue.score(rog, p);   // 0.3.2.1
                     CALowProfile.score(m, upInst, ind, p);
                     CAOddisz.score(m, upInst, p);   // an upgrade's cost adds to Sol's meter too (0.2.45.0)

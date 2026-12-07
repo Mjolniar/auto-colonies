@@ -1,5 +1,12 @@
 # Patch notes
 
+## 0.3.47.0 - 2026-12-07
+
+- Industrial Evolution: Fixed the government upkeep changes of 0.3.44.0 and 0.3.45.0 not being counted (Rural Polity, Corporate Governance, Managed Democracy, Forge World). They count for new buildings and for upgrades.
+- Industrial Evolution: Under Managed Democracy a Patrol HQ and a High Command count as military buildings.
+- Industrial Evolution: The Privateer Base's second industry slot is counted at a slot's full worth. That is more than its income estimate, so Auto colonies leave it to you.
+- Settings: The IndEvo specialties, VPC chips and Forge may use up chips rows say what they do, in LunaLib and on the settings page.
+
 ## 0.3.46.0 - 2026-12-07
 
 - Colonies: Fixed a colony on the 7-day idle look waiting out the 7 days after something started there, or after it was set to Off and back to Auto. It is looked at on the next pass.

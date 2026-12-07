@@ -198,6 +198,28 @@ public final class CAModContent {
      */
     static float[] governmentFx(String gov, boolean industrial, boolean rural) { return governmentFx(gov, industrial, rural, false, 1f); }
 
+    /** Pure (0.3.47.0): a building the government counts as military. Managed Democracy asks MiscIE.isMilitary (military, patrol or command); Corporate Governance the military tag alone. */
+    static boolean governmentMilitary(String gov, java.util.Collection<String> tags) {
+        if (tags == null) return false;
+        return tags.contains("military") || ("helldivers".equals(gov) && (tags.contains("patrol") || tags.contains("command")));
+    }
+
+    /**
+     * 0.3.47.0: the government's upkeep multiplier on a pick, called after CAEngine.upkeep has set p.upkeep (adjust runs before
+     * it, where the pick's upkeep is still 0, so 0.3.44.0 to 0.3.46.0 never applied it). tags: the building's spec tags.
+     */
+    static void governmentUpkeep(MarketAPI m, CAEngine.Pick p, java.util.Collection<String> tags) {
+        if (m == null || p == null || tags == null || p.upkeep == 0f) return;
+        try {
+            String gov = m.hasCondition(GOVERNMENT) ? government(m) : null;
+            if (gov == null) return;
+            float hz = 1f;
+            try { hz = com.fs.starfarer.api.impl.campaign.econ.impl.PopulationAndInfrastructure.getUpkeepHazardMult(m.getHazardValue()); } catch (Throwable ignored) { }
+            float g = governmentFx(gov, tags.contains("industrial"), tags.contains("rural"), governmentMilitary(gov, tags), hz)[0];
+            if (g != 1f) { p.fx[0] -= p.upkeep * (g - 1f); p.upkeep *= g; }
+        } catch (Throwable ignored) { }
+    }
+
     /**
      * 0.3.45.0: with the upkeep changes of the other governments. Corporate Governance: a military building costs triple upkeep.
      * Managed Democracy: a military building costs 0.7. Forge World: an industrial building pays no hazard upkeep (hazardMult:
@@ -257,10 +279,8 @@ public final class CAModContent {
             String gov = m.hasCondition(GOVERNMENT) ? government(m) : null;
             if (gov != null) {
                 java.util.Set<String> tags = inst != null && inst.getSpec() != null ? inst.getSpec().getTags() : Global.getSettings().getIndustrySpec(id).getTags();
-                float hz = 1f;
-                try { hz = com.fs.starfarer.api.impl.campaign.econ.impl.PopulationAndInfrastructure.getUpkeepHazardMult(m.getHazardValue()); } catch (Throwable ignored) { }
-                float[] g = governmentFx(gov, tags.contains("industrial"), tags.contains("rural"), tags.contains("military"), hz);
-                if (g[0] != 1f && p.upkeep > 0f) { p.fx[0] -= p.upkeep * (g[0] - 1f); p.upkeep *= g[0]; }
+                // 0.3.47.0: the upkeep part is governmentUpkeep, after CAEngine.upkeep: the pick has no upkeep yet here
+                float[] g = governmentFx(gov, tags.contains("industrial"), tags.contains("rural"));
                 if (g[1] != 0f) {
                     p.fx[1] += g[1];
                     p.lines.add(g[1] < 0f ? "Rural Polity: an industrial building costs 3 stability and double upkeep here" : "Rural Polity: a rural building gives 1 stability and costs half upkeep here");
