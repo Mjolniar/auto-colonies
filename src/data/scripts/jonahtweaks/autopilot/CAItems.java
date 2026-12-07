@@ -335,6 +335,7 @@ public class CAItems {
                 if (CAHypershunt.is(m) || m.getSize() < minSize) continue;   // hypershunt: no buildings allowed, so an extra slot or output is wasted
                 if (!CAMods.itemFits(spec.getId(), m)) continue;   // VIC's nanites: vanilla farmland and genetech only
                 if (CALowProfile.pathBlocked(m, pather)) continue;   // Low profile: never to a Pather cell's 7 interest (0.2.43.0)
+                if (CAModContent.ruralCounts(spec.getTags()) && CAModContent.ruralPolity(m)) continue;   // 0.3.46.0: 1 stability an item under Rural Polity
                 CAData.Colony c = d.colony(m.getId());
                 for (Industry ind : m.getIndustries()) {
                     if (!targets.contains(ind.getId()) || ind.getSpecialItem() != null || !ind.isFunctional() || ind.isHidden()) continue;
@@ -1212,6 +1213,7 @@ public class CAItems {
         String wantAt = null;
         for (CoreSlot to : slots) {
             if (to.threat && !defensive(to.ind)) continue;   // a threatened colony only gets cores in its defenses
+            if (to.cur < 0 && CAModContent.ruralPolity(to.m)) continue;   // 0.3.46.0: a core in one more building costs 1 stability under Rural Polity
             if (incoming.contains(to.m.getId()) && CAStores.of(to.m).getCommodityQuantity(CORES[0]) + CAStores.of(to.m).getCommodityQuantity(CORES[1])
                     + CAStores.of(to.m).getCommodityQuantity(CORES[2]) < 1f) continue;
             int room = limit.get(to.m) - points.get(to.m);

@@ -287,6 +287,7 @@ public class CAIndEvo {
 
     /** A chip that adds Pather interest isn't installed under Tech Luddic, or past Low profile's Pather line (as any colony item, CAItems). */
     static boolean chipBlocked(MarketAPI m, SpecialItemData data) {
+        if (CAModContent.ruralPolity(m)) return true;   // 0.3.46.0: a chip is an item without the rural tag: 1 stability under Rural Polity
         float add = chipInterest(data.getData());
         return add > 0f && (CATech.luddic() || CALowProfile.pathBlocked(m, add));
     }

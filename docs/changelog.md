@@ -1,5 +1,14 @@
 # Patch notes
 
+## 0.3.46.0 - 2026-12-07
+
+- Colonies: Fixed a colony on the 7-day idle look waiting out the 7 days after something started there, or after it was set to Off and back to Auto. It is looked at on the next pass.
+- Colonies: Fixed a tech finished while Research is Off not waking idle colonies. The kept special project plan and surplus focus are refreshed by it too.
+- Money ladder: The month's idle count includes a pass that crosses midnight on the month's last day.
+- Daily pass: A build sweep that goes on in a later frame reads credits and budget again.
+- Special projects: Turning project supply Off drops the kept plan.
+- Industrial Evolution: At a colony under Rural Polity, AI cores, colony items without the rural tag and VPC chips are not put into empty buildings. Each costs 1 stability there.
+
 ## 0.3.45.0 - 2026-12-07
 
 - Stations: Fixed Escape on a repeated station prompt setting Pick by score. It keeps the line you chose.

@@ -460,7 +460,7 @@ public class CAProjects {
     public static void update() { CAMemo.scope(() -> updateNow()); }   // 0.3.20.1: BMO and income reads kept for the look
 
     static void updateNow() {
-        if (!on()) { STEPS.clear(); project = null; shortBy.clear(); return; }
+        if (!on()) { STEPS.clear(); last = null; plannedAt = Float.NaN; project = null; shortBy.clear(); return; }   // 0.3.46.0: nothing kept across Off
         float now = CADay.now();
         if (CATime.fresh(computedAt, now, 1f)) return;   // 0.3.0.0 (A1 fix): the game's day is negative, so now - (-99) < 1 held every day and this never ran
         computedAt = now;
@@ -607,7 +607,7 @@ public class CAProjects {
         long shipsAt = 0L;
         for (MarketAPI m : Misc.getPlayerMarkets(false)) shipsAt += CACache.mix(CACache.spread(m.getId()), supply(m, "ships"));
         h = CACache.mix(h, shipsAt);
-        h = CACache.mix(h, CAResearch.totalCount - CAResearch.openCount);
+        h = CACache.mix(h, CAResearch.researchedNow());   // 0.3.46.0
         return CACache.mix(h, CADiagnostics.count(CADiagnostics.Level.QUARANTINED));
     }
 

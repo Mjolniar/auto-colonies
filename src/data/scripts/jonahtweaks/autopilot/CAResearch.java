@@ -624,6 +624,23 @@ public class CAResearch {
         return scored;
     }
 
+    /**
+     * 0.3.46.0: techs researched now, read from Vaults of Knowledge's own list (0 without the mod; the last ranking's count
+     * when the list can't be read). The planner's idle signature and the kept plans read it: totalCount and openCount are
+     * written only by ranked(), which no step calls while Research is Off, so a tech finished then woke nothing.
+     */
+    @SuppressWarnings("unchecked")
+    static int researchedNow() {
+        try {
+            if (!Global.getSettings().getModManager().isModEnabled(MOD)) return 0;
+            Object mgr = mgr();
+            if (mgr == null) return totalCount - openCount;
+            int n = 0;
+            for (Object o : (List<Object>) CARefl.invoke(repo, mgr)) if (CARefl.getBoolean(fDone, o)) n++;
+            return n;
+        } catch (Throwable t) { return totalCount - openCount; }
+    }
+
     /** plan 2026-11-30 (change 2b): the day valueInPass last queued its tasks (NaN: not this session). */
     static float valueTriedAt = Float.NaN;
 

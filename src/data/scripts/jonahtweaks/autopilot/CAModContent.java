@@ -172,6 +172,17 @@ public final class CAModContent {
 
     static final String GOVERNMENT = "IndEvo_government";
 
+    /**
+     * 0.3.46.0: the colony is under Industrial Evolution's Rural Polity, where each AI core and each colony item without the
+     * rural tag costs 1 stability (RuralPolitySubIndustry.apply). Autopilot puts neither into an empty building there.
+     */
+    static boolean ruralPolity(MarketAPI m) {
+        try { return m != null && m.hasCondition(GOVERNMENT) && "rural".equals(government(m)); } catch (Throwable t) { return false; }
+    }
+
+    /** Pure: an item Rural Polity counts against stability: every one whose spec lacks the rural tag. */
+    static boolean ruralCounts(java.util.Collection<String> itemTags) { return itemTags == null || !itemTags.contains("rural"); }
+
     /** The id of the colony's Industrial Evolution 5.1.a government (rural, hidden, corpos, ...), or null: none, the base one, or 4.1.b. */
     static String government(MarketAPI m) {
         try {

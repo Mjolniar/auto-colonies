@@ -193,7 +193,7 @@ public class CASurplus {
     static long focusSig(List<MarketAPI> cands) {
         long h = CACache.mix(CACache.epoch(), CAEngine.empireSig());
         h = CACache.mix(h, CAStores.specialSig());
-        h = CACache.mix(h, CAResearch.totalCount - CAResearch.openCount);
+        h = CACache.mix(h, CAResearch.researchedNow());   // 0.3.46.0
         for (MarketAPI m : cands) {
             h = CACache.mix(h, CACache.spread(m.getId()));
             h = CACache.mix(h, Math.round(m.getHazardValue() * 100f));

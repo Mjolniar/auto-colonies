@@ -176,7 +176,11 @@ public class CAPlanner {
     static boolean monthEnding() {
         try {
             com.fs.starfarer.api.campaign.CampaignClockAPI c = Global.getSector().getClock();
-            return monthEnding(c.getMonth(), c.createClock(c.getTimestamp() + 2L * 86400000L).getMonth());
+            // 0.3.46.0: against the month this pass's roll-over step saw (CABudget.rollMonth, the pass's first step), so a pass
+            // that crosses midnight on the month's last day still counts as the month's last
+            int month = c.getMonth();
+            try { int seen = CAData.settings().month; if (seen >= 0) month = seen; } catch (Throwable ignored) { }
+            return monthEnding(month, c.createClock(c.getTimestamp() + 2L * 86400000L).getMonth());
         } catch (Throwable t) { return false; }
     }
 
@@ -235,7 +239,7 @@ public class CAPlanner {
             r.resultSigs = CAEngine.resultSigs();
             try { r.shortSig = CACache.unordered(CAEngine.empireDeficits().keySet()); } catch (Throwable t) { r.shortSig = System.nanoTime(); }
             try { r.storedSig = CAStores.specialSig(); } catch (Throwable t) { r.storedSig = System.nanoTime(); }
-            r.researched = CAResearch.totalCount - CAResearch.openCount;
+            r.researched = CAResearch.researchedNow();   // 0.3.46.0: read now; the ranking's counts stay 0 with Research Off
         }
         Long rs = r.resultSigs == null ? null : r.resultSigs.get(m.getId());
         return idleSig(CACache.epoch(), rs != null ? rs : CAEngine.resultSig(m), stepsSig(m), r.shortSig, r.storedSig, r.researched);
@@ -1256,8 +1260,10 @@ public class CAPlanner {
                 // as in 0.3.40.0. In the passes of the month's last two days every such colony looks, for the month's idle
                 // count (monthEnding); that look keeps the colony's own next date
                 boolean monthEnd = false;
-                if (!woke && rich && !siege && Boolean.TRUE.equals(idle.get(id)) && !dueColony(false, next, now) && idleWait(next, idleUntil.get(id))) {
-                    if (idleWoken(idleSigs.get(id), idleSigNow(r, m), idleWake.get(id), now)) woke = true;
+                // 0.3.46.0: a colony still on the idle wait whose idle flag is gone (an action started there, or it went Off and
+                // back to Auto) looks now. The wake-up test used to be skipped for it, and it waited out the 7 days
+                if (!woke && rich && !siege && !dueColony(false, next, now) && idleWait(next, idleUntil.get(id))) {
+                    if (!Boolean.TRUE.equals(idle.get(id)) || idleWoken(idleSigs.get(id), idleSigNow(r, m), idleWake.get(id), now)) woke = true;
                     else if (r.monthEnd) { woke = true; monthEnd = true; }
                     if (woke) CAPerf.count(CAPerf.LOOKS_WOKEN);
                 }
@@ -1329,7 +1335,10 @@ public class CAPlanner {
         long t0 = System.nanoTime();
         // review: the sweep goes on frames after finish filtered the actions. Nothing starts at a colony lost since, or set
         // to Off or Advisor since; one set to Approve since gets proposals only (stillManaged, as finish asks it)
-        if (w.mid) drop(w, a -> stillManaged(a, run.d));
+        if (w.mid) {
+            drop(w, a -> stillManaged(a, run.d));
+            try { readMoney(w.pool, run.s); } catch (Throwable ignored) { }   // 0.3.46.0: credits may have been spent between slices (the player docked and bought)
+        }
         boolean done = sweep(w);
         run.lap("starts", t0);
         if (!done) {
