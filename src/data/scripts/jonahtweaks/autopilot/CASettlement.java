@@ -57,8 +57,27 @@ public class CASettlement {
     /** RAT is enabled and Frontiers is on for this save. */
     public static boolean active() { return fu().isFrontiersActive(); }
 
-    static float costMult() { Float f = RATSettings.INSTANCE.getFrontiersCostMult(); return f == null ? 1f : f; }
-    static float incomeMult() { Float f = RATSettings.INSTANCE.getFrontiersIncomeMult(); return f == null ? 1f : f; }
+    /**
+     * 0.3.44.0: RAT 3.5.0 has its own multipliers (FrontiersUtils.getCostMult and getIncomeMult: the LunaLib value, times 2 for
+     * cost and 0.33 for income in the game's Survival mode). 3.4.1 has only the LunaLib values. Null on 3.4.1.
+     */
+    static Float ratMult(String method) {
+        try { return ((Number) CARefl.invoke(CARefl.method(FrontiersUtils.class, method), fu())).floatValue(); }
+        catch (Throwable t) { return null; }
+    }
+    static float costMult() {
+        Float m = ratMult("getCostMult");
+        if (m != null) return m;
+        Float f = RATSettings.INSTANCE.getFrontiersCostMult(); return f == null ? 1f : f;
+    }
+    static float incomeMult() {
+        Float m = ratMult("getIncomeMult");
+        if (m != null) return m;
+        Float f = RATSettings.INSTANCE.getFrontiersIncomeMult(); return f == null ? 1f : f;
+    }
+    /** Pure: what a facility's getCost is still to be multiplied by: 3.5.0's already holds the cost multiplier (BaseSettlementFacility.getCost), 3.4.1's is the bare price. */
+    static float facilityMult(boolean costIncluded, float costMult) { return costIncluded ? 1f : costMult; }
+    static float facilityMult() { return facilityMult(ratMult("getCostMult") != null, costMult()); }
     public static float foundingCost() { return BASE_COST * costMult(); }
 
     static SettlementData settlement() { return fu().getFrontiersData().getActiveSettlement(); }
@@ -294,7 +313,7 @@ public class CASettlement {
             float gain = (income.getModifiedValue() - before) * incomeMult();
             income.unmodify("jt_probe");
             Facility f = new Facility();
-            f.id = id; f.name = plugin.getName(); f.cost = plugin.getCost() * costMult(); f.gain = gain;
+            f.id = id; f.name = plugin.getName(); f.cost = plugin.getCost() * facilityMult(); f.gain = gain;
             if (gain <= 0f || f.cost / gain > PAYBACK_MONTHS) continue;
             if (best == null || f.cost / f.gain < best.cost / best.gain) best = f;
         }
@@ -417,7 +436,7 @@ public class CASettlement {
     }
 
     static float facilityCost(String id) {
-        for (BaseSettlementFacility f : fu().getAllFacilityPlugins()) if (id.equals(f.getID())) return f.getCost() * costMult();
+        for (BaseSettlementFacility f : fu().getAllFacilityPlugins()) if (id.equals(f.getID())) return f.getCost() * facilityMult();
         return 0f;
     }
 

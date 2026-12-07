@@ -67,6 +67,7 @@ public final class CAModContent {
         for (String id : new String[]{"IndEvo_Artillery_mortar", "IndEvo_Artillery_missile", "IndEvo_Artillery_railgun"})
             l.put(id, "it restores a Domain artillery station. Its worth is in fleet combat");
         l.put("niko_MPC_coronaResist", "it shields the system's fleets from corona damage and does nothing for the colony");
+        l.put("niko_MPC_overgrownNanoforge", "it comes with the Overgrown Nanoforge condition and can't be built");   // 0.3.44.0: its code needs the planet, so it could not be probed
         l.put("niko_MPC_constructionAcceleratorIndustry", "it only speeds up other construction and needs six goods");
         return l;
     }
@@ -169,6 +170,27 @@ public final class CAModContent {
 
     static final String PARTS = "IndEvo_parts";
 
+    static final String GOVERNMENT = "IndEvo_government";
+
+    /** The id of the colony's Industrial Evolution 5.1.a government (rural, hidden, corpos, ...), or null: none, the base one, or 4.1.b. */
+    static String government(MarketAPI m) {
+        try {
+            Object g = CARefl.invoke(CARefl.method(CARefl.type("indevo.industries.changeling.conditions.GovernmentCondition"), "getGovernment", MarketAPI.class), null, m);
+            return g == null ? null : (String) CARefl.invoke(CARefl.method(CARefl.type("indevo.industries.changeling.industry.SubIndustryAPI"), "getId"), g);
+        } catch (Throwable t) { return null; }
+    }
+
+    /**
+     * Pure (0.3.44.0): what a government does to another building here: {upkeep multiplier, stability, change to each output
+     * line}. Rural Polity: an industrial building costs double upkeep and 3 stability, a rural one half upkeep and gives 1.
+     * Hidden Arcology: every other building makes 2 less on each line.
+     */
+    static float[] governmentFx(String gov, boolean industrial, boolean rural) {
+        if ("rural".equals(gov)) return industrial ? new float[]{2f, -3f, 0f} : rural ? new float[]{0.5f, 1f, 0f} : new float[]{1f, 0f, 0f};
+        if ("hidden".equals(gov)) return new float[]{1f, 0f, -2f};
+        return new float[]{1f, 0f, 0f};
+    }
+
     /** Pure: Ship Components a Heavy Industry or Orbital Works makes at this colony size. */
     static int partsSupply(int size) { return Math.max(0, Math.min(size - 3, 3)); }
 
@@ -209,6 +231,24 @@ public final class CAModContent {
         if (m == null || p == null || p.id == null) return;
         try {
             String id = p.id;
+            // 0.3.44.0: Industrial Evolution 5.1.a governments (the IndEvo_government condition): what the colony's government
+            // does to another building (RuralPolitySubIndustry, HiddenArcologiesSubIndustry)
+            String gov = m.hasCondition(GOVERNMENT) ? government(m) : null;
+            if (gov != null) {
+                java.util.Set<String> tags = inst != null && inst.getSpec() != null ? inst.getSpec().getTags() : Global.getSettings().getIndustrySpec(id).getTags();
+                float[] g = governmentFx(gov, tags.contains("industrial"), tags.contains("rural"));
+                if (g[0] != 1f && p.upkeep > 0f) { p.fx[0] -= p.upkeep * (g[0] - 1f); p.upkeep *= g[0]; }
+                if (g[1] != 0f) {
+                    p.fx[1] += g[1];
+                    p.lines.add(g[1] < 0f ? "Rural Polity: an industrial building costs 3 stability and double upkeep here" : "Rural Polity: a rural building gives 1 stability and costs half upkeep here");
+                }
+                if (g[2] != 0f) {
+                    for (Map.Entry<String, Integer> e : new ArrayList<Map.Entry<String, Integer>>(p.supplied.entrySet())) {
+                        int d = ruleDelta(e.getValue() == null ? 0 : e.getValue(), (int) g[2], false);
+                        if (d != 0) CAEngine.supplyChange(p, e.getKey(), d, deficit, "Hidden Arcology");
+                    }
+                }
+            }
             int foodDelta = 0;   // supplyChange leaves p.supplied as it was, so the rules' food changes are carried to the Toolbox factor
             for (LineRule r : RULES) {
                 if (!m.hasCondition(r.cond) || (r.unless != null && m.hasCondition(r.unless)) || !r.hits(id, inst)) continue;

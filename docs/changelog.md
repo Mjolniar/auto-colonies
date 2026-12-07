@@ -1,5 +1,17 @@
 # Patch notes
 
+## 0.3.44.0 - 2026-12-07
+
+- Random Assortment of Things: Updated for 3.5.0. 3.4.1 still works.
+- Settlements: Fixed facility prices counting the cost setting twice with 3.5.0.
+- Settlements: In Survival mode the founding cost, facility prices and income follow 3.5.0's numbers (cost x2, income 33%).
+- Industrial Evolution: At a colony under Rural Polity, an industrial building counts double upkeep and -3 stability, and a rural building counts half upkeep and +1 stability. Under Hidden Arcology every other building counts 2 less on each output line.
+- Industrial Evolution: The Privateer Base counts the worth of its second industry slot.
+- Industrial Evolution: Salvage Yards count -20% ship quality, and only at a colony with no Heavy Industry or Orbital Works.
+- Industrial Evolution: The World Tree is valued as the other world wonders are.
+- What We Left Behind: The Overgrown Nanoforge building is listed as left to you.
+- Omega Core Everywhere: An Omega core in a Resort Center counts the 25 points it takes off the hazard rating. In a Trade Outpost or Underworld Center it counts the building's stability penalty as gone.
+
 ## 0.3.43.0 - 2026-11-30
 
 - Industrial Evolution: Updated for 5.1.a. 4.1.b still works.

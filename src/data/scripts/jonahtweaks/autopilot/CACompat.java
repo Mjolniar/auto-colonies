@@ -111,7 +111,7 @@ public class CACompat {
                 .scans(a("CADefense", "CASpies", "CAWar", "CAAutonomy", "CAWarListener", "CADiplomacy", "CAConquest", "CAScorched", "CAExpansionNex",
                         "CAExpansion", "CAStance", "CAWarPolicy", "CAWarPage"),   // the 0.3.0 war and expansion classes too: scanning one that calls nothing costs nothing
                         "exerelin/", "com/fs/starfarer/api/impl/campaign/rulecmd/Nex_"));
-        ENTRIES.add(new Entry("assortment_of_things", "Random Assortment of Things", "3.4.1", NONE, NONE, NONE, NONE, null)
+        ENTRIES.add(new Entry("assortment_of_things", "Random Assortment of Things", "3.5.0", NONE, NONE, NONE, NONE, null)
                 .scans(a("CASettlement"), "assortment_of_things/"));
         ENTRIES.add(new Entry("niko_stationAugments", "Station Augments", "2.4.3", NONE, NONE, NONE, NONE, null)
                 .scans(a("CAAugments"), "niko_SA/"));

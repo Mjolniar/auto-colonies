@@ -17,7 +17,7 @@ public class CAEstimates {
             "IndEvo_dryDock", "IndEvo_EngHub", "IndEvo_ReqCenter", "IndEvo_PrivatePort", "IndEvo_Museum", "IndEvo_PetStore",
             "IndEvo_Warehouse", "IndEvo_ScrapYard", "IndEvo_SupCom", "IndEvo_pirateHaven", "IndEvo_AdAssem", "IndEvo_AdManuf", "IndEvo_ComForge",
             "IndEvo_LightPalace", "IndEvo_DarkPalace", "IndEvo_Memorial", "IndEvo_LeisureOrbitals", "IndEvo_Megachurch",
-            "IndEvo_IcePalace", "IndEvo_LavaFortress", "IndEvo_CloudPainter",
+            "IndEvo_IcePalace", "IndEvo_LavaFortress", "IndEvo_CloudPainter", "IndEvo_LifeTree",
             "ix_surveillance_center", "tw_tributary_port",
             "tme_agricultural_laboratory", "tme_atmosphere_regulator", "tme_element_synthesizer", "tme_geomorphology_station",
             "tme_mineral_replicator", "tme_terrestrial_engine", "tme_unification_center",
@@ -25,6 +25,15 @@ public class CAEstimates {
             "aotd_research_facility", "aotd_bfc_ind"));
 
     public static boolean has(String id) { return IDS.contains(id); }
+
+    /** The colony has a Heavy Industry or Orbital Works (the game's HeavyIndustry class, as Industrial Evolution's Salvage Yards ask). */
+    static boolean hasForge(MarketAPI m) {
+        try {
+            for (com.fs.starfarer.api.campaign.econ.Industry i : m.getIndustries())
+                if (i instanceof com.fs.starfarer.api.impl.campaign.econ.impl.HeavyIndustry) return true;
+        } catch (Throwable ignored) { }
+        return false;
+    }
 
     /** Industrial Evolution's Centralization Bureau list (bureau_industry_whitelist.csv, as the mod reads it), or null when it can't be read. */
     @SuppressWarnings("unchecked")
@@ -158,7 +167,10 @@ public class CAEstimates {
         } else if (id.equals("IndEvo_PrivatePort")) {
             p.fx[2] += 0.05f; note(p, "Ships cargo anywhere for a fee");
         } else if (id.equals("IndEvo_ScrapYard")) {
-            p.fx[0] += 1200f * s; p.fx[5] -= 0.1f; note(p, "More production from salvaged hulls, lower ship quality");
+            // 0.3.44.0 (SalvageYards.applySupDemProfiles): ship quality -20%, and only at a colony with no Heavy Industry or Orbital Works
+            boolean forge = hasForge(m);
+            p.fx[0] += 1200f * s; if (!forge) p.fx[5] -= 0.2f;
+            note(p, forge ? "More production from salvaged hulls" : "More production from salvaged hulls, lower ship quality with no Heavy Industry here");
         } else if (id.equals("IndEvo_SupCom")) {
             // 0.3.40.0 (Supercomputer.getCurrentIncrease): income +5% (+15% cold, +20% very cold) at every colony of yours in the
             // system while it has an AI core to burn (a Gamma core lasts about 93 days)
@@ -172,10 +184,12 @@ public class CAEstimates {
             // 0.3.37.0 (PirateSubpopulationCondition): the base cancels its subpopulation's -2; +2 with pirates at Neutral or better
             boolean friendly = false;
             try { friendly = com.fs.starfarer.api.Global.getSector().getPlayerFaction().isAtWorst("pirates", com.fs.starfarer.api.campaign.RepLevel.NEUTRAL); } catch (Throwable ignored) { }
-            p.fx[0] += 1500f * s; if (friendly) p.fx[1] += 2f;
-            note(p, "Privateer income; adds a lawless subpopulation" + (friendly ? ", +2 stability while pirates are Neutral" : ""));
+            // 0.3.44.0: it takes two industry slots (the game's count shows both since 5.1.a): the second slot's worth comes off
+            p.fx[0] += 1500f * s - CAExpansion.slotPrice(s); if (friendly) p.fx[1] += 2f;
+            note(p, "Privateer income; takes two industry slots and adds a lawless subpopulation" + (friendly ? ", +2 stability while pirates are Neutral" : ""));
         } else if (id.startsWith("IndEvo_") && (id.endsWith("Palace") || id.equals("IndEvo_Memorial") || id.equals("IndEvo_LeisureOrbitals")
-                || id.equals("IndEvo_Megachurch") || id.equals("IndEvo_LavaFortress") || id.equals("IndEvo_CloudPainter"))) {
+                || id.equals("IndEvo_Megachurch") || id.equals("IndEvo_LavaFortress") || id.equals("IndEvo_CloudPainter")
+                || id.equals("IndEvo_LifeTree"))) {   // 0.3.44.0: the World Tree is a world wonder too; its code needs a star system, so it could not be probed
             p.fx[1] += 1f; p.fx[6] += 0.5f; note(p, "World symbol: stability and prestige");
         } else if (id.startsWith("IndEvo_")) {
             p.fx[0] += 500f; note(p, "Utility building for you, little effect on the colony itself");

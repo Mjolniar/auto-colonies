@@ -138,6 +138,15 @@ public class CAOmega {
             fx[0] += p == null ? 0f : Math.max(0f, p.fx[0]); why[0] = "tech-mining finds x2";
         } else if (id.equals("commerce") || id.equals("aotd_resort_center") || id.equals("aotd_trade_outpost") || id.equals("aotd_underworld")) {
             fx[0] += gross; why[0] = "colony income x2";
+            // 0.3.44.0 (Omega Core Everywhere 1.3.1, OmegaEffects): the resort also takes 25 points off the hazard rating, and a
+            // Trade Outpost or Underworld Center loses its own stability penalty. Commerce only gets the income
+            if (id.equals("aotd_resort_center")) {
+                fx[0] += CARuins.hazardSaving(Math.max(0f, m.getIndustryUpkeep()), 0.25f, m.getHazardValue());
+                why[0] = "colony income x2, hazard rating -25%";
+            } else if (!id.equals("commerce")) {
+                float own = ownStability(m, ind);
+                if (own < 0f) { fx[1] -= own; why[0] = "colony income x2, its stability penalty gone"; }
+            }
         } else if (id.equals("IndEvo_Museum")) {
             fx[0] += Math.max(0f, ind.getIncome().getModifiedValue()); why[0] = "museum income x2";
         } else if (id.equals("IndEvo_SupCom")) {
@@ -178,6 +187,14 @@ public class CAOmega {
      * else: fleet size for Patrol HQ and High Command, income for Commerce, and so on (0.2.39.0: mod watch expected doubled
      * output from those and warned).
      */
+    /** The building's own flat change to the colony's stability (the game's "ind_" + id modifier), 0 with none. */
+    static float ownStability(MarketAPI m, Industry ind) {
+        try {
+            com.fs.starfarer.api.combat.MutableStat.StatMod sm = m.getStability().getFlatStatMod("ind_" + ind.getId());
+            return sm == null ? 0f : sm.getValue();
+        } catch (Throwable t) { return 0f; }
+    }
+
     static boolean doublesOutput(MarketAPI m, Industry ind) {
         String[] why = new String[1];
         try {
