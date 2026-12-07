@@ -179,6 +179,7 @@ public class CAItemOrders {
             float cost = ((Number) CARefl.call(spec, "getProductionCost")).floatValue();
             for (MarketAPI m : auto) {
                 if (CAHypershunt.is(m) || !CAMods.itemFits(id, m) || CASiege.held(m)) continue;
+                if (CAModContent.ruralCounts(ss.getTags()) && CAModContent.ruralPolity(m)) continue;   // 0.3.53.0: as CAItems.placements: no item order for a building placements will not fill
                 Industry ind = CAItems.emptyTarget(it, m);
                 if (ind == null) continue;
                 CAData.Colony c = d.colony(m.getId());

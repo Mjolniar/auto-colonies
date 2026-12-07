@@ -1,5 +1,9 @@
 # Patch notes
 
+## 0.3.53.0 - 2026-12-07
+
+- Item orders: Fixed a colony item being ordered for an empty building at a Rural Polity colony, where it is then not installed.
+
 ## 0.3.52.0 - 2026-12-07
 
 - Relocation: An approval also checks that Auto-expansion is still on and that the colony limit is still what stops the expedition.
