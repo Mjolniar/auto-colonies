@@ -8,8 +8,8 @@ import com.fs.starfarer.api.campaign.SpecialItemSpecAPI;
  * - Mixed: stations by score (or the line you pick), every AI core and colony item your other settings allow.
  * - High tech: the high-tech station line.
  * - Luddic: the low-tech station line, AI cores Off, and no colony item the Luddic Path counts (its pather tags). The game's
- *   Pather interest in a building is its AI core and its item only (BaseIndustry.getPatherInterest), so a Luddic colony gives
- *   the cells nothing. Items already installed stay where they are.
+ *   Pather interest in a building is its AI core and its item (BaseIndustry.getPatherInterest); Mining, Refining and
+ *   Tech-Mining add their own (1, 2, and 1 to 8), which Luddic doesn't change. Items already installed stay where they are.
  * CASettings.tech holds it: 0 Mixed (every save before it), 1 High tech, 2 Luddic. It writes stationLine and, for Luddic,
  * useAICores (0.3.40.0: only that field, so the AI cores row comes back as it was on leaving Luddic; techCoresOff remembers
  * cores that were already Off). Profile leaves AI cores alone while Tech is Luddic (CAProfile.apply and match).
@@ -25,7 +25,7 @@ public final class CATech {
     public static final String[] DESC = {
             "Mixed picks stations by score and uses every AI core and colony item your other settings allow.",
             "High tech builds the high-tech station line.",
-            "Luddic builds low-tech stations and uses no AI cores and no colony items the Luddic Path cares about, so Pather cells have nothing to go after."};
+            "Luddic builds low-tech stations and uses no AI cores and no colony items the Luddic Path cares about."};
 
     public static int of(CASettings s) { return s == null ? MIXED : Math.max(MIXED, Math.min(LUDDIC, s.tech)); }
 

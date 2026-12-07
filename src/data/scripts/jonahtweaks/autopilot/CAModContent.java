@@ -49,7 +49,7 @@ public final class CAModContent {
         l.put("battlestation_aria", "a Nightcross faction station that can't be built");
         l.put("na_armory_hq", "a Nightcross faction base that can't be built; it spawns its own patrols");
         l.put("na_aria_hq", "a Nightcross faction base that can't be built; it spawns its own patrols");
-        l.put("cs_wormholeNexus", "it stores ships for combat and needs a scanned Gate in the system. No colony effect");
+        l.put("cs_wormholeNexus", "it stores ships for combat, needs a scanned Gate in the system and has no colony effect");
         l.put("luddenhance_refit", "it exists only at Alexandretta and can't be built");
         l.put("tania_fuel_siphon", "it works only for the Navarchy of Tania and can't be built");
         l.put("ba_mental_unit", "Bionic Alteration adds it for an administrator with bionics. Its upkeep is the treatment fee and it comes back if removed");
@@ -113,7 +113,7 @@ public final class CAModContent {
             this.cond = cond; this.target = target; this.com = com; this.delta = delta; this.add = add; this.unless = unless;
         }
         boolean hits(String id, Industry inst) {
-            if ("any".equals(target)) return true;
+            if ("any".equals(target)) return !CAMods.roiderHas(id);   // 0.3.48.0: Roider's Dives and Union HQ take US_mind's -1 in CAMods.extra already
             if (target.startsWith("id:")) return target.substring(3).equals(id);
             return target.startsWith("tag:") && tagged(inst, id, target.substring(4));
         }

@@ -54,7 +54,11 @@ public final class CAProfile {
         if (s == null || v < 0 || v >= NAMES.length) return;
         CALowProfile.set(s, LOW_PROFILE[v], "Profile");
         CAPresets.apply(s, CAPresets.NEW_COLONIES, NEW_COLONIES[v]);
-        if (CATech.of(s) != CATech.LUDDIC) CAPresets.apply(s, CAPresets.AI_CORES, AI_CORES[v]);   // 0.3.36.0: Luddic keeps AI cores Off
+        // 0.3.36.0: Luddic keeps AI cores Off. 0.3.48.0: the AI cores row still takes the profile's values under Luddic (it was
+        // skipped, so the row kept the old profile's limits once Tech left Luddic and Profile read Custom); the cores stay Off
+        boolean luddic = CATech.of(s) == CATech.LUDDIC;
+        CAPresets.apply(s, CAPresets.AI_CORES, AI_CORES[v]);
+        if (luddic) { s.techCoresOff = !s.useAICores; s.useAICores = false; }
         CAPresets.apply(s, CAPresets.WAR, WAR[v]);
         s.expandScope = SCOPE[v];
         if (v == HIGH) {

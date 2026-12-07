@@ -1,5 +1,12 @@
 # Patch notes
 
+## 0.3.48.0 - 2026-12-07
+
+- Profile: Fixed Profile reading Custom after Tech left Luddic when Profile was changed under Luddic. The AI cores row takes the profile's values under Luddic, and the cores stay Off.
+- Tech: Removed the line saying Pather cells have nothing to go after under Luddic. Mining, Refining and Tech-Mining add Pather interest of their own.
+- Unknown Skies: Fixed Parasitic Spores taking 1 off the Roider Dives and Union HQ lines twice.
+- Diagnostics: Reworded the Wormhole Nexus line.
+
 ## 0.3.47.0 - 2026-12-07
 
 - Industrial Evolution: Fixed the government upkeep changes of 0.3.44.0 and 0.3.45.0 not being counted (Rural Polity, Corporate Governance, Managed Democracy, Forge World). They count for new buildings and for upgrades.

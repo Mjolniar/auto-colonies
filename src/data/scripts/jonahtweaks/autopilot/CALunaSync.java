@@ -109,7 +109,7 @@ public final class CALunaSync {
         r.set = (s, v, b) -> { int i = CAProfile.index(String.valueOf(v)); if (i >= 0) CAProfile.apply(s, i); };
         // 0.3.36.0: Tech (CATech)
         r = row(RADIO, "tech", "Tech", "Sets which technology your colonies use. Mixed picks stations by score, High tech builds the high-tech station line, "
-                + "and Luddic builds low-tech stations and uses no AI cores or colony items the Luddic Path targets, so Pather cells have nothing to go after.");
+                + "and Luddic builds low-tech stations and uses no AI cores or colony items the Luddic Path targets.");
         r.opts = CATech.NAMES.clone();
         r.fields = new String[]{"tech", "stationLine", "useAICores"};
         r.get = s -> CATech.name(s);
