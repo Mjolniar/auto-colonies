@@ -1231,8 +1231,8 @@ public class CAItems {
                 float gain = to.rank(k) - (to.cur >= 0 ? to.rank(to.cur) : 0f);
                 float worth = to.net[k] - (to.cur >= 0 ? to.net[to.cur] : 0f);   // 0.3.30.1: credits a month, without rank's research-first bonus
                 if (!ruralEmpty && k == 0 && have[0] == 0 && extra <= room && worth > want) { want = worth; wantAt = to.m.getName() + "'s " + to.ind.getCurrentName(); }
-                if (have[k] > 0) {
-                    if (!ruralEmpty && extra <= room && gain > bestGain) { bestGain = gain; bestTo = to; bestFrom = null; bestK = k; }
+                if (have[k] > 0 && !ruralEmpty) {   // 0.3.52.0: under Rural Polity the stored core isn't used, and the move inside the colony below is still looked at
+                    if (extra <= room && gain > bestGain) { bestGain = gain; bestTo = to; bestFrom = null; bestK = k; }
                     continue;
                 }
                 for (CoreSlot from : slots) {   // none in storage: the same kind from where it adds least

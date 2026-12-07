@@ -296,7 +296,10 @@ public final class CARelocate {
         // relocation on and no expedition under way: an approval after the planet was taken abandoned the colony for nothing
         CAExpansion.Prospect p = null;
         try { p = CAExpansion.best(d, d.settings, false); } catch (Throwable ignored) { }
-        if (d.settings.abandonMode <= 0 || p == null || planet == null || !planet.equals(p.planetName) || !d.expandOrders().isEmpty() || d.expandPendingId != null)
+        // 0.3.52.0: and Auto-expansion still on, with the colony limit still what stops the expedition (the look's own conditions)
+        boolean gate = true;
+        try { gate = CAExpansion.mode(d.settings) != 0 && CAExpansion.gateRoom(d, d.settings) != null; } catch (Throwable ignored) { }
+        if (d.settings.abandonMode <= 0 || !gate || p == null || planet == null || !planet.equals(p.planetName) || !d.expandOrders().isEmpty() || d.expandPendingId != null)
             return "Not abandoned: " + planet + " is no longer the next expedition's target";
         return abandon(d, d.settings, m, planet, "your approval");
     }

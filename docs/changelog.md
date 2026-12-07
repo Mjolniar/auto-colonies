@@ -1,5 +1,12 @@
 # Patch notes
 
+## 0.3.52.0 - 2026-12-07
+
+- Relocation: An approval also checks that Auto-expansion is still on and that the colony limit is still what stops the expedition.
+- Garden of Elysium: The colony you approved stays the host while it qualifies. A colony that grows past it brings no second ask.
+- AI cores: Under Rural Polity a core can move between two buildings of the colony while a core of that tier is stored.
+- Buildings: A swap proposed before a building was left to you is not carried out.
+
 ## 0.3.51.0 - 2026-12-07
 
 - Garden of Elysium: Fixed an approval given for one colony being used for another colony that became the better host. The approval is for the colony the ask named. A save with an approval and no site yet gets one new ask.

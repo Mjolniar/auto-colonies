@@ -531,6 +531,7 @@ public class CAEndgame {
     /** 0.3.2.0: as above; reason CAPlanner.PickRef.FLOOR: a make-room swap for a production floor producer (its own mark and log reason). */
     static boolean takeDown(MarketAPI m, Weakest wk, CAEngine.Pick p, String reason) {
         Industry ind = wk.ind;
+        if (CAMods.leftToYou(ind.getId()) != null) return false;   // 0.3.52.0: a swap proposed before the building was left to the player is not carried out
         if (!CAStability.canLose(m, swapDelta(m, ind, p), "replacing " + ind.getCurrentName() + " with " + p.name)) return false;
         CAData d = CAData.get();
         String core = ind.getAICoreId();

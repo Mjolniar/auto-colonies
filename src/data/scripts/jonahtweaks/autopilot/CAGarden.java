@@ -153,7 +153,7 @@ public final class CAGarden {
         Object assign = CARefl.method(siteC, "setAssignedWonder", String.class);
         MarketAPI host = null;
         Industry hostSite = null, hostWonder = null;
-        boolean hostFarm = false;
+        boolean hostFarm = false, hostOk = false;
         // 0.3.33.1: the colony with the site Autopilot built for the Garden is the only host, so a second site is never built
         MarketAPI marked = null;
         for (MarketAPI x : Misc.getPlayerMarkets(false)) {
@@ -176,7 +176,9 @@ public final class CAGarden {
             if (site == null && !Boolean.TRUE.equals(CARefl.invoke(slots, null, m))) continue;
             boolean farm = false;
             for (Industry ind : m.getIndustries()) if (ind.getId().equals(ROOTS[0]) || CAPlan.leadsTo(ROOTS[0], ind.getId())) farm = true;
-            if (host == null || better(farm, m.getSize(), hostFarm, host.getSize())) { host = m; hostSite = site; hostWonder = w; hostFarm = farm; }
+            // 0.3.52.0: the colony you approved stays the host while it qualifies, so a colony that grows past it brings no second ask
+            boolean okd = CAMark.at(OK_AT + m.getId()) != null;
+            if (host == null || (okd != hostOk ? okd : better(farm, m.getSize(), hostFarm, host.getSize()))) { host = m; hostSite = site; hostWonder = w; hostFarm = farm; hostOk = okd; }
         }
         if (host == null) return;
         MarketAPI m = host;
