@@ -53,7 +53,7 @@ public class CADiagnostics {
             "tahlan_kassadariclaim", "tahlan_legiotyranny", "enigma_ii", "enigma_iii"));   // 0.3.35.0: no effect on your colonies, or handled elsewhere
 
     static final Set<String> MAPPED_MODS = new HashSet<String>(Arrays.asList(
-            "IndEvo", "terraformingmadeeasy", "GrandColonies", "nexerelin", "jonah_tweaks", "Imperium",
+            "IndEvo", "terraformingmadeeasy", "GrandColonies", "nexerelin", "jonah_tweaks", "auto_colonies", "Imperium",
             "knights_of_ludd", "assortment_of_things", "EmergentThreats_IX_Revival", "EmergentThreats_Vice", "armaa", "secretsofthefrontier", "underworld"));
 
     static final Map<String, Level> industries = new HashMap<String, Level>();

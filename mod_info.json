@@ -1,8 +1,8 @@
 {
-  "id": "jonah_tweaks",
+  "id": "auto_colonies",
   "name": "Auto Colonies",
   "author": "Mjolniar",
-  "version": "0.3.62.1",
+  "version": "0.3.62.2",
   "description": "Colony Autopilot: colonies set to Auto build, place items and AI cores, hire administrators and set policies within your budget. Supports Nexerelin, Ashes of the Domain, Terraforming Made Easy, Industrial Evolution and more.",
   "gameVersion": "0.98.5a-RC10",
   "utility": false,

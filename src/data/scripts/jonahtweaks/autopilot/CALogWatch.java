@@ -15,11 +15,11 @@ import java.util.Map;
  */
 public class CALogWatch extends AppenderSkeleton {
     /**
-     * Package and name of each of Mjolniar's mods, its mod id (the status memory keys use it) and a second id the other
-     * three mods have had (0.3.62.0); each is found under either. Auto Colonies has one id.
+     * Package and name of each of Mjolniar's mods, its mod id before the ids changed (the status memory keys still use
+     * it) and its mod id now (0.3.62.2); each is found under either.
      */
     public static final String[][] MODS = {
-            {"data.scripts.jonahtweaks", "Auto Colonies", "jonah_tweaks", "jonah_tweaks"},
+            {"data.scripts.jonahtweaks", "Auto Colonies", "jonah_tweaks", "auto_colonies"},
             {"data.scripts.jonahseasysector", "Easy Sector", "jonahs_easy_sector", "easy_sector"},
             {"data.scripts.jonahsautooutfitting", "Auto Outfitting", "jonahs_auto_outfitting", "auto_outfitting"},
             {"data.scripts.jonahsfixes", "Fixes", "jonahs_fixes", "ai_hotfixes"}};

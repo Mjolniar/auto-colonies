@@ -35,30 +35,44 @@ import java.util.TreeSet;
 public final class CALunaSync {
     private CALunaSync() { }
 
-    public static final String MOD = "jonah_tweaks", LUNA = "lunalib";
+    public static final String MOD = "auto_colonies", LUNA = "lunalib";
     static final String FILE = "LunaSettings/" + MOD + ".json";
-    /** The mod id 0.3.62.0 had (0.3.62.1 has the id from before again). LunaLib keeps a mod's values in a file named by its id. */
-    static final String MOD_0362 = "auto_colonies", FILE_0362 = "LunaSettings/" + MOD_0362 + ".json";
+    /** 0.3.62.2: the mod id before. LunaLib keeps a mod's values in a file named by its id. */
+    static final String OLD_MOD = "jonah_tweaks", OLD_FILE = "LunaSettings/" + OLD_MOD + ".json";
+    /** 0.3.62.2: in this id's file once the old id's values are in it, so they move once. */
+    static final String MOVED = "ca__movedFrom";
 
     /**
-     * 0.3.62.1, onApplicationLoad: the values LunaLib saved under 0.3.62.0's mod id move back to this id's file, once (that
-     * file is deleted after). A file LunaLib wrote for this id at this start holds defaults; the saved values replace those.
-     * Log lines only.
+     * 0.3.62.2, onApplicationLoad: the values LunaLib saved under the mod id before move to this id's file, once. A file
+     * LunaLib wrote for this id at this start holds defaults; the saved values replace those. A file of this id that a
+     * save has seeded, or that the values moved into before, is left as it is. The old file is deleted after the move,
+     * unless a copy of the mod with the old id is enabled too (it keeps its file). Log lines only.
      */
     static void carryOver() {
         try {
             com.fs.starfarer.api.SettingsAPI st = Global.getSettings();
-            if (!st.fileExistsInCommon(FILE_0362)) return;
-            String old = null;
-            try { old = st.readTextFileFromCommon(FILE_0362); } catch (Exception ignored) { }
-            if (carries(old)) st.writeTextFileToCommon(FILE, old);
-            st.deleteTextFileFromCommon(FILE_0362);
-            CADiagnostics.LOG.info(CADiagnostics.TAG + "LunaLib settings moved from " + MOD_0362 + " to " + MOD);
+            if (!st.fileExistsInCommon(OLD_FILE)) return;
+            String old = null, now = null;
+            try { old = st.readTextFileFromCommon(OLD_FILE); } catch (Exception ignored) { }
+            try { if (st.fileExistsInCommon(FILE)) now = st.readTextFileFromCommon(FILE); } catch (Exception ignored) { }
+            if (kept(now)) return;
+            boolean both = st.getModManager().isModEnabled(OLD_MOD);
+            if (carries(old)) {
+                st.writeTextFileToCommon(FILE, new JSONObject(old).put(MOVED, OLD_MOD).toString(3));
+                CADiagnostics.LOG.info(CADiagnostics.TAG + "LunaLib settings moved from " + OLD_MOD + " to " + MOD);
+            }
+            if (!both) st.deleteTextFileFromCommon(OLD_FILE);
         } catch (Throwable t) {
-            CADiagnostics.LOG.warn(CADiagnostics.TAG + "LunaLib settings could not be moved from " + MOD_0362, t);
+            CADiagnostics.LOG.warn(CADiagnostics.TAG + "LunaLib settings could not be moved from " + OLD_MOD, t);
             return;
         }
         try { reload(); } catch (Throwable ignored) { }   // LunaLib may not have loaded yet; it reads the file when it does
+    }
+
+    /** Pure: this id's file already holds the player's values: a save seeded it, or the old id's values moved into it. */
+    static boolean kept(String text) {
+        if (text == null || text.trim().isEmpty()) return false;
+        try { JSONObject j = new JSONObject(text); return j.optBoolean(SEEDED, false) || j.has(MOVED); } catch (Throwable t) { return false; }
     }
 
     /** Pure: the file has values to carry: a JSON object with a key. */

@@ -1,8 +1,8 @@
 # Patch notes
 
-## 0.3.62.1 - 2026-12-09
+## 0.3.62.2 - 2026-12-09
 
-- Mod id: Same as before 0.3.62.0. Updating needs no action.
+- Mod id: auto_colonies. Saves and LunaLib settings carry over.
 
 ## 0.3.62.0 - 2026-12-09
 

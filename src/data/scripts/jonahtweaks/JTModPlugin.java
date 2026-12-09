@@ -10,8 +10,32 @@ import com.thoughtworks.xstream.XStream;
  */
 public class JTModPlugin extends BaseModPlugin {
 
+    /**
+     * 0.3.62.2: the plugin object that runs. With two copies of the mod enabled (one under the mod id before) the game
+     * makes one per copy from the same class; the second does nothing, so the mod runs once. Log line only.
+     */
+    private static JTModPlugin first;
+
+    private boolean second() {
+        if (!twoCopies()) return false;   // one copy: every plugin object runs, as before
+        if (first == null) first = this;
+        return first != this;
+    }
+
+    /** Both mod ids are enabled. */
+    private static boolean twoCopies() {
+        try {
+            com.fs.starfarer.api.ModManagerAPI mm = Global.getSettings().getModManager();
+            return mm.isModEnabled(data.scripts.jonahtweaks.autopilot.CASync.MOD_ID) && mm.isModEnabled(data.scripts.jonahtweaks.autopilot.CASync.OLD_MOD_ID);
+        } catch (Throwable t) { return false; }
+    }
+
     /** Counts Mjolniar's mods' warnings and errors from the start, for the Diagnostics page (CALogWatch.MODS). */
     public void onApplicationLoad() {
+        if (second()) {
+            Global.getLogger(JTModPlugin.class).warn("[ColonyAutopilot] two copies of Auto Colonies are enabled; the mod runs once");
+            return;
+        }
         try { data.scripts.jonahtweaks.autopilot.CALogWatch.install(); }
         catch (Throwable t) { Global.getLogger(JTModPlugin.class).warn("[ColonyAutopilot] log watch failed", t); }
         // 0.3.4.0: saves in LunaLib's settings menu reach the loaded game (only with LunaLib enabled)
@@ -21,6 +45,7 @@ public class JTModPlugin extends BaseModPlugin {
 
     /** 0.3.4.0: LunaLib's settings get what changed in the game since the last sync. */
     public void beforeGameSave() {
+        if (second()) return;
         // 0.3.9.9: Rapid research's change to Vaults of Knowledge's research speed never goes into a save (afterGameSave puts it back)
         try { data.scripts.jonahtweaks.autopilot.CARapidResearch.remove(); }
         catch (Throwable t) { Global.getLogger(JTModPlugin.class).warn("[ColonyAutopilot] rapid research before save failed", t); }
@@ -34,6 +59,7 @@ public class JTModPlugin extends BaseModPlugin {
 
     /** 0.3.9.9: Rapid research back on after the save (beforeGameSave took it off). */
     public void afterGameSave() {
+        if (second()) return;
         try { data.scripts.jonahtweaks.autopilot.CARapidResearch.sync(); }
         catch (Throwable t) { Global.getLogger(JTModPlugin.class).warn("[ColonyAutopilot] rapid research after save failed", t); }
         try { data.scripts.jonahtweaks.autopilot.CAStoryLimit.sync(); }
@@ -55,6 +81,7 @@ public class JTModPlugin extends BaseModPlugin {
     }
 
     public void onGameLoad(boolean newGame) {
+        if (second()) return;
         // 0.3.9.4: a save prepared for removal (CARemoval): nothing starts, and nothing is written into it
         step("removal state", new Runnable() { public void run() { data.scripts.jonahtweaks.autopilot.CARemoval.onGameLoad(); } });
         if (data.scripts.jonahtweaks.autopilot.CARemoval.off) {
