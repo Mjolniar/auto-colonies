@@ -41,26 +41,29 @@ public final class CATierFive {
             "Autarch armada", "Iron stability"};
     /** One sentence each, for the tiles. */
     public static final String[] DESC = {
-            "Builds and upgrades at managed colonies finish the next day at double the price.",
-            "Managed colonies with Heavy Industry or Orbital Works get a Pristine Nanoforge's effect for 25,000 credits a month each.",
+            "Builds and upgrades at managed colonies finish the next day for 50% more.",
+            "Every industry at managed colonies makes 1 more and heavy industry 2 more with better ship quality, for 10,000 credits a colony monthly.",
             "The Autarch governs every managed colony, each with two more industry slots and 40% less upkeep.",
-            "The Autarch makes one Alpha Core every 60 days, and you pay 250,000 credits for its materials.",
-            "Once a year each managed colony loses a bad condition or gains a richer resource for 1,500,000 credits.",
-            "A fleet of 600 to 900 points patrols your systems, answers sieges and refits every 60 days for 200,000 credits a month.",
-            "Managed colonies never drop below stability 8 and colony crises build at half speed, for 10,000 credits a colony each month."};
+            "The Autarch makes one Alpha Core every 30 days for 60,000 credits.",
+            "Twice a year each managed colony maxes a used resource or loses a bad condition, for 400,000 credits.",
+            "A fleet of 600 to 900 points patrols your systems, answers sieges and refits every 60 days for 60,000 credits a month.",
+            "Managed colonies never drop below stability 8 and colony crises build at half speed, for 4,000 credits a colony each month."};
     static final String[] ART = {"i:orbitalworks", "s:pristine_nanoforge", "c:alpha_core", "c:alpha_core", "s:soil_nanites",
             "i:highcommand", "i:patrolhq"};
     /** The picks built so far; the rest show as coming later. */
     static final String[] BUILT = {INSTANT, PRINTER, IRON, FORGE, ARMADA, ASCENDANT, FORGING};
     public static final int MAX = 3;
     public static final float LOCK_DAYS = 90f, SPINUP_DAYS = 30f;
-    static final float PRINT_DAYS = 60f, PRINT_COST = 250000f, IRON_FLOOR = 8f, IRON_UPKEEP = 10000f, IRON_DROP = 2f, IRON_DROP_DAYS = 30f;
+    /** 0.3.60.0: costs cut (printer 250,000 a core every 60 days, iron 10,000, forge 25,000, armada 200,000, forging 1,500,000 a year, instant double). */
+    static final float PRINT_DAYS = 30f, PRINT_COST = 60000f, IRON_FLOOR = 8f, IRON_UPKEEP = 4000f, IRON_DROP = 2f, IRON_DROP_DAYS = 30f;
     static final String IRON_MOD = "ca_t5_iron", IRON_DROP_MOD = "ca_t5_iron_drop";
     /** 0.3.16.0: Domain forge: the monthly price per colony it works at, and how long it fades after a drop. */
-    static final float FORGE_UPKEEP = 25000f, FORGE_FADE_DAYS = 30f;
+    static final float FORGE_UPKEEP = 10000f, FORGE_FADE_DAYS = 30f, INSTANT_MULT = 0.5f;
+    /** 0.3.60.0: Domain forge adds this much output to every industry, and to heavy industry on top of its own item. */
+    static final int FORGE_ALL = 1, FORGE_HEAVY = 2;
     static final String FORGE_MOD = "ca_t5_forge", FORGE_DESC = "Domain forge (Autarch AI Core)";
     /** 0.3.16.0: Autarch armada: its size, monthly price, days before a lost one is raised again, and each duty's length. */
-    static final float ARMADA_FP = 600f, ARMADA_UPKEEP = 200000f, ARMADA_REBUILD_DAYS = 30f, ARMADA_DUTY_DAYS = 30f;
+    static final float ARMADA_FP = 600f, ARMADA_UPKEEP = 60000f, ARMADA_REBUILD_DAYS = 30f, ARMADA_DUTY_DAYS = 30f;
     static final String ARMADA_MEM = "$ca_t5armada", ARMADA_NAME = "Autarch Armada";
     /**
      * 0.3.54.0: the armada refits. Every ARMADA_REFIT_DAYS it returns to its home colony and is rebuilt there from your
@@ -92,7 +95,7 @@ public final class CATierFive {
     static final float ASC_SLOTS = 2f, ASC_UPKEEP = 0.6f, ASC_DROP = 3f, ASC_DROP_DAYS = 60f;
     static final String ASC_MOD = "ca_t5_ascendant", ASC_DROP_MOD = "ca_t5_ascendant_drop", ASC_DESC = "Autarch ascendant (Autarch AI Core)";
     /** 0.3.16.1: Planet forging: days between rounds and the price of each change. */
-    static final float FORGING_DAYS = 365f, FORGING_COST = 1500000f;
+    static final float FORGING_DAYS = 180f, FORGING_COST = 400000f;
 
     static int index(String id) {
         for (int i = 0; i < IDS.length; i++) if (IDS[i].equals(id)) return i;
@@ -237,7 +240,7 @@ public final class CATierFive {
             if (!ind.isBuilding() || ind.isDisrupted()) continue;
             // 0.3.16.2: the population building can read as building (mods); finishing it did nothing and repeated every day
             if (ind.getSpec() != null && ind.getSpec().hasTag(Industries.TAG_POPULATION)) continue;
-            float cost = ind.getBuildCost();
+            float cost = ind.getBuildCost() * INSTANT_MULT;   // 0.3.60.0: half the price again (was the whole price)
             if (CABuild.credits() - cost < s.reserve) continue;
             CABudget.pay(s, m.getId(), cost, 0f, 0f);
             ind.finishBuildingOrUpgrading();
@@ -294,16 +297,13 @@ public final class CATierFive {
 
     /** Pure: the ship quality a Pristine Nanoforge adds over the nanoforge installed (none, corrupted or pristine), times the fade. */
     static float forgeQuality(String item, float fade) {
-        float have = Items.PRISTINE_NANOFORGE.equals(item) ? ItemEffectsRepo.PRISTINE_NANOFORGE_QUALITY_BONUS
-                : Items.CORRUPTED_NANOFORGE.equals(item) ? ItemEffectsRepo.CORRUPTED_NANOFORGE_QUALITY_BONUS : 0f;
-        return Math.max(0f, ItemEffectsRepo.PRISTINE_NANOFORGE_QUALITY_BONUS - have) * Math.max(0f, Math.min(1f, fade));
+        // 0.3.60.0: on top of the installed item. Less what a nanoforge gave, it did nothing next to a Pristine Nanoforge or a mod's better item
+        return ItemEffectsRepo.PRISTINE_NANOFORGE_QUALITY_BONUS * Math.max(0f, Math.min(1f, fade));
     }
 
     /** Pure: the same for output. */
     static int forgeOutput(String item, float fade) {
-        int have = Items.PRISTINE_NANOFORGE.equals(item) ? ItemEffectsRepo.PRISTINE_NANOFORGE_PROD
-                : Items.CORRUPTED_NANOFORGE.equals(item) ? ItemEffectsRepo.CORRUPTED_NANOFORGE_PROD : 0;
-        return Math.round(Math.max(0, ItemEffectsRepo.PRISTINE_NANOFORGE_PROD - have) * Math.max(0f, Math.min(1f, fade)));
+        return Math.round(FORGE_HEAVY * Math.max(0f, Math.min(1f, fade)));   // 0.3.60.0: on top of the installed item
     }
 
     /**
@@ -313,9 +313,16 @@ public final class CATierFive {
      */
     static boolean forge(MarketAPI m, float fade) {
         Industry h = fade > 0f ? heavy(m) : null;
-        for (Industry i : m.getIndustries()) if (i != h) i.getSupplyBonusFromOther().unmodifyFlat(FORGE_MOD);
+        // 0.3.60.0: every other industry makes FORGE_ALL more (not the population building)
+        int all = Math.round(FORGE_ALL * Math.max(0f, Math.min(1f, fade)));
+        for (Industry i : m.getIndustries()) {
+            if (i == h) continue;
+            boolean pop = i.getSpec() != null && i.getSpec().hasTag(Industries.TAG_POPULATION);
+            if (all > 0 && !pop) i.getSupplyBonusFromOther().modifyFlat(FORGE_MOD, all, FORGE_DESC);
+            else i.getSupplyBonusFromOther().unmodifyFlat(FORGE_MOD);
+        }
         StatBonus quality = m.getStats().getDynamic().getMod(Stats.PRODUCTION_QUALITY_MOD);
-        if (h == null) { quality.unmodifyFlat(FORGE_MOD); return false; }
+        if (h == null) { quality.unmodifyFlat(FORGE_MOD); return fade > 0f; }
         String item = h.getSpecialItem() == null ? null : h.getSpecialItem().getId();
         float q = forgeQuality(item, fade);
         int out = forgeOutput(item, fade);
@@ -497,12 +504,25 @@ public final class CATierFive {
 
     /** Pure: the change for these conditions, {from, to} (to null: removed), or null. A bad condition first, then a resource a working industry uses, then any. */
     static String[] forgingStep(java.util.Collection<String> has, java.util.Collection<String> industries) {
-        for (String[] b : BAD) if (has.contains(b[0])) return new String[]{b[0], b[1]};
-        for (int pass = 0; pass < 2; pass++) {
+        return forgingStep(has, industries, java.util.Collections.<String>emptySet(), true);
+    }
+
+    /**
+     * Pure (0.3.60.0). A resource a working industry uses goes to its richest tier (it rose one tier a year for the full
+     * price); then a bad condition, the worst first; then any resource. keep: conditions a world plan paid for, never
+     * touched. conds false (the colony's plan ends in a special world): no condition is removed.
+     */
+    static String[] forgingStep(java.util.Collection<String> has, java.util.Collection<String> industries, java.util.Collection<String> keep, boolean conds) {
+        for (int pass = 0; pass < 3; pass++) {
+            if (pass == 1) {
+                if (conds) for (String[] b : BAD) if (has.contains(b[0]) && !keep.contains(b[0])) return new String[]{b[0], b[1]};
+                continue;
+            }
             for (int r = 0; r < RICHER.length; r++) {
                 if (pass == 0 && !industries.contains(RICHER_USER[r])) continue;
                 String[] tiers = RICHER[r];
-                for (int i = 0; i < tiers.length - 1; i++) if (has.contains(tiers[i])) return new String[]{tiers[i], tiers[i + 1]};
+                for (int i = 0; i < tiers.length - 1; i++)
+                    if (has.contains(tiers[i]) && !keep.contains(tiers[i])) return new String[]{tiers[i], tiers[tiers.length - 1]};
             }
         }
         return null;
@@ -513,7 +533,14 @@ public final class CATierFive {
         List<String> has = new ArrayList<String>(), inds = new ArrayList<String>();
         for (com.fs.starfarer.api.campaign.econ.MarketConditionAPI c : m.getConditions()) if (c.getId() != null) has.add(c.getId());
         for (Industry i : m.getIndustries()) if (i.isFunctional()) inds.add(i.getId());
-        String[] step = forgingStep(has, inds);
+        // 0.3.60.0: what the colony's plan needs stays (CAPlan.protectedConds; a plan that ends in a special world keeps every condition)
+        java.util.Set<String> keep = new java.util.HashSet<String>();
+        boolean conds = true;
+        try { java.util.Set<String>[] held = CAPlan.protectedConds(m); if (held != null && held[0] != null) keep.addAll(held[0]); }
+        catch (Throwable t) { conds = false; }
+        try { CAPlan.Plan plan = CAPlan.build(m, CAData.get().colony(m.getId()).profile); if (plan != null && plan.world != null) conds = false; }
+        catch (Throwable t) { conds = false; }
+        String[] step = forgingStep(has, inds, keep, conds);
         if (step == null) return null;
         String from = Global.getSettings().getMarketConditionSpec(step[0]).getName();
         m.removeCondition(step[0]);

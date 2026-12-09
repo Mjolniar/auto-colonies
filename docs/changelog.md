@@ -1,5 +1,15 @@
 # Patch notes
 
+## 0.3.60.0 - 2026-12-09
+
+- Tier 5, Core printer: One Alpha Core every 30 days for 60,000 credits. It was every 60 days for 250,000.
+- Tier 5, Autarch armada: Upkeep is 60,000 credits a month. It was 200,000.
+- Tier 5, Domain forge: Every industry at a managed colony makes 1 more. Heavy industry makes 2 more and gets the ship quality of a Pristine Nanoforge, both on top of its own item. Upkeep is 10,000 credits a colony each month. It was 25,000 for each colony with heavy industry.
+- Tier 5, Planet forging: A round runs twice a year and a change costs 400,000 credits. It was once a year for 1,500,000. A resource an industry uses goes straight to its richest tier, before bad conditions.
+- Tier 5, Planet forging: Conditions a colony's world plan paid for are kept. A colony whose plan ends in a special world keeps every condition.
+- Tier 5, Instant construction: Finishing a build costs half its price again. It was the whole price again.
+- Tier 5, Iron stability: Upkeep is 4,000 credits a colony each month. It was 10,000.
+
 ## 0.3.59.0 - 2026-12-09
 
 - Faction goals: The log, the Settings page, LunaLib and the Factions page use the War page's names: Ally, Befriend, Leave alone, Strike back, Hold down, Conquer, Obliterate. The old names were Ally, Friendly, Neutral, Auto, Rival, Enemy, Destroy.
