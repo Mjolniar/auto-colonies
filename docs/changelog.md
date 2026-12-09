@@ -1,5 +1,12 @@
 # Patch notes
 
+## 0.3.58.0 - 2026-12-09
+
+- War page: Added Ally and Befriend to each faction's choices. Every stance is set on the War page.
+- War page: Added Reset all to Strike back.
+- Factions page: Removed from the tab list when Nexerelin is on. Without Nexerelin it stays.
+- Settings: The Faction stances row opens the War page when Nexerelin is on.
+
 ## 0.3.57.0 - 2026-12-09
 
 - Agents: Fixed an agent ending a war you declared. An agent raising relations with a faction is recalled when you set that faction to Rival, Enemy or Destroy, or when it goes to war with you under a stance that does not raise relations in wartime.

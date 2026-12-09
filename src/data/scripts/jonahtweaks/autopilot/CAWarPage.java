@@ -29,10 +29,9 @@ import java.util.Set;
  * Top: the War level and what it adds, the caps (Low profile, a commission), fleet request points and the share kept for
  * emergencies, infamy against the coalition line, where the money comes from, today's pass (CAWar.summary), the buttons
  * Stand down, Recall all and Authorize bombardment, and the War settings at a glance.
- * Then one block per faction at Rival or higher (Pick rivals automatically included) or with operations or attackers of
- * its own: CAWar.renderFaction (stance buttons, relation, Declare war or why not, operations under way), then up to
- * MAX_PLANNED lines with what Auto Colonies plans at that faction and why it waits (planned). The full stance table is
- * the Factions page. Then conquered colonies (CAConquest.render) and the markets marked for strikes back.
+ * Then (0.3.27.0, right column) one block per faction with markets: its goal buttons (0.3.58.0: every stance, so this page
+ * is the stance table with Nexerelin on), Declare war or why not, then up to two lines with what Auto Colonies plans at
+ * that faction and why it waits (planned). Then conquered colonies (CAConquest.render) and the markets marked for strikes back.
  *
  * Buttons are CAWar's {"war", action, arg} (CAWar.handle); Declare war, Authorize bombardment, Recall all and Stand down ask
  * first (CAIntel.doesButtonHaveConfirmDialog, CAWar.needsConfirm). Drawing launches, pays and changes nothing: the
@@ -59,13 +58,34 @@ public final class CAWarPage {
     // ---------------- 0.3.27.0: goals (one per faction) ----------------
 
     /** What you want done to a faction; each is a stance (CAStance) and the War level it needs. */
-    static final String[] GOALS = {"Leave alone", "Strike back", "Hold down", "Conquer", "Obliterate"};
-    static final int[] GOAL_STANCE = {CAStance.NEUTRAL, CAStance.AUTO, CAStance.RIVAL, CAStance.ENEMY, CAStance.DESTROY};
-    static final int[] GOAL_LEVEL = {CAWarPolicy.DEFEND, CAWarPolicy.RETALIATE, CAWarPolicy.HOLD, CAWarPolicy.CONQUER, CAWarPolicy.SCORCHED};
+    static final String[] GOALS = {"Leave alone", "Strike back", "Hold down", "Conquer", "Obliterate", "Befriend", "Ally"};
+    static final int[] GOAL_STANCE = {CAStance.NEUTRAL, CAStance.AUTO, CAStance.RIVAL, CAStance.ENEMY, CAStance.DESTROY, CAStance.FRIENDLY, CAStance.ALLY};
+    static final int[] GOAL_LEVEL = {CAWarPolicy.DEFEND, CAWarPolicy.RETALIATE, CAWarPolicy.HOLD, CAWarPolicy.CONQUER, CAWarPolicy.SCORCHED,
+            CAWarPolicy.DEFEND, CAWarPolicy.DEFEND};
+    /**
+     * 0.3.58.0: the War page is the one place for the stance table with Nexerelin on (the Factions tab is gone there), so it
+     * has every stance: Befriend (Friendly) and Ally were only on the Factions page. Two button rows by GOALS index: the
+     * goals that never attack, then the ones that do. The indexes of the first five goals are as before (button ids).
+     */
+    static final int[] PEACE_ROW = {6, 5, 0}, WAR_ROW = {1, 2, 3, 4};
+    /** Hover text on the Factions column's first line: what each goal does. */
+    static final String[] GOAL_MEANINGS = {
+            "Ally: relations raised first. Not attacked.",
+            "Befriend: relations raised to your stop line. Not attacked.",
+            "Leave alone: relations raised while under 0. Not attacked.",
+            "Strike back: hit after it attacks you.",
+            "Hold down: raids and blockades.",
+            "Conquer: invasions. Ceasefires rejected.",
+            "Obliterate: invasions and bombardment. Ceasefires rejected."};
+
+    /** Pure (0.3.58.0): whether a goal sends war fleets at the faction first (Strike back and up). */
+    static boolean fights(int goal) { return GOAL_STANCE[Math.max(0, Math.min(GOALS.length - 1, goal))] > CAStance.NEUTRAL; }
 
     /** Pure: the goal a stance stands for (Ally, Friendly and Neutral are Leave alone). */
     static int goalOf(int stance) {
         int st = CAStance.clamp(stance);
+        if (st == CAStance.ALLY) return 6;       // 0.3.58.0
+        if (st == CAStance.FRIENDLY) return 5;   // 0.3.58.0
         if (st <= CAStance.NEUTRAL) return 0;
         if (st == CAStance.AUTO) return 1;
         if (st == CAStance.RIVAL) return 2;
@@ -76,13 +96,25 @@ public final class CAWarPage {
     /** Pure: the War level after picking a goal: raised to what the goal needs, never lowered. */
     static int levelAfter(int level, int goal) {
         int g = Math.max(0, Math.min(GOALS.length - 1, goal));
-        return g == 0 ? CAWarPolicy.clamp(level) : Math.max(CAWarPolicy.clamp(level), GOAL_LEVEL[g]);
+        return !fights(g) ? CAWarPolicy.clamp(level) : Math.max(CAWarPolicy.clamp(level), GOAL_LEVEL[g]);
     }
 
     // ---------------- the page ----------------
 
     static ButtonAPI btn(TooltipMakerAPI t, String label, String[] id, boolean on, float w, float pad) {
         return t.addButton(label, id, on ? Misc.getBasePlayerColor() : Misc.getGrayColor(), Misc.getDarkPlayerColor(), Alignment.MID, CutStyle.TL_BR, w, 22f, pad);
+    }
+
+    /** 0.3.58.0: one row of goal buttons in the order given (indexes into GOALS), the faction's goal lit. */
+    static void goalRow(TooltipMakerAPI t, int[] order, String fid, int on, float colW, float pad) {
+        float w = (colW - 4f * (order.length - 1)) / order.length;
+        ButtonAPI first = null, prev = null;
+        for (int g : order) {
+            ButtonAPI b = btn(t, GOALS[g], new String[]{"war", "goal", fid + ":" + g}, g == on, w, first == null ? pad : 0f);
+            if (first == null) first = b; else b.getPosition().rightOfTop(prev, 4f);
+            prev = b;
+        }
+        if (first != null) CALog.endRow(t, first);
     }
 
     /** Buttons in rows of perRow, the one at index on lit. */
@@ -182,6 +214,7 @@ public final class CAWarPage {
         final String rival = CAWar.autoRival(d, s);
         t.addSectionHeading("Factions", Alignment.MID, 0f);
         t.addPara("Pick what you want done to each faction.", gray, 6f);
+        t.addTooltipToPrevious(CAFactionsPage.tip(GOAL_MEANINGS), TooltipMakerAPI.TooltipLocation.BELOW);   // 0.3.58.0
         List<FactionAPI> list = new ArrayList<FactionAPI>(CAWar.factions());
         Set<String> ids = new HashSet<String>();
         for (FactionAPI f : list) ids.add(f.getId());
@@ -200,6 +233,10 @@ public final class CAWarPage {
             try { faction(t, d, s, f, rival, p, colW); }
             catch (Throwable e) { CADiagnostics.LOG.warn(CADiagnostics.TAG + "war page faction failed for " + f.getId(), e); }
         }
+        // 0.3.58.0: the Factions page's reset, in this page's words (Auto is Strike back)
+        ButtonAPI reset = t.addButton("Reset all to Strike back", new String[]{CAFactionsPage.ID, "reset"}, Misc.getBasePlayerColor(), Misc.getDarkPlayerColor(),
+                Alignment.MID, CutStyle.TL_BR, colW, 22f, 12f);
+        reset.setEnabled(CAFactionsPage.set(s) > 0);
     }
 
     static void faction(TooltipMakerAPI t, CAData d, CASettings s, FactionAPI f, String rival, CAWar.Pass p, float colW) {
@@ -212,16 +249,17 @@ public final class CAWarPage {
         String state = (hostile ? "at war with you" : f.getRelationshipLevel(Factions.PLAYER).getDisplayName().toLowerCase(java.util.Locale.ROOT))
                 + ", " + markets + (markets == 1 ? " colony" : " colonies") + (st != s.stanceOf(fid) ? ", picked as your rival" : "");
         t.addPara("%s, " + CALog.esc(state) + ".", 10f, new Color[]{f.getBaseUIColor(), gray}, f.getDisplayName());
-        choices(t, GOALS, "goal", fid + ":", goal, colW, GOALS.length, 4f);
+        goalRow(t, PEACE_ROW, fid, goal, colW, 4f);   // 0.3.58.0: every stance, in two rows
+        goalRow(t, WAR_ROW, fid, goal, colW, 4f);
         int eff = CAWar.effective(d, s, f, rival), cap = CAStance.cap(st);
-        if (hostile && goal > 0 && eff < cap) t.addPara("Held at " + CAWarPolicy.levelName(eff) + ": " + limitWhy(s, f, st) + ".", bad, 2f);   // shown as is
+        if (hostile && fights(goal) && eff < cap) t.addPara("Held at " + CAWarPolicy.levelName(eff) + ": " + limitWhy(s, f, st) + ".", bad, 2f);   // shown as is
         if (CAStance.wantsWar(st) && !hostile) {
             String why = CADiplomacy.declareWhy(d, s, f);
             if (why == null) t.addButton("Declare war on " + f.getDisplayName(), new String[]{"war", "declare", fid}, Misc.getBasePlayerColor(), Misc.getDarkPlayerColor(),
                     Alignment.MID, CutStyle.TL_BR, colW, 20f, 2f);
             else t.addPara("Not at war yet: " + why + ".", gray, 2f);   // shown as is
         }
-        if (p != null && goal > 0 && hostile) {
+        if (p != null && fights(goal) && hostile) {
             int n = 0;
             for (String line : planned(p, f)) { if (n++ >= 2) break; t.addPara(line, gray, 2f); }   // shown as is
         }
@@ -294,28 +332,6 @@ public final class CAWarPage {
         return out;
     }
 
-    static void factions(TooltipMakerAPI t, CAData d, CASettings s) {
-        Color gray = Misc.getGrayColor(), base = Misc.getBasePlayerColor(), dark = Misc.getDarkPlayerColor();
-        String rival = CAWar.autoRival(d, s);
-        List<FactionAPI> list = shown(d, s, rival);
-        CATheme.heading(t, "Rival and hostile factions", 12f);
-        if (list.isEmpty()) t.addPara("No faction at Rival or up or at war.", gray, 6f);
-        else t.addPara("Rival and up, and factions at war with you.", gray, 6f);
-        InvasionFleetManager mgr = InvasionFleetManager.getManager();
-        CAWar.Pass p = mgr == null ? null : new CAWar.Pass(d, s, mgr, CASurplus.rich(s));
-        for (FactionAPI f : list) {
-            try { CAWar.renderFaction(t, d, s, f, rival); }
-            catch (Throwable e) { CADiagnostics.LOG.warn(CADiagnostics.TAG + "war page faction failed for " + f.getId(), e); continue; }
-            if (p == null) continue;
-            try { for (String line : planned(p, f)) t.addPara("  " + line, gray, 2f); }   // 0.3.8.6: shown as is
-            catch (Throwable e) { CADiagnostics.LOG.warn(CADiagnostics.TAG + "war page plan failed for " + f.getId(), e); }
-        }
-        ButtonAPI open = t.addButton("OPEN", CANav.PREFIX + CAFactionsPage.PAGE, base, dark, Alignment.MID, CutStyle.TL_BR, 86f, 20f, 10f);
-        LabelAPI l = t.addPara("The Factions page has every stance.", gray, 0f);
-        l.getPosition().rightOfMid(open, 12f);
-        CALog.endRow(t, open);
-    }
-
     /**
      * What Auto Colonies plans at this faction today, up to MAX_PLANNED lines, biggest operation first: bombardment of the
      * capital (Destroy at Scorched), the best invasion (Enemy and Destroy at Conquer), the nearest raid or blockade (Rival
@@ -325,8 +341,8 @@ public final class CAWarPage {
     static List<String> planned(CAWar.Pass p, FactionAPI f) {
         List<String> out = new ArrayList<String>();
         int st = p.stance(f), eff = p.eff(f);
-        if (st <= CAStance.NEUTRAL) return out;   // never attacked; CAWar.renderFaction says what it allows
-        if (!f.isHostileTo(Factions.PLAYER)) return out;   // Enemy and Destroy: Declare war or why not, from renderFaction
+        if (st <= CAStance.NEUTRAL) return out;   // never attacked
+        if (!f.isHostileTo(Factions.PLAYER)) return out;   // Enemy and Destroy: Declare war or why not, from faction()
         if (eff <= CAWarPolicy.DEFEND) { out.add("No attacks: " + limitWhy(p.s, f, st) + "."); return out; }
         if (eff >= CAWarPolicy.SCORCHED && st >= CAStance.DESTROY) bombardment(p, f, out);
         if (eff >= CAWarPolicy.CONQUER && st >= CAStance.ENEMY && out.size() < MAX_PLANNED) invasion(p, f, st, out);

@@ -54,6 +54,9 @@ public final class CAFactionsPage {
 
     private CAFactionsPage() { }
 
+    /** 0.3.58.0: the page with the stance table: the War page with Nexerelin on (it has every stance), else this page. */
+    static String stancePage() { return mod(NEX) ? "war" : PAGE; }
+
     static boolean mod(String id) {
         try { return Global.getSettings().getModManager().isModEnabled(id); } catch (Throwable t) { return false; }
     }
@@ -176,7 +179,8 @@ public final class CAFactionsPage {
 
     static void confirmPrompt(TooltipMakerAPI t, String action, CASettings s) {
         if (!"reset".equals(action)) return;
-        t.addPara("Set every faction's stance to Auto? %s stances change.", 0f, Misc.getHighlightColor(), String.valueOf(set(s)));
+        // 0.3.58.0: one question for both pages; the button says what they reset to (Auto here, Strike back on the War page)
+        t.addPara("Reset every faction? %s change.", 0f, Misc.getHighlightColor(), String.valueOf(set(s)));
     }
 
     /** A button of this page: a stance step or Reset all to Auto. Logs what changed. */
@@ -197,7 +201,7 @@ public final class CAFactionsPage {
             for (String fid : new ArrayList<String>(s.factionStance().keySet())) CAStance.markSetByYou(fid);
             s.factionStance().clear();
             CALog.quiet("Factions page: Reset all to Auto, " + n + " stances changed");
-            CALog.think("War: all factions stance Auto.");   // 0.3.8.6: your click; Thinking list
+            CALog.think(mod(NEX) ? "War: all factions Strike back." : "War: all factions stance Auto.");   // 0.3.8.6: your click; Thinking list
         }
     }
 

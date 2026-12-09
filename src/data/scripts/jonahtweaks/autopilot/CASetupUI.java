@@ -397,9 +397,9 @@ public class CASetupUI {
         t.addPara(RESET_NOTE, gray, 4f);   // 0.3.8.6: no CALog.esc: plain addPara text and highlight values show as is
     }
 
-    /** The Faction stances row: OPEN goes to the Factions page. */
+    /** The Faction stances row: OPEN goes to the War page, or to the Factions page without Nexerelin (0.3.58.0). */
     static void stancesLink(TooltipMakerAPI t, CASettings s) {
-        ButtonAPI b = t.addButton("OPEN", CANav.PREFIX + FACTIONS_PAGE, Misc.getBasePlayerColor(), Misc.getDarkPlayerColor(),
+        ButtonAPI b = t.addButton("OPEN", CANav.PREFIX + CAFactionsPage.stancePage(), Misc.getBasePlayerColor(), Misc.getDarkPlayerColor(),
                 Alignment.MID, CutStyle.TL_BR, 86f, 20f, 4f);
         LabelAPI l = t.addPara("%s: %s.", 0f, Misc.getHighlightColor(), "Faction stances", stanceSummary(s));
         l.getPosition().rightOfMid(b, 12f);

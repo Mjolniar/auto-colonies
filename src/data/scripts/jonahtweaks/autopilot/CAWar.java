@@ -1073,41 +1073,6 @@ public class CAWar {
         return t > 0 ? Misc.getPositiveHighlightColor() : t < 0 ? Misc.getNegativeHighlightColor() : Misc.getHighlightColor();
     }
 
-    /** One faction's line on the War page: stance with its < > buttons, relation, markets, and Declare war where it applies. */
-    static void renderFaction(TooltipMakerAPI t, CAData d, CASettings s, FactionAPI f, String rival) {
-        Color base = Misc.getBasePlayerColor(), dark = Misc.getDarkPlayerColor(), gray = Misc.getGrayColor();
-        String fid = f.getId();
-        int st = stance(s, fid, rival);
-        ButtonAPI lower = t.addButton("<", new String[]{"war", "stance", fid + ":-"}, base, dark, Alignment.MID, CutStyle.TL_BR, 30f, 20f, 6f);
-        ButtonAPI higher = t.addButton(">", new String[]{"war", "stance", fid + ":+"}, base, dark, Alignment.MID, CutStyle.TL_BR, 30f, 20f, 0f);
-        higher.getPosition().rightOfTop(lower, 4f);
-        boolean hostile = f.isHostileTo(Factions.PLAYER);
-        float rel = Global.getSector().getPlayerFaction().getRelationship(fid);
-        int markets = 0;
-        for (MarketAPI m : Misc.getFactionMarkets(f)) if (!m.isHidden() && m.isInEconomy()) markets++;
-        boolean alive = true;
-        try { alive = SectorManager.isFactionAlive(fid); } catch (Throwable ignored) { }
-        String state = (hostile ? "hostile" : f.getRelationshipLevel(Factions.PLAYER).getDisplayName().toLowerCase(Locale.ROOT)) + " ("
-                + Math.round(rel * 100f) + "), " + (alive ? markets + (markets == 1 ? " market" : " markets") : "eliminated")
-                + (st != s.stanceOf(fid) ? ", picked as rival" : "") + ", allows " + CAWarPolicy.levelName(effective(d, s, f, rival)).toLowerCase(Locale.ROOT)
-                + (CAStance.fromOldPriority(s, d, fid) ? ", from your 0.2.45 priority" : "");
-        com.fs.starfarer.api.ui.LabelAPI l = t.addPara("%s: %s. " + CALog.esc(Character.toUpperCase(state.charAt(0)) + state.substring(1)) + ".", 0f,
-                new Color[]{Misc.getHighlightColor(), toneColor(st)}, f.getDisplayName(), CAStance.name(st));
-        l.getPosition().rightOfMid(higher, 10f);
-        CALog.endRow(t, lower);
-        if (CAStance.wantsWar(st) && !hostile) {
-            String why = CADiplomacy.declareWhy(d, s, f);
-            if (why == null) t.addButton("Declare war on " + f.getDisplayName(), new String[]{"war", "declare", fid}, base, dark, Alignment.MID, CutStyle.TL_BR, 260f, 20f, 2f);
-            else t.addPara("Not at war: " + why + ". Acts as Rival.", gray, 2f);   // 0.3.8.6: shown as is
-        }
-        for (OffensiveFleetIntel o : offensives()) {
-            if (!yours(o) || o.getTarget() == null || o.getTarget().getFaction() != f || o instanceof DefenseFleetIntel) continue;
-            t.addPara("  %s at %s, %s points, " + stageName(stageOf(o)) + (troopsLanded(o) ? ", troops on the ground" : "")
-                    + (cmOp(d, o) ? "" : " (not Auto Colonies')") + ".", 2f, Misc.getHighlightColor(),
-                    what(kindsOf(o).length > 0 ? kindsOf(o)[0] : "raid"), o.getTarget().getName(), "" + Math.round(o.getBaseFP()));   // 0.3.9.0: the points sent (getFP is 0.7 of them)
-        }
-    }
-
     static String stageName(int stage) {
         return stage <= 0 ? "organizing" : stage == 1 ? "assembling" : stage == 2 ? "travelling" : stage == 3 ? "in action" : "finishing";
     }

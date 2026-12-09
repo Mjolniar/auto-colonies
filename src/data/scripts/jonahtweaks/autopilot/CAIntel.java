@@ -146,7 +146,8 @@ public class CAIntel extends BaseIntelPlugin {
         int issues = CADiagnostics.count(CADiagnostics.Level.ANALYZED) + CADiagnostics.count(CADiagnostics.Level.QUARANTINED);
         p.add(new String[]{null, "Autopilot"});
         p.add(new String[]{"settings", "Settings"});
-        p.add(new String[]{CAFactionsPage.PAGE, "Factions"});   // 0.3.0.0 (WS-F2): the stance table, also the settings screen's link
+        // 0.3.0.0 (WS-F2): the stance table, also the settings screen's link. 0.3.58.0: only without Nexerelin; with it the War page has every stance
+        if (!Global.getSettings().getModManager().isModEnabled(CAWar.MOD)) p.add(new String[]{CAFactionsPage.PAGE, "Factions"});
         p.add(new String[]{"log", "Log"});
         p.add(new String[]{"diag", issues > 0 ? "Diagnostics (" + issues + ")" : "Diagnostics"});
         return p;
@@ -370,7 +371,9 @@ public class CAIntel extends BaseIntelPlugin {
         } else if (page.equals("war")) {   // 0.3.0.0 (WS-F2): Nexerelin's classes load only with it on
             if (Global.getSettings().getModManager().isModEnabled(CAWar.MOD)) CAWarPage.render(t, data, s, width);   // 0.3.27.0: two columns
         } else if (page.equals(CAFactionsPage.PAGE)) {   // 0.3.0.0 (WS-F2)
-            CAFactionsPage.render(t, data, s);
+            // 0.3.58.0: a panel left on the Factions page shows the War page with Nexerelin on
+            if (Global.getSettings().getModManager().isModEnabled(CAWar.MOD)) CAWarPage.render(t, data, s, width);
+            else CAFactionsPage.render(t, data, s);
         } else if (page.equals("mods")) {
             boolean first = true;
             for (String id : CASync.dormant() ? java.util.Collections.singletonList("removal") : modSections(s, markets)) {
@@ -543,6 +546,7 @@ public class CAIntel extends BaseIntelPlugin {
             // 0.3.6.0 story mode: the Story page's buttons; CASync keeps their state, the page redraws below
         } else if (CANav.page(buttonId) != null) {
             page = CANav.page(buttonId);
+            if (CAFactionsPage.PAGE.equals(page)) page = CAFactionsPage.stancePage();   // 0.3.58.0
         } else if (THINKING.equals(buttonId)) {
             d.settings.showThinking = !d.settings.showThinking;   // 0.3.2.0: the setting the Settings page's Thinking list row shows
         } else if (CARemoval.BUTTON.equals(buttonId)) {   // 0.3.9.4: the dialog opens once the screen is closed

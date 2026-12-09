@@ -154,6 +154,7 @@ public class CAColonyDialog extends BaseCustomDialogDelegate {
         if (CASetupUI.handle(id, d.settings)) { dirty = true; return; }
         if (CANav.page(id) != null) {
             page = CANav.page(id);
+            if (CAFactionsPage.PAGE.equals(page)) page = CAFactionsPage.stancePage();   // 0.3.58.0
             // 0.3.8.7: a link to a page the list does not show (Faction stances' OPEN) opens it under More
             if (!listed(pages(c, d.settings, CAHypershunt.is(market), CAEngine.isOutpost(market)), page)) page = EMP + page;   // 0.3.15.1: an Empire page
             message = null; dirty = true; return;
@@ -575,8 +576,7 @@ public class CAColonyDialog extends BaseCustomDialogDelegate {
             b.add(new String[]{"colonies", pending > 0 ? "Colonies (" + pending + ")" : "Colonies"});
             b.add(new String[]{"log", "Log"});
             if (Global.getSettings().getModManager().isModEnabled(CAWar.MOD)) {
-                b.add(new String[]{"war", "War"});
-                b.add(new String[]{CAFactionsPage.PAGE, "Factions"});
+                b.add(new String[]{"war", "War"});   // 0.3.58.0: no Factions button; the War page has every stance
             }
         }
         float bw = (cw - 6f * (b.size() - 1)) / b.size();
