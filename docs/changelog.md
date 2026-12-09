@@ -1,5 +1,11 @@
 # Patch notes
 
+## 0.3.59.0 - 2026-12-09
+
+- Faction goals: The log, the Settings page, LunaLib and the Factions page use the War page's names: Ally, Befriend, Leave alone, Strike back, Hold down, Conquer, Obliterate. The old names were Ally, Friendly, Neutral, Auto, Rival, Enemy, Destroy.
+- Settings: Renamed Faction stances to Faction goals, Among equal stances, first to Among equal goals, first, and Top hostile threat as Rival to Pick a rival for me.
+- Saves: Saved settings are unchanged.
+
 ## 0.3.58.0 - 2026-12-09
 
 - War page: Added Ally and Befriend to each faction's choices. Every stance is set on the War page.

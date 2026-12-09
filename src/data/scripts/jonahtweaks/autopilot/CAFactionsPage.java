@@ -42,16 +42,6 @@ public final class CAFactionsPage {
     static final String ID = "fac";
     static final String NEX = "nexerelin", INDEVO = "IndEvo";
 
-    /** Hover text on the page's first line: what each stance does, one line each (DECISIONS 16, CAStance). */
-    static final String[] MEANINGS = {
-            "Ally: raised first, not attacked.",
-            "Friendly: raised to your stop line, not attacked.",
-            "Neutral: raised under 0, not attacked.",
-            "Auto: as in 0.2.45.",
-            "Rival: raids and blockades.",
-            "Enemy: invasions, ceasefires rejected.",
-            "Destroy: invasions and bombardment."};
-
     private CAFactionsPage() { }
 
     /** 0.3.58.0: the page with the stance table: the War page with Nexerelin on (it has every stance), else this page. */
@@ -121,20 +111,20 @@ public final class CAFactionsPage {
         boolean nex = mod(NEX), indevo = mod(INDEVO);
         CATheme.heading(t, "Factions", 0f);
         t.addPara(CASetupUI.DESC.get("stances") + " [<] friendlier, [>] more hostile.", gray, 6f);   // 0.3.0.0 (WS-F3 fix pass 2): the Settings row's line, said once
-        t.addTooltipToPrevious(tip(MEANINGS), TooltipMakerAPI.TooltipLocation.BELOW);
-        if (!nex && !indevo) t.addPara("Stances need Nexerelin or Industrial Evolution, and neither's on.", hl, 4f);
-        else if (!nex) t.addPara("Without Nexerelin, stances only set ambassador priority.", gray, 4f);
+        t.addTooltipToPrevious(tip(CAStance.MEANINGS), TooltipMakerAPI.TooltipLocation.BELOW);
+        if (!nex && !indevo) t.addPara("Goals need Nexerelin or Industrial Evolution, and neither's on.", hl, 4f);
+        else if (!nex) t.addPara("Without Nexerelin, goals only set ambassador priority.", gray, 4f);
         else if (CALowProfile.on()) t.addPara("Low profile stops raids, sabotage and declarations.", gray, 4f);
 
         String rival = null;
         if (nex) rival = rivalOf(d, s);
         List<FactionAPI> list = factions(s);
-        t.addPara("%s factions, %s not on Auto.", 6f, hl, String.valueOf(list.size()), String.valueOf(set(s)));
+        t.addPara("%s factions, %s not on Strike back.", 6f, hl, String.valueOf(list.size()), String.valueOf(set(s)));
         for (FactionAPI f : list) {
             try { row(t, d, s, f, nex ? rival : null, nex); }
             catch (Throwable e) { CADiagnostics.LOG.warn(CADiagnostics.TAG + "faction row failed for " + f.getId(), e); }
         }
-        ButtonAPI reset = t.addButton("Reset all to Auto", new String[]{ID, "reset"}, base, dark, Alignment.MID, CutStyle.TL_BR, 200f, 22f, 10f);
+        ButtonAPI reset = t.addButton("Reset all to Strike back", new String[]{ID, "reset"}, base, dark, Alignment.MID, CutStyle.TL_BR, 200f, 22f, 10f);
         reset.setEnabled(set(s) > 0);
     }
 
@@ -195,13 +185,13 @@ public final class CAFactionsPage {
             CAStance.markSetByYou(fid);   // a stance you set acts fully in diplomacy (CAStance.fromOldPriority)
             FactionAPI f = Global.getSector().getFaction(fid);
             // the War page's wording (CAWar.handle). 0.3.8.6: the row you clicked shows it; Thinking list
-            CALog.think("War: " + (f != null ? f.getDisplayName() : fid) + " stance " + CAStance.name(st) + ".");
+            CALog.think("War: " + (f != null ? f.getDisplayName() : fid) + " goal " + CAStance.name(st) + ".");
         } else if ("reset".equals(a[1])) {
             int n = set(s);
             for (String fid : new ArrayList<String>(s.factionStance().keySet())) CAStance.markSetByYou(fid);
             s.factionStance().clear();
-            CALog.quiet("Factions page: Reset all to Auto, " + n + " stances changed");
-            CALog.think(mod(NEX) ? "War: all factions Strike back." : "War: all factions stance Auto.");   // 0.3.8.6: your click; Thinking list
+            CALog.quiet("Factions page: Reset all to Strike back, " + n + " goals changed");
+            CALog.think("War: all factions Strike back.");   // 0.3.8.6: your click; Thinking list
         }
     }
 

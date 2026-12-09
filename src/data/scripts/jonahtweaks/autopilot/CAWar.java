@@ -996,7 +996,7 @@ public class CAWar {
             List<String> lines = CADiplomacy.preview(f);
             if (lines != null) for (String l : lines) t.addPara(l, 4f);   // 0.3.8.6: no CALog.esc: plain addPara text and highlight values show as is
         } else if ("scorched".equals(action)) {
-            t.addPara("Authorize saturation bombardment of Destroy factions' capitals?", bad, 0f);
+            t.addPara("Authorize saturation bombardment of Obliterate factions' capitals?", bad, 0f);
             for (String l : CAScorched.preview()) t.addPara(l, 4f);   // 0.3.8.6: shown as is
         } else if ("recall".equals(action)) {
             t.addPara("Recalls every offensive. Refunds %s travelling, %s in action.",   // 0.3.0.0 (WS-F3 fix pass 3): the button's hover said it stands down
@@ -1018,7 +1018,7 @@ public class CAWar {
             if (st == CAStance.AUTO) s.factionStance().remove(fid); else s.factionStance().put(fid, st);
             CAStance.markSetByYou(fid);   // 0.3.0.0 (fix): a stance you set acts fully in diplomacy (CAStance.fromOldPriority)
             FactionAPI f = Global.getSector().getFaction(fid);
-            CALog.think("War: " + (f != null ? f.getDisplayName() : fid) + " stance " + CAStance.name(st) + ".");   // 0.3.8.6: the row shows it; Thinking list
+            CALog.think("War: " + (f != null ? f.getDisplayName() : fid) + " goal " + CAStance.name(st) + ".");   // 0.3.8.6: the row shows it; Thinking list
         } else if ("goal".equals(action) && arg != null) {   // 0.3.27.0: the War page's goal buttons
             int c = arg.lastIndexOf(':');
             if (c <= 0) return;
@@ -1045,7 +1045,7 @@ public class CAWar {
             if (why != null) CALog.advise("War: war not declared on " + (f != null ? f.getDisplayName() : arg) + ": " + why + ".", true);
         } else if ("scorched".equals(action)) {
             s.warScorchedOK = true;
-            CALog.think("War: saturation bombardment authorized for Destroy factions' capitals at War level Scorched.");   // 0.3.8.6: your Confirm; the War page shows it
+            CALog.think("War: saturation bombardment authorized for Obliterate factions' capitals at War level Scorched.");   // 0.3.8.6: your Confirm; the War page shows it
         } else if ("recall".equals(action)) {
             standDown(d, s, true);
         } else if ("standdown".equals(action)) {

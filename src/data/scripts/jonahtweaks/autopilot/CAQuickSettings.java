@@ -82,7 +82,7 @@ public final class CAQuickSettings {
         rest.add(cell("logisell", "Sell hub", CALogistics.hubName(s.logisticsSellHub, false)));
         rest.add(cell("screenlog", "On-screen log", CALog.SCREEN_NAMES[CASetupUI.clamp(s.screenLog, 3)]));
         if (nex && s.spyMode == 2) rest.add(cell("spytarget", "Offense target", CASetupUI.spyTargetName(s.spyTarget)));
-        rest.add(new Cell("stances", "Faction stances", "Open", tip("stances"), CANav.PREFIX + CASetupUI.FACTIONS_PAGE));
+        rest.add(new Cell("stances", "Faction goals", "Open", tip("stances"), CANav.PREFIX + CASetupUI.FACTIONS_PAGE));
         grid(t, rest, w);
 
         t.addPara(CALunaSync.MORE, Misc.getGrayColor(), 10f);

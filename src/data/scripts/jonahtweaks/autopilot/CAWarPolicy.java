@@ -458,7 +458,7 @@ public class CAWarPolicy {
      */
     public static String declareWait(int stance, boolean hostile, boolean commissioned, boolean lowProfile, boolean allied, boolean ceasefire,
                                      int level, float daysSinceLastDeclaration) {
-        if (!CAStance.wantsWar(stance)) return "only for an Enemy or Destroy stance";
+        if (!CAStance.wantsWar(stance)) return "only for the Conquer or Obliterate goal";
         if (hostile) return "already hostile";
         if (commissioned) return "not while you hold a commission";
         if (lowProfile) return "not in Low profile";

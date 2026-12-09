@@ -175,7 +175,7 @@ public class CASetupUI {
         DESC.put("p_spend", "Normal allocates 50% of net income and 15% of savings.");
         DESC.put("p_extras", "Governs mod buildings and features.");
         DESC.put("p_newcol", "Idle capital converted into new charters.");
-        DESC.put("p_war", "War fleet authority, capped by faction stances.");
+        DESC.put("p_war", "War fleet authority, capped by faction goals.");
         DESC.put("reserve", "Anything below this is retained.");
         DESC.put("surplus", "Credits above this line directed into one focus world.");
         DESC.put("richpreset", "Purchase priority for idle capital.");
@@ -189,8 +189,8 @@ public class CASetupUI {
         DESC.put("capid", "Deliveries and Storage gathered here.");
         DESC.put("empire", "Empire-wide directives follow this setting.");
         DESC.put("spy", "Security and relations, with sabotage on offense.");
-        DESC.put("amb", "Ally and Friendly factions served first.");
-        DESC.put("stances", "One stance per faction, then agents, ambassadors, ceasefires and war fleets.");
+        DESC.put("amb", "Ally and Befriend factions served first.");
+        DESC.put("stances", "One goal per faction, then agents, ambassadors, ceasefires and war fleets.");
         DESC.put("screenlog", "Short-form notices displayed on screen.");
         // 0.3.16.9: the quick Settings page's own rows (CAQuickSettings)
         DESC.put("fleetlimit", "Over 30 fleets in a system, small neutral fleets go home.");
@@ -200,7 +200,7 @@ public class CASetupUI {
         HOVER.put("empire", new String[]{"Off takes no action, Advisor recommends, Approve awaits consent and Auto executes."});
         HOVER.put("profile", new String[]{"Low profile founds no colonies, Normal expands into held systems and High profile expands everywhere it can."});
         HOVER.put("p_spend", new String[]{"Thrifty allocates 30% and 5%, Normal 50% and 15%, Lavish 80% and 30%. The per-project cap is half, all or twice net income. Surplus terraforming requires a 10-year payback on Thrifty."});
-        HOVER.put("p_war", new String[]{"Defend sends relief, Retaliate raids attackers and retakes lost colonies, Hold them down raids Rival and up, Conquer invades and Scorched bombards."});
+        HOVER.put("p_war", new String[]{"Defend sends relief, Retaliate raids attackers and retakes lost colonies, Hold them down raids Hold down and up, Conquer invades and Scorched bombards."});
         // Advanced
         HOVER.put("fees", new String[]{"Applied to remote construction, shipping and orders."});
         HOVER.put("rung", new String[]{"When off, its share passes to the next rung."});
@@ -227,10 +227,10 @@ public class CASetupUI {
     static final String[] WHATS_NEW = {
             "Older settings retained under Advanced.",
             "No administrator value changed.",
-            "War level, faction stances, New colonies and What to buy are new."};
+            "War level, faction goals, New colonies and What to buy are new."};
     static final float WHATS_NEW_DAYS = 30f;
     static final String SETUP_REST = "Everything else is recommended.";
-    static final String RESET_NOTE = "It sets the empire mode's defaults and keeps stances and picks.";
+    static final String RESET_NOTE = "It sets the empire mode's defaults and keeps goals and picks.";
     /** 0.3.9.3: the Reset to recommended button's id; it asks first (CAIntel.doesButtonHaveConfirmDialog). */
     static final String RESET = PREFIX + "recommend:x";
 
@@ -401,7 +401,7 @@ public class CASetupUI {
     static void stancesLink(TooltipMakerAPI t, CASettings s) {
         ButtonAPI b = t.addButton("OPEN", CANav.PREFIX + CAFactionsPage.stancePage(), Misc.getBasePlayerColor(), Misc.getDarkPlayerColor(),
                 Alignment.MID, CutStyle.TL_BR, 86f, 20f, 4f);
-        LabelAPI l = t.addPara("%s: %s.", 0f, Misc.getHighlightColor(), "Faction stances", stanceSummary(s));
+        LabelAPI l = t.addPara("%s: %s.", 0f, Misc.getHighlightColor(), "Faction goals", stanceSummary(s));
         l.getPosition().rightOfMid(b, 12f);
         CALog.endRow(t, b);
         desc(t, "stances");
@@ -537,7 +537,7 @@ public class CASetupUI {
             row(t, "Administrator hiring", onOff(s.adminHiring), on, "admin", true);
             row(t, "Assign administrators optimally", onOff(s.adminOptimal), on, "adminopt", true);
             if (indevo || nex) {
-                row(t, "Among equal stances, first", CASettings.FOCUS_NAMES[clamp(s.ambassadorFocus, 4)], CASettings.FOCUS_NAMES[0], "ambfocus", true);
+                row(t, "Among equal goals, first", CASettings.FOCUS_NAMES[clamp(s.ambassadorFocus, 4)], CASettings.FOCUS_NAMES[0], "ambfocus", true);
                 row(t, "Stop raising relations at", CASettings.STOP_NAMES[clamp(s.ambassadorStopAt, 4)], CASettings.STOP_NAMES[2], "ambstop", true);
             }
             if (nex) {
@@ -550,7 +550,7 @@ public class CASetupUI {
             row(t, "Emergency defense fleets", onOff(!s.disableDefenseFleets), on, "defense", true);   // 0.3.13.0: own fleets without Nexerelin
             if (nex) {
                 row(t, "Retake your lost colonies", onOff(!s.noWarRetake), on, "warretake", true);
-                row(t, "Top hostile threat as Rival", onOff(s.warAutoRivals), off, "warrivals", true);
+                row(t, "Pick a rival for me", onOff(s.warAutoRivals), off, "warrivals", true);
                 row(t, "Conquered colonies start in", CASettings.CONQUERED_NAMES[clamp(s.conqueredMode, CASettings.CONQUERED_NAMES.length)],
                         CASettings.CONQUERED_NAMES[0], "warconq", true);
                 row(t, "Conquered: Take down buildings", CAConquered.TAKE_DOWN_NAMES[clamp(s.conqTakeDown, CAConquered.TAKE_DOWN_NAMES.length)],
@@ -726,7 +726,7 @@ public class CASetupUI {
             n[CAStance.clamp(v) + 3]++;
             set++;
         }
-        if (set == 0) return "All Auto";
+        if (set == 0) return "All Strike back";
         StringBuilder b = new StringBuilder();
         for (int i = 0; i < n.length; i++) if (n[i] > 0) b.append(b.length() > 0 ? ", " : "").append(n[i]).append(' ').append(CAStance.NAMES[i]);
         return b.toString();

@@ -7,7 +7,7 @@ With LunaLib, the settings are in its menu (F3 by default) under Auto Colonies. 
 - "Empire mode" in the Default column means the setting follows the empire mode, and its values are in [Empire mode defaults](#empire-mode-defaults).
 - Anything you change shows "set by you" and keeps its value when the empire mode changes.
 - Some main settings are presets that set several Advanced settings at once. Mode default puts the group back on the empire mode's values, and Custom means the Advanced settings don't match any option.
-- Reset to recommended puts everything back to the defaults. Balance, Low profile, faction stances and this save's picks stay.
+- Reset to recommended puts everything back to the defaults. Balance, Low profile, faction goals and this save's picks stay.
 - Settings for mods you don't have are hidden, or show "Needs" and the mod's name in LunaLib.
 - There are no cheat settings. Cheats are in Easy Sector.
 
@@ -16,7 +16,7 @@ With LunaLib, the settings are in its menu (F3 by default) under Auto Colonies. 
 - LunaLib is optional. Its values are global, and changes you save in its menu apply to the loaded game and count as set by you.
 - Story mode follows LunaLib's value in every save, but LunaLib keeps your value for a setting that story mode is holding at off.
 - When LunaLib holds settings from a save you've set up, a new save's first Approve or Auto colony keeps them and doesn't change the empire mode.
-- Faction stances are on the Autopilot panel's War page (the Factions page without Nexerelin). This save's picks (Capital, Refit hub, Sell hub and Offense target) are on its Settings page.
+- Faction goals are on the Autopilot panel's War page (the Factions page without Nexerelin). This save's picks (Capital, Refit hub, Sell hub and Offense target) are on its Settings page.
 - With LunaLib, the Autopilot panel's Settings page also has the settings you'd change most, on one screen: empire mode, Balance, Spending, AI cores, Profile, Tech, New colonies, War, the credit reserve, Stations, Take down buildings, Colony policies, Administrators, Capital, Fleet limit per system, Gather everything at the capital, Tech-Mining finds, the hubs and the on-screen log. Click a button to change it, hover it to see what it does. Changes there show up in LunaLib's menu too.
 
 ## General tab
@@ -36,7 +36,7 @@ With LunaLib, the settings are in its menu (F3 by default) under Auto Colonies. 
 | Tech | Mixed, High tech, Luddic | Mixed | Which technology your colonies run on. Mixed picks stations by score. High tech builds the high-tech station line. Luddic builds the low-tech station line, turns AI cores Off and doesn't install colony items the Luddic Path targets (nanoforges and the like). Items already installed stay where they are, and Profile leaves AI cores Off while you're on Luddic. The Stations row is under Advanced, Building. |
 | Empire mode | Off, Advisor, Approve, Auto | Advisor | Empire-wide settings follow this. Off does nothing, Advisor advises, Approve asks you first and Auto just does it. |
 | Spending | Thrifty, Normal, Lavish | Normal | Thrifty spends 30% of net income and 5% of savings, Normal 50% and 15%, and Lavish 80% and 30%. The per-project cap is half, all or twice your net income, and new upkeep is capped at 5%, 10% or 20% of net income. |
-| War | Off, Defend, Retaliate, Hold them down, Conquer, Scorched | Empire mode | This is how far war fleets go, and faction stances cap it. Defend sends relief, Retaliate raids attackers and retakes your lost colonies, and Hold them down raids anyone at Rival and up. Conquer invades and Scorched bombards (War page). Without Nexerelin, Defend sends Auto Colonies' own defense fleets, and the levels past it need Nexerelin. |
+| War | Off, Defend, Retaliate, Hold them down, Conquer, Scorched | Empire mode | This is how far war fleets go, and faction goals cap it. Defend sends relief, Retaliate raids attackers and retakes your lost colonies, and Hold them down raids anyone at Hold down and up. Conquer invades and Scorched bombards (War page). Without Nexerelin, Defend sends Auto Colonies' own defense fleets, and the levels past it need Nexerelin. |
 
 ### Money
 
@@ -87,7 +87,7 @@ With LunaLib, the settings are in its menu (F3 by default) under Auto Colonies. 
 | Setting | Options | Default | What it does |
 |---|---|---|---|
 | Agents | Off, Defense, Defense and offense | Empire mode | Agents handle security and relations, and offense adds sabotage. Needs Nexerelin. |
-| Ambassadors | On, Off | On | It hires and installs ambassadors, Ally and Friendly factions first. Needs Industrial Evolution. |
+| Ambassadors | On, Off | On | It hires and installs ambassadors, Ally and Befriend factions first. Needs Industrial Evolution. |
 
 ### Budget
 
@@ -156,7 +156,7 @@ With LunaLib, the settings are in its menu (F3 by default) under Auto Colonies. 
 |---|---|---|---|
 | Administrator hiring | On, Off | On | It hires administrators for colonies without one. |
 | Assign administrators optimally | On, Off | On | It places each administrator where their skills pay the most. |
-| Among equal stances, first | Worst relations first, Strongest factions, Nearest neighbors, Priority list only | Worst relations first | Ambassadors and agents work on these factions first. Needs Industrial Evolution or Nexerelin. |
+| Among equal goals, first | Worst relations first, Strongest factions, Nearest neighbors, Priority list only | Worst relations first | Ambassadors and agents work on these factions first. Needs Industrial Evolution or Nexerelin. |
 | Stop raising relations at | Welcoming, Friendly, Cooperative, Never stop | Cooperative | Ambassadors and agents stop raising relations at this level. Needs Industrial Evolution or Nexerelin. |
 | Recruit agents | On, Off | On | It recruits agents (12,000 each, 60 days). Needs Nexerelin. |
 | Agents to keep | Auto, 1, 2, 3, 4 | Auto | Auto keeps 2, or 3 with offense. Needs Nexerelin. |
@@ -169,7 +169,7 @@ With LunaLib, the settings are in its menu (F3 by default) under Auto Colonies. 
 | Emergency defense fleets | On, Off | On | When a raid is coming or hostiles outweigh a colony's defenses, it sends a defense fleet, paid from credits above the reserve. Without Nexerelin, Auto Colonies raises the fleet itself. |
 | Fleet limit per system | On, Off | On | A system with your colonies holds 30 fleets. Past that, traders, nomads, miners, pilgrims, mercenaries and other factions' patrols get sent home, farthest from you first. Your fleets, hostiles and mission fleets stay. A full system gets no standing guard or threat-high defense fleet, only emergencies. |
 | Retake your lost colonies | On, Off | On | It works at Retaliate and up. Needs Nexerelin. |
-| Top hostile threat as Rival | On, Off | Off | The hostile faction on Auto stance with the highest threat counts as Rival. Needs Nexerelin. |
+| Pick a rival for me | On, Off | Off | The hostile faction on Strike back with the highest threat counts as Hold down. Needs Nexerelin. |
 | Conquered colonies start in | Auto, Approve, Advisor | Empire mode | A conquered colony starts in this mode. Needs Nexerelin. |
 | Conquered colonies: Take down buildings | Main setting, Never, Clean up, Free hand | Main setting | Colonies you conquered (they started with another faction) can use their own Take down buildings setting. Needs Nexerelin. |
 | Conquered colonies: Colony policies | Main setting, Auto, Don't touch | Main setting | Colonies you conquered can use their own Colony policies setting. Needs Nexerelin. |

@@ -49,9 +49,9 @@ public final class CAWarPage {
             case CAWarPolicy.OFF: return "It doesn't send war fleets.";
             case CAWarPolicy.DEFEND: return "It sends siege relief and defense fleets.";
             case CAWarPolicy.RETALIATE: return "It also raids attackers" + (retake ? " and retakes lost colonies." : ".");
-            case CAWarPolicy.HOLD: return "It also raids and blockades Rival and up.";
-            case CAWarPolicy.CONQUER: return "It also invades Enemy and Destroy.";
-            default: return "It also bombards Destroy capitals, once authorized.";
+            case CAWarPolicy.HOLD: return "It also raids and blockades Hold down and up.";
+            case CAWarPolicy.CONQUER: return "It also invades Conquer and Obliterate.";
+            default: return "It also bombards Obliterate capitals, once authorized.";
         }
     }
 
@@ -68,15 +68,6 @@ public final class CAWarPage {
      * goals that never attack, then the ones that do. The indexes of the first five goals are as before (button ids).
      */
     static final int[] PEACE_ROW = {6, 5, 0}, WAR_ROW = {1, 2, 3, 4};
-    /** Hover text on the Factions column's first line: what each goal does. */
-    static final String[] GOAL_MEANINGS = {
-            "Ally: relations raised first. Not attacked.",
-            "Befriend: relations raised to your stop line. Not attacked.",
-            "Leave alone: relations raised while under 0. Not attacked.",
-            "Strike back: hit after it attacks you.",
-            "Hold down: raids and blockades.",
-            "Conquer: invasions. Ceasefires rejected.",
-            "Obliterate: invasions and bombardment. Ceasefires rejected."};
 
     /** Pure (0.3.58.0): whether a goal sends war fleets at the faction first (Strike back and up). */
     static boolean fights(int goal) { return GOAL_STANCE[Math.max(0, Math.min(GOALS.length - 1, goal))] > CAStance.NEUTRAL; }
@@ -214,7 +205,7 @@ public final class CAWarPage {
         final String rival = CAWar.autoRival(d, s);
         t.addSectionHeading("Factions", Alignment.MID, 0f);
         t.addPara("Pick what you want done to each faction.", gray, 6f);
-        t.addTooltipToPrevious(CAFactionsPage.tip(GOAL_MEANINGS), TooltipMakerAPI.TooltipLocation.BELOW);   // 0.3.58.0
+        t.addTooltipToPrevious(CAFactionsPage.tip(CAStance.MEANINGS), TooltipMakerAPI.TooltipLocation.BELOW);   // 0.3.58.0
         List<FactionAPI> list = new ArrayList<FactionAPI>(CAWar.factions());
         Set<String> ids = new HashSet<String>();
         for (FactionAPI f : list) ids.add(f.getId());
@@ -278,7 +269,7 @@ public final class CAWarPage {
      */
     static String attacks(CAData d, CASettings s, FactionAPI f, String rival) {
         int st = CAWar.stance(s, f.getId(), rival);
-        String picked = st != s.stanceOf(f.getId()) ? "picked as Rival, " : "";
+        String picked = st != s.stanceOf(f.getId()) ? "picked as your rival, " : "";
         if (st <= CAStance.NEUTRAL) return "not attacked";   // 0.3.8.6: plain wording
         if (!f.isHostileTo(Factions.PLAYER)) {
             if (!CAStance.wantsWar(st)) return picked.isEmpty() ? null : picked + "not hostile";
@@ -297,7 +288,7 @@ public final class CAWarPage {
         if (CAWar.ceasefire(f)) return "a ceasefire is in force";
         if (CAWar.commissionerSide(f)) return "your commissioner's side";
         if (CALowProfile.on()) return "Low profile";
-        if (CAStance.cap(st) <= CAWarPolicy.DEFEND) return CAStance.name(st) + " stance";
+        if (CAStance.cap(st) <= CAWarPolicy.DEFEND) return "goal " + CAStance.name(st);
         return "War level " + CAWarPolicy.levelName(level);
     }
 
@@ -372,7 +363,7 @@ public final class CAWarPage {
         List<CAConquest.Plan> l = CAConquest.targets(p.d, p.s, f, st);
         if (l.isEmpty()) {
             out.add(st >= CAStance.DESTROY ? "Invasions: no market can be invaded now."
-                    : "Invasions: none under a quarter of the surplus (Enemy).");
+                    : "Invasions: none under a quarter of the surplus (Conquer).");
             return;
         }
         CAConquest.Plan pl = l.get(0);

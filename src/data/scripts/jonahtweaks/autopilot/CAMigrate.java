@@ -61,7 +61,7 @@ public class CAMigrate {
             try {
                 CALog.quiet("saved data moved to 0.3.0 (data " + fromData + ", settings " + fromSettings + "): War level "
                         + CAWarPolicy.LEVEL_NAMES[Math.max(0, Math.min(CAWarPolicy.LEVEL_NAMES.length - 1, s.warLevel))]
-                        + " from War fleets " + s.warMode + ", " + s.factionStance().size() + " faction stance(s) from your priorities"
+                        + " from War fleets " + s.warMode + ", " + s.factionStance().size() + " faction goal(s) from your priorities"
                         + (s.noWarRetake ? ", retaking lost colonies off until you turn it on" : "") + (ok ? "" : "; a step failed, see above"));
             } catch (Throwable ignored) { }
         }

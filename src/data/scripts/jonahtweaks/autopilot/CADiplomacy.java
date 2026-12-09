@@ -68,7 +68,7 @@ public class CADiplomacy {
                 Long at = c.getPlayerVisibleTimestamp();
                 if (CALog.once("dip:offer:" + f.getId() + ":" + (at == null ? 0L : at)))
                     CALog.advise(f.getDisplayName() + ": " + lower(what) + " in the intel, for you. " + advice(d, f, st) + "."
-                            + (old ? " Stance " + CAStance.name(st) + " is from your 0.2.45 priority. Set it on the War page to let Autopilot answer." : ""));
+                            + (old ? " Goal " + CAStance.name(st) + " is from your 0.2.45 priority. Set it on the War page to let Autopilot answer." : ""));
             }
         }
     }
@@ -143,7 +143,7 @@ public class CADiplomacy {
         makeHostile(f);
         d.warDeclared().put(f.getId(), Global.getSector().getClock().getTimestamp());
         d.warAuthorized().add(f.getId());
-        CALog.did(f.getDisplayName() + ": war declared (" + CAStance.name(s.stanceOf(f.getId())) + ", War level " + CAWarPolicy.levelName(s.warLevel)
+        CALog.did(f.getDisplayName() + ": war declared (goal " + CAStance.name(s.stanceOf(f.getId())) + ", War level " + CAWarPolicy.levelName(s.warLevel)
                 + "). Alliances vote on joining.", true);
         return null;
     }
@@ -189,8 +189,9 @@ public class CADiplomacy {
      * own cap ("your War level holds Destroy there, and Destroy allows up to Scorched"), or the stance is the limit. Pure.
      */
     static String limitText(String stance, int eff, int cap) {
-        if (eff < cap) return "your War level holds " + stance + " there, and " + stance + " allows up to " + CAWarPolicy.levelName(cap);
-        return stance + " allows up to " + CAWarPolicy.levelName(eff);
+        // 0.3.59.0: "the goal" in front: a goal and a War level share the name Conquer
+        if (eff < cap) return "your War level holds it there, and the goal " + stance + " allows up to " + CAWarPolicy.levelName(cap);
+        return "the goal " + stance + " allows up to " + CAWarPolicy.levelName(eff);
     }
 
     static String names(Alliance a) {
@@ -214,7 +215,7 @@ public class CADiplomacy {
             int st = s.stanceOf(fid);
             if (!CAStance.wantsWar(st)) {
                 d.warAuthorized().remove(fid);
-                CALog.quiet(f.getDisplayName() + ": war confirmation cleared (stance now " + CAStance.name(st) + ")");   // 0.3.0.9: status, starsector.log only
+                CALog.quiet(f.getDisplayName() + ": war confirmation cleared (goal now " + CAStance.name(st) + ")");   // 0.3.0.9: status, starsector.log only
                 continue;
             }
             if (f.isHostileTo(Factions.PLAYER) || level < CAWarPolicy.RETALIATE) continue;

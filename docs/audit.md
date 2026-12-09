@@ -35,10 +35,10 @@
 
 ## War and diplomacy (Nexerelin)
 
-- It can raid, blockade, invade and bombard other factions' markets. By default the War level is Retaliate, every stance is Auto and bombardment isn't authorized. War fleets act in every colony mode, Advisor included.
+- It can raid, blockade, invade and bombard other factions' markets. By default the War level is Retaliate, every faction goal is Strike back and bombardment isn't authorized. War fleets act in every colony mode, Advisor included.
 - Fleet requests cost Nexerelin's price and fleet request points. Retakes, raids, blockades from Hold them down and invasions add the fee level times 10% of the price.
-- Saturation bombardment of a Destroy capital (War level Scorched, authorized) costs fleet points x 400 plus fuel plus the fee, from surplus credits only, one at a time and 120 days apart. It has the same reputation penalties as one done in person, plus Nexerelin's infamy.
-- It only declares war on factions with an Enemy or Destroy stance, one in 30 days, and not while you hold a commission or use Low profile.
+- Saturation bombardment of an Obliterate faction's capital (War level Scorched, authorized) costs fleet points x 400 plus fuel plus the fee, from surplus credits only, one at a time and 120 days apart. It has the same reputation penalties as one done in person, plus Nexerelin's infamy.
+- It only declares war on factions you set to Conquer or Obliterate, one in 30 days, and not while you hold a commission or use Low profile.
 - Stand down and Recall all cancel its own operations with Nexerelin's refund by stage, but fleet request points and the fee aren't refunded.
 - Autonomy uses Nexerelin's grant and revoke with its unrest, and it's Recommend only by default. Taking it back at a conquered colony waits while the unrest would put the colony under the floor.
 
@@ -49,9 +49,9 @@
 - It doesn't touch buildings, items or augments you locked or installed, your research queue, or agents you didn't hand over.
 - It doesn't open network connections, start threads or processes, or write any file except its Diagnostics report (`saves/common/colony_autopilot_diagnostics.json.data`).
 - With Console Commands installed it adds `ac_report`, `ac_why <colony>`, `ac_undo` and `ac_needs`, and all they do is read your colonies or write that same report.
-- It doesn't attack Ally, Friendly or Neutral factions, allies, your commissioner, or a faction with a ceasefire. A faction you set to Enemy or Destroy and declared war on is made hostile again when the war ends, ceasefire or not, at most once in 30 days. Offensives only go against hostile factions that the War level and stance allow, and agents only use sabotage, rebellion and lower relations on hostile factions.
+- It doesn't attack Ally, Befriend or Leave alone factions, allies, your commissioner, or a faction with a ceasefire. A faction you set to Conquer or Obliterate and declared war on is made hostile again when the war ends, ceasefire or not, at most once in 30 days. Offensives only go against hostile factions that the War level and goal allow, and agents only use sabotage, rebellion and lower relations on hostile factions.
 - It doesn't start a war without the War page's Declare war confirmation, bombard without Authorize bombardment, or invade while you hold a commission.
-- It doesn't raise the War level, set a stance, turn on Auto-expansion or authorize bombardment by itself.
+- It doesn't raise the War level, set a faction goal, turn on Auto-expansion or authorize bombardment by itself.
 - It doesn't found a colony past the colony limit without an administrator, or use Nexerelin autonomy to get around the limit.
 
 ## What's saved
@@ -69,4 +69,4 @@
 - It takes out its data, intel, scripts and listeners, the Autopilot Storage tab, the retired condition, enforcer marks on fleets and market memory keys. Then the save is flagged (`$ac_removalDone`) and Auto Colonies does nothing in it, so just save, quit and remove the mod.
 - To undo it, turn the setting off. In the same session, the save's data, replaced cores and administrators come back. After a load, it starts fresh with every colony Off, and without LunaLib you'll need to load an earlier save.
 
-To stop it without removing it, set every colony, War, New colonies, Extras, every money ladder rung, agents, autonomy, emergency defense fleets and Storage logistics to Off, Capital to None and every faction stance to Auto. It still accepts ceasefire and peace offers from Ally, Friendly and Neutral factions.
+To stop it without removing it, set every colony, War, New colonies, Extras, every money ladder rung, agents, autonomy, emergency defense fleets and Storage logistics to Off, Capital to None and every faction goal to Strike back. It still accepts ceasefire and peace offers from Ally, Befriend and Leave alone factions.

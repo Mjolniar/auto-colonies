@@ -197,7 +197,7 @@ public final class CATheme {
             // 0.3.0.0 (WS-F3): diplomacy (CADiplomacy offers, CAWar's stance line, CAIndEvo ambassadors, CASpies relations
             // agents), ahead of BUILD, INSTALL and WAR, which their wording also matches
             // 0.3.1.0: a stance line may end with a period; an offer "in the intel, for you" (THE FORMAT's wording)
-            {"^war: (?=.* stance [a-z]+\\.?$)", "DIPLO", true},
+            {"^war: (?=.* goal [a-z ]+\\.?$)", "DIPLO", true},   // 0.3.59.0: "goal", and names of two words
             {"offer (accepted|rejected|waits|in the intel)|alliance offer|war confirmation cleared|ambassador|raise relations", "DIPLO", false},
             {"(^| )building ", "BUILD", true},
             {"(^| )upgrading to ", "UPGRADE", true},

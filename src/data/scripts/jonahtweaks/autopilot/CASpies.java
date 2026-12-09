@@ -395,7 +395,7 @@ public class CASpies {
         CABudget.pay(s, null, cost, 0f, 0f);   // 0.3.0.0 (C12 fix): the cost leaves the credits here, once
         CALog.forget(key);
         CALog.did("Agents: " + name(a) + " sent to instigate a rebellion at " + m.getName() + " (" + Misc.getDGSCredits(cost) + "). "
-                + m.getFaction().getDisplayName() + ", Destroy. Next invasion target.");
+                + m.getFaction().getDisplayName() + ", Obliterate. Next invasion target.");
         return true;
     }
 

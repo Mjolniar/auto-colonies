@@ -22,7 +22,21 @@ package data.scripts.jonahtweaks.autopilot;
  */
 public class CAStance {
     public static final int ALLY = -3, FRIENDLY = -2, NEUTRAL = -1, AUTO = 0, RIVAL = 1, ENEMY = 2, DESTROY = 3;
-    public static final String[] NAMES = {"Ally", "Friendly", "Neutral", "Auto", "Rival", "Enemy", "Destroy"};
+    /**
+     * 0.3.59.0: the names shown everywhere are the War page's goals. Until then the log, the Settings page, LunaLib and the
+     * Factions page said Friendly, Neutral, Auto, Rival, Enemy and Destroy for the same seven values. The constants keep
+     * their names; nothing saved changes.
+     */
+    public static final String[] NAMES = {"Ally", "Befriend", "Leave alone", "Strike back", "Hold down", "Conquer", "Obliterate"};
+    /** Hover text on the War page's and the Factions page's first line: what each goal does. */
+    public static final String[] MEANINGS = {
+            "Ally: relations raised first. Not attacked.",
+            "Befriend: relations raised to your stop line. Not attacked.",
+            "Leave alone: relations raised while under 0. Not attacked.",
+            "Strike back: hit after it attacks you.",
+            "Hold down: raids and blockades.",
+            "Conquer: invasions. Ceasefires rejected.",
+            "Obliterate: invasions and bombardment. Ceasefires rejected."};
 
     /** Relations past this are never reached (they run -1 to 1): "never stop raising". */
     public static final float NEVER_STOP = 2f;

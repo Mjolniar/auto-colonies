@@ -143,8 +143,8 @@ public final class CALunaSync {
         preset("p_newcol", "New colonies", CAPresets.NEW_COLONIES, "Idle capital is converted into new charters. Under Ask first, each founding is held for administrator "
                 + "approval.");
         tab = GENERAL;
-        preset("p_war", "War", CAPresets.WAR, "War fleet authority is set here and capped by faction stances. Defend sends relief, Retaliate raids attackers "
-                + "and retakes lost colonies, Hold them down raids anything at Rival and up, Conquer invades and Scorched "
+        preset("p_war", "War", CAPresets.WAR, "War fleet authority is set here and capped by faction goals. Defend sends relief, Retaliate raids attackers "
+                + "and retakes lost colonies, Hold them down raids anything at Hold down and up, Conquer invades and Scorched "
                 + "bombards. Without Nexerelin, Defend dispatches the autopilot's own defense fleets, and higher levels require "
                 + "Nexerelin.");
 
@@ -180,17 +180,17 @@ public final class CALunaSync {
 
         header("security", "Security and diplomacy");
         radio("spy", "Agents", "spyMode", CASettings.SPY_NAMES, "Agents are assigned to security and relations, and offense adds sabotage. Requires Nexerelin.");
-        bool("amb", "Ambassadors", "disableAmbassadors", true, "Ambassadors are hired and installed, with Ally and Friendly factions served first. Requires Industrial "
+        bool("amb", "Ambassadors", "disableAmbassadors", true, "Ambassadors are hired and installed, with Ally and Befriend factions served first. Requires Industrial "
                 + "Evolution.");
-        text("picks", "Faction stances and this save's picks, the capital, refit hub, sell hub and offense target, are set on the "
-                + "Autopilot panel's Settings page.");
+        text("picks", "Faction goals are set on the Autopilot panel's War page. This save's picks, the capital, refit hub, sell hub and "
+                + "offense target, are set on its Settings page.");
 
         tab = GENERAL;
         header("interface", "Interface");
         radio("screenlog", "On-screen log", "screenLog", CALog.SCREEN_NAMES, "Short-form notices are displayed on screen, and the complete record is retained on the Log page.");
 
         header("reset", "Reset");
-        r = row(BOOL, "reset", "Reset to recommended", "When ticked and saved, settings return to the empire mode's defaults. Low profile, faction stances and this "
+        r = row(BOOL, "reset", "Reset to recommended", "When ticked and saved, settings return to the empire mode's defaults. Low profile, faction goals and this "
                 + "save's picks are retained, other changes in the same save apply after the reset, and the box then unticks "
                 + "itself.");
         r.get = s -> Boolean.FALSE;
@@ -308,7 +308,7 @@ public final class CALunaSync {
         header("adv_people", "People and diplomacy");
         bool("admin", "Administrator hiring", "adminHiring", false, "Administrators are hired for colonies without one.");
         bool("adminopt", "Assign administrators optimally", "adminOptimal", false, "Each administrator is assigned where their skills return the most.");
-        radio("ambfocus", "Among equal stances, first", "ambassadorFocus", CASettings.FOCUS_NAMES, "Ambassadors and agents serve these factions first among equal stances. Requires Industrial Evolution or "
+        radio("ambfocus", "Among equal goals, first", "ambassadorFocus", CASettings.FOCUS_NAMES, "Ambassadors and agents serve these factions first among equal goals. Requires Industrial Evolution or "
                 + "Nexerelin.");
         radio("ambstop", "Stop raising relations at", "ambassadorStopAt", CASettings.STOP_NAMES, "Relations are raised no further than this level. Requires Industrial Evolution or Nexerelin.");
         bool("spyhire", "Recruit agents", "spyNoHiring", true, "Agents are recruited automatically. Requires Nexerelin.");
@@ -323,7 +323,7 @@ public final class CALunaSync {
                 + "miners, pilgrims, mercenaries and other factions' patrols are sent home, farthest from you first. Your fleets, hostiles and "
                 + "mission fleets stay.");
         bool("warretake", "Retake your lost colonies", "noWarRetake", true, "Active at Retaliate and up. Requires Nexerelin.");
-        bool("warrivals", "Top hostile threat as Rival", "warAutoRivals", false, "The highest hostile threat is treated as a Rival. Requires Nexerelin.");
+        bool("warrivals", "Pick a rival for me", "warAutoRivals", false, "The highest hostile threat on Strike back is treated as Hold down. Requires Nexerelin.");
         radio("warconq", "Conquered colonies start in", "conqueredMode", CASettings.CONQUERED_NAMES, "Conquered colonies begin in this mode. Requires Nexerelin.");
         // 0.3.34.0 (GitHub #2)
         radio("conqtd", "Conquered colonies: Take down buildings", "conqTakeDown", CAConquered.TAKE_DOWN_NAMES, "Colonies you conquered (they started "

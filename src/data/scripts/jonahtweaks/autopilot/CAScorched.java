@@ -182,11 +182,11 @@ public class CAScorched {
             MarketAPI cap = capital(f);
             // 0.3.0.0 (fix, 06 section 4.7): a capital bombarded in the last BOMBED_DAYS isn't bombarded again; it's invaded
             // first while its industries are disrupted (CAConquest.targets)
-            if (cap != null && !CAWar.oursAt(cap) && !bombedRecently(p.d, cap)) cands.add(plan(p.s, cap, "Destroy: " + f.getDisplayName() + "'s capital"));
+            if (cap != null && !CAWar.oursAt(cap) && !bombedRecently(p.d, cap)) cands.add(plan(p.s, cap, "Obliterate: " + f.getDisplayName() + "'s capital"));
             if (p.s.scorchedTargets == 1) {
                 for (MarketAPI sm : Misc.getFactionMarkets(f)) {
                     if (sm == cap || !CAWar.targetable(sm) || sm.getSize() > destroySize() || CAWar.oursAt(sm)) continue;
-                    Plan bomb = plan(p.s, sm, "Destroy: " + f.getDisplayName() + ", size " + sm.getSize());
+                    Plan bomb = plan(p.s, sm, "Obliterate: " + f.getDisplayName() + ", size " + sm.getSize());
                     CAConquest.Plan inv = CAConquest.plan(p.s, sm, CAWarPolicy.INVASION);
                     if (inv.cost + inv.fee > bomb.cost + bomb.fee) cands.add(bomb);   // only where invading costs more
                 }
@@ -368,7 +368,7 @@ public class CAScorched {
     /** Lines for the authorization confirmation: what each bombardment costs you. */
     static List<String> preview() {
         List<String> out = new ArrayList<String>();
-        out.add("At War level Scorched, Auto Colonies sends a bombardment fleet at each Destroy faction's capital"
+        out.add("At War level Scorched, Auto Colonies sends a bombardment fleet at each Obliterate faction's capital"
                 + (CAData.settings().scorchedTargets == 1 ? ", and at its markets of size " + destroySize() + " or less where invading costs more" : "") + ".");
         out.add("Size " + destroySize() + " or less: the colony is decivilized. Bigger: it loses one size, every industry is disrupted for a year or more, stability -10.");
         out.add("Each one costs you as in person: the victim -0.04 x size and Vengeful; factions that care about atrocities -0.02 x size and Hostile.");
