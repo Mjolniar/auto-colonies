@@ -517,6 +517,32 @@ public class CARich {
         } catch (Throwable t) { return new float[RUNGS.length]; }
     }
 
+    /**
+     * 0.3.55.0: what a rung the preset leaves out may spend this month: its share of the pool, within what the pool has
+     * left and free cash. Auto-expansion uses it under the Economy preset, whose order has no Expansion rung: with
+     * Auto-expansion on Auto the rung read 0 credits every day at 82,000,000 free cash.
+     */
+    public static float outsidePreset(int rung) {
+        try {
+            if (rung < 0 || rung >= RUNGS.length) return 0f;
+            CAData d = CAData.get();
+            float[] spent = spentNow(d);
+            float used = 0f;
+            for (int r = 0; r < RUNGS.length; r++) used += spentInPool(spent, r);
+            float free = CABudget.freeCash(d.settings);
+            return Math.min(outside(pool(), used, rung), Float.isNaN(free) ? 0f : Math.max(0f, free));
+        } catch (Throwable t) { return 0f; }
+    }
+
+    /** Pure (0.3.55.0): a left-out rung's share of the pool, within what the pool has left. */
+    static float outside(float pool, float used, int rung) {
+        if (!(pool > 0f) || rung < 0 || rung >= RUNGS.length) return 0f;
+        return Math.max(0f, Math.min(SHARE[rung] * pool, pool - Math.max(0f, used)));
+    }
+
+    /** Pure (0.3.55.0): the Save preset (CASettings.RICH_PRESET_NAMES), which pays for no expedition. */
+    static boolean saves(int preset) { return preset == 4; }
+
     /** Credits a rung may spend this month (0 when off or not reached). */
     public static float allowance(int rung) {
         if (rung < 0 || rung >= RUNGS.length) return 0f;

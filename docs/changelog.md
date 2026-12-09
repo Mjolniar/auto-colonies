@@ -1,5 +1,10 @@
 # Patch notes
 
+## 0.3.55.0 - 2026-12-09
+
+- Auto-expansion: Fixed expeditions never being paid for with What to buy on Economy. They use the Expansion rung's share of the month's pool.
+- Auto-expansion: With What to buy on Save, the status line says that Save pays for no expedition.
+
 ## 0.3.54.0 - 2026-12-09
 
 - Auto-expansion: Added a fourth Where choice, Anywhere surveyed. The Where setting is where it looks first. A scan with no planet that pays is followed by one a step wider, up to every planet you have fully surveyed. Low profile keeps to systems you hold.

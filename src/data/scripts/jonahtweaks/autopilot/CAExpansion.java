@@ -342,7 +342,11 @@ public class CAExpansion {
             }
             // the rung's allowance this month; a rung on Recommend only still has one (Ask first proposes within it)
             float a = 0f;
-            try { a = CARich.allowance(RUNG); } catch (Throwable ignored) { }
+            try {
+                if (CARich.inPreset(s.richPreset, RUNG)) a = CARich.allowance(RUNG);
+                else if (CARich.saves(s.richPreset)) { r.why = "What to buy is on Save, which pays for no expedition."; return r; }
+                else a = CARich.outsidePreset(RUNG);   // 0.3.55.0: Economy has no Expansion rung
+            } catch (Throwable ignored) { }
             r.available = Math.min(Math.max(0f, a), aboveReserve);
             return r;
         }
