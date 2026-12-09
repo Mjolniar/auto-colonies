@@ -64,18 +64,13 @@ public class CAScreenButton implements EveryFrameScript {
     static final float BIG_H = 32f, BIG_GAP = 6f, BIG_MIN_W = 300f;
     static final String OPEN = "ca:screen:open";
     static final String GRID_CLASS = "com.fs.starfarer.campaign.ui.marketinfo.IndustryListPanel";
-    static final String DIALOG_CLASS = "com.fs.starfarer.ui.newui.super", PARENT_CLASS = "com.fs.starfarer.ui.interfacenew",
-            LISTENER_CLASS = "com.fs.starfarer.ui.oo0O$o";
+    static final String DIALOG_CLASS = "com.fs.starfarer.ui.newui.super";
     /**
-     * {dialog, parent, listener} per game version, tried in order: 0.98a-RC8, 0.98.5a-RC4 (0.3.0.2), 0.98.5a-RC7 (0.3.9.0),
-     * 0.98.5a-RC8 (0.3.12.2), then 0.98.5a-RC9 (0.3.18.7).
+     * The game's custom dialog class per game version, tried in order: 0.98a-RC8, 0.98.5a-RC4 to RC9, then 0.98.5a-RC10
+     * (0.3.62.0). 0.3.62.0: its parent and listener types are read from its constructor (dialogParams); they were named
+     * here too, and changed in RC7, RC8, RC9 and RC10.
      */
-    static final String[][] DIALOG_SETS = {
-            {DIALOG_CLASS, PARENT_CLASS, LISTENER_CLASS},
-            {"com.fs.starfarer.ui.newui.O0oo", "com.fs.starfarer.ui.z", "com.fs.starfarer.ui.oo0O$o"},
-            {"com.fs.starfarer.ui.newui.O0oo", "com.fs.starfarer.ui.o000", "com.fs.starfarer.ui.public$o"},
-            {"com.fs.starfarer.ui.newui.O0oo", "com.fs.starfarer.ui.interfacenew", "com.fs.starfarer.ui.oo0O$o"},   // 0.3.12.2: 0.98.5a-RC8
-            {"com.fs.starfarer.ui.newui.O0oo", "com.fs.starfarer.ui.z", "com.fs.starfarer.ui.public$o"}};   // 0.3.18.7: 0.98.5a-RC9
+    static final String[] DIALOG_NAMES = {DIALOG_CLASS, "com.fs.starfarer.ui.newui.O0oo", "com.fs.starfarer.ui.newui.a"};
     static final Object NONE = new Object();
     static boolean noSpotLogged = false;
 
@@ -89,13 +84,20 @@ public class CAScreenButton implements EveryFrameScript {
     /** Looks up the game's custom dialog constructor and show() through `cl`, without running them; null when found, else why not. */
     static String link(ClassLoader cl) {
         String why = null;
-        for (String[] set : DIALOG_SETS) {
+        for (String name : DIALOG_NAMES) {
             try {
-                Class<?> dialog = Class.forName(set[0], false, cl), parentType = Class.forName(set[1], false, cl),
-                        listenerType = Class.forName(set[2], false, cl);
+                Class<?> dialog = Class.forName(name, false, cl);
                 MethodHandles.Lookup l = MethodHandles.publicLookup();
-                dialogNew = l.findConstructor(dialog, MethodType.methodType(void.class, float.class, float.class, CustomDialogDelegate.class, parentType, listenerType));
-                dialogShow = l.findVirtual(dialog, "show", MethodType.methodType(void.class, float.class, float.class));
+                MethodHandle made = null;
+                for (Class<?>[] p : CARefl.constructors(dialog)) {
+                    if (!dialogParams(p)) continue;
+                    made = l.findConstructor(dialog, MethodType.methodType(void.class, p));
+                    break;
+                }
+                if (made == null) throw new NoSuchMethodException(name + " has no (width, height, delegate, parent, listener) constructor");
+                MethodHandle show = l.findVirtual(dialog, "show", MethodType.methodType(void.class, float.class, float.class));
+                dialogNew = made;
+                dialogShow = show;
                 return null;
             } catch (Throwable t) {
                 dialogNew = dialogShow = null;
@@ -103,6 +105,12 @@ public class CAScreenButton implements EveryFrameScript {
             }
         }
         return why;
+    }
+
+    /** Pure (0.3.62.0): the custom dialog's constructor: width, height, the delegate, then its parent and its listener. */
+    static boolean dialogParams(Class<?>[] p) {
+        return p != null && p.length == 5 && p[0] == float.class && p[1] == float.class && p[2] == CustomDialogDelegate.class
+                && !p[3].isPrimitive() && !p[4].isPrimitive();
     }
 
     /** Whether the dialog is there to open (looked up once a session). */

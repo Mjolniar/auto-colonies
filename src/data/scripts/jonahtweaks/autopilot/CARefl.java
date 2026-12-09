@@ -12,7 +12,7 @@ import java.lang.invoke.MethodType;
  * The results are the same as plain reflection.
  */
 public final class CARefl {
-    static final MethodHandle GET_METHOD, GET_FIELD, INVOKE, FIELD_GET, FIELD_SET, DECLARED_FIELDS, SET_ACCESSIBLE, FIELD_NAME;
+    static final MethodHandle GET_METHOD, GET_FIELD, INVOKE, FIELD_GET, FIELD_SET, DECLARED_FIELDS, SET_ACCESSIBLE, FIELD_NAME, CONSTRUCTORS, CTOR_PARAMS;
     static {
         try {
             Class<?> method = Class.forName("java.lang.reflect.Method", false, null);
@@ -28,6 +28,10 @@ public final class CARefl {
             DECLARED_FIELDS = l.findVirtual(Class.class, "getDeclaredFields", MethodType.methodType(fieldArray));
             SET_ACCESSIBLE = l.findVirtual(field, "setAccessible", MethodType.methodType(void.class, boolean.class));
             FIELD_NAME = l.findVirtual(field, "getName", MethodType.methodType(String.class));
+            // 0.3.62.0: a class's public constructors and their parameter types (CAScreenButton reads the game's dialog constructor)
+            Class<?> ctor = Class.forName("java.lang.reflect.Constructor", false, null);
+            CONSTRUCTORS = l.findVirtual(Class.class, "getConstructors", MethodType.methodType(Class.forName("[Ljava.lang.reflect.Constructor;", false, null)));
+            CTOR_PARAMS = l.findVirtual(ctor, "getParameterTypes", MethodType.methodType(Class[].class));
         } catch (Throwable t) {
             throw new ExceptionInInitializerError(t);
         }
@@ -153,6 +157,14 @@ public final class CARefl {
     public static Object construct(Class<?> c, Class<?>[] params, Object... args) throws Exception {
         try { return MethodHandles.publicLookup().findConstructor(c, MethodType.methodType(void.class, params)).invokeWithArguments(args); }
         catch (Throwable t) { throw wrap(t); }
+    }
+
+    /** 0.3.62.0: the parameter types of each public constructor of c (Class.getConstructors). */
+    public static java.util.List<Class<?>[]> constructors(Class<?> c) throws Exception {
+        java.util.List<Class<?>[]> out = new java.util.ArrayList<Class<?>[]>();
+        try { for (Object k : (Object[]) CONSTRUCTORS.invoke(c)) out.add((Class<?>[]) CTOR_PARAMS.invoke(k)); }
+        catch (Throwable t) { throw wrap(t); }
+        return out;
     }
 
     /** A public no-argument method by name, e.g. call(panel, "getChildrenCopy"). */

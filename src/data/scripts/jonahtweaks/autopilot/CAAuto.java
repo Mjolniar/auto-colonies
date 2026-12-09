@@ -195,7 +195,7 @@ public class CAAuto {
         if (mods.isModEnabled(CAVulpoids.MOD)) CAStep.run("Vulpoid workforces", () -> CAVulpoids.run(auto));
         if (mods.isModEnabled("nexerelin")) CAStep.run("tribute demands", () -> CATribute.run(auto));
         CAStep.guard("fleet limit", () -> CAFleetLimit.daily());   // 0.3.16.5: small fleets past the limit go home, every day
-        CAStep.guard("Tech-Mining finds listener", () -> CATechMining.Finds.ensure());   // 0.3.16.7: transient, so added again after a load
+        CAStep.guard("Tech-Mining finds listener", () -> CATechMining.listen());   // 0.3.16.7: transient, so added again after a load
         if (mods.isModEnabled("nexerelin")) {
             // 0.3.0.0 (A0 fix): emergencies keep trying every day (guarded, never stopped for the session)
             CAStep.guard("emergency defense step", () -> { if (mods.isModEnabled("nexerelin") && CACompat.linked("CADefense")) CADefense.run(managed); });

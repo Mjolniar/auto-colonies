@@ -35,8 +35,36 @@ import java.util.TreeSet;
 public final class CALunaSync {
     private CALunaSync() { }
 
-    public static final String MOD = "jonah_tweaks", LUNA = "lunalib";
+    public static final String MOD = "auto_colonies", LUNA = "lunalib";
     static final String FILE = "LunaSettings/" + MOD + ".json";
+    /** 0.3.62.0: the mod id before. LunaLib keeps a mod's values in a file named by its id. */
+    static final String OLD_MOD = "jonah_tweaks", OLD_FILE = "LunaSettings/" + OLD_MOD + ".json";
+
+    /**
+     * 0.3.62.0, onApplicationLoad: the values saved under the old mod id move to the new id's file, once (the old file is
+     * deleted after). LunaLib writes a file of defaults for the new id when it loads; the old values replace those.
+     */
+    static void carryOver() {
+        try {
+            com.fs.starfarer.api.SettingsAPI st = Global.getSettings();
+            if (!st.fileExistsInCommon(OLD_FILE)) return;
+            String old = null;
+            try { old = st.readTextFileFromCommon(OLD_FILE); } catch (Exception ignored) { }
+            if (carries(old)) st.writeTextFileToCommon(FILE, old);
+            st.deleteTextFileFromCommon(OLD_FILE);
+            CADiagnostics.LOG.info(CADiagnostics.TAG + "LunaLib settings moved from " + OLD_MOD + " to " + MOD);
+        } catch (Throwable t) {
+            CADiagnostics.LOG.warn(CADiagnostics.TAG + "LunaLib settings could not be moved to the new mod id", t);
+            return;
+        }
+        try { reload(); } catch (Throwable ignored) { }   // LunaLib may not have loaded yet; it reads the file when it does
+    }
+
+    /** Pure: the old file has values to carry: a JSON object with a key. */
+    static boolean carries(String text) {
+        if (text == null || text.trim().isEmpty()) return false;
+        try { return new JSONObject(text).length() > 0; } catch (Throwable t) { return false; }
+    }
     static final String SEEDED = "ca__seeded", SETUP = "ca__setup", PLAYER_SET = "ca__playerSet", PLAYER_ROWS = "ca__playerRows";
     /** 0.3.8.7: the values of the last sync, as a JSON string, so a load can tell what a save in the menu with no game loaded changed. */
     static final String LAST = "ca__last";
@@ -140,8 +168,8 @@ public final class CALunaSync {
         preset("p_extras", "Extras", CAPresets.EXTRAS, "Mod buildings and features are governed here, including stable locations, measured mod buildings, trade "
                 + "contracts, research, special project supply, megastructures, station augments, RAT settlement, IndEvo "
                 + "automation and Antimatter Stabilizers.");
-        preset("p_newcol", "New colonies", CAPresets.NEW_COLONIES, "Idle capital is converted into new charters. Under Ask first, each founding is held for administrator "
-                + "approval.");
+        preset("p_newcol", "New colonies", CAPresets.NEW_COLONIES, "Idle capital is converted into new charters. Under Ask first, the administrator picks the planet from three "
+                + "candidates.");
         tab = GENERAL;
         preset("p_war", "War", CAPresets.WAR, "War fleet authority is set here and capped by faction goals. Defend sends relief, Retaliate raids attackers "
                 + "and retakes lost colonies, Hold them down raids anything at Hold down and up, Conquer invades and Scorched "
@@ -873,6 +901,7 @@ public final class CALunaSync {
 
     /** onApplicationLoad: the listener for saves in LunaLib's menu. */
     public static void register() {
+        carryOver();
         if (!Global.getSettings().getModManager().isModEnabled(LUNA)) return;
         CALunaLink.register();
     }

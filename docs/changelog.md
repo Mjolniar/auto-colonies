@@ -1,5 +1,29 @@
 # Patch notes
 
+## 0.3.62.0 - 2026-12-09
+
+- Mod id: Changed from jonah_tweaks to auto_colonies. After updating, tick Auto Colonies again in the launcher or TriOS.
+- Mod id: Saves made under the old id load. The load screen shows the game's notice that a mod is no longer enabled.
+- Mod id, LunaLib: Settings saved under the old id move to the new id when the game starts.
+- Mod id: Auto Outfitting, Easy Sector and AI Hotfixes are found under their old and new ids.
+- Compatibility: Added support for Starsector 0.98.5a-RC10. Starsector 0.98a and 0.98.5a up to RC9 still work.
+- Colony screen button: Fixed the button missing on 0.98.5a-RC10. The dialog's parent and listener types are read from the game.
+- Compatibility, 0.98a: Objective crews and new stable locations build on 0.98a. The game's build calls are reached by name.
+- Compatibility, 0.98a: The Domain-grade Parts estimate and Tech-Mining's report getters are reached by name.
+- Tech-Mining finds: Requires Starsector 0.98.5a. On 0.98a the finds stay in Storage.
+- mod_info: gameVersion is 0.98.5a-RC10. The launcher shows its version warning on older 0.98 builds and the mod can be enabled.
+- New colonies, Ask first: A pop-up lists the three best planets with the founding cost, the terraforming cost and days, and the monthly worth. Options: found a colony on one of them, ask again in 90 days, ask again in a year. The single proposal in Approvals is removed.
+- New colonies, candidates: A planet is a candidate when it pays back within 60 months, or when founding and terraforming it fits your money. The projection counts each hazard condition a Terraforming Made Easy project removes, the prices of the projects and their structures, their days, and the planet's loss until they finish. The outlay may take half of the credits over the reserve plus the net income of those months.
+- New colonies, candidates: With Endgame economy on or at the Rich tier, an affordable planet worth under 10,000 credits a month is a candidate. Candidates are ranked by their worth after terraforming.
+- New colonies, candidates: The terraforming projection is counted only while Surplus terraforming is on and a surplus line is set.
+- New colonies, war: During a siege or a Nexerelin invasion, expeditions go to planets in systems you hold. Expeditions to other systems wait.
+- New colonies, claims: A hostile faction's claim or larger holding does not block a planet in a system you hold.
+- Profile: Low profile and Normal set New colonies to Ask first. They were Off and Auto. A save on either profile moves to Ask first once. A New colonies row set by hand stays.
+- Profile, High profile: With New colonies on Auto, expeditions leave every 30 days, two can be under way, and the outlay may take 80% of the money in reach.
+- Tier 5, Autarch armada: Fixed the fleet being cut to 30 ships, about 240 fleet points. The ship limit is one per 5 fleet points.
+- Trade contracts: A good whose contract missed a delivery takes no new contract for 180 days.
+- Log: The "Next expedition in N days" status line is written to starsector.log once per wait.
+
 ## 0.3.61.0 - 2026-12-09
 
 - Tier 5, Trade nexus: Added. Managed colonies get 30% more accessibility. Upkeep is 5,000 credits a colony each month.

@@ -58,7 +58,7 @@ import java.util.*;
 public final class CAStationFit {
     private CAStationFit() { }
 
-    static final String ABILITY = "stationFit", AO_MOD = "jonahs_auto_outfitting", OPTION = "jao_optimal_any_goal";
+    static final String ABILITY = "stationFit", AO_MOD = "jonahs_auto_outfitting", AO_MOD_NOW = "auto_outfitting", OPTION = "jao_optimal_any_goal";
     static final String PLUGIN = "data.scripts.jonahsautooutfitting.JAOAutofitPlugin";
     static final String TAG = "ca_stationfit";
     /** 0.3.18.6: Auto Outfitting's augment tag prefix on a station's root variant ("jao_augment:" + augment id). */
@@ -465,7 +465,7 @@ public final class CAStationFit {
     /** 0.3.19.1: the plugin, the copies and the delegate for a plan of this station, with the augment tags on. */
     static Prep prepare(MarketAPI m, FleetMemberAPI fm, FactionAPI f) {
         AutofitPlugin p = null;
-        if (Global.getSettings().getModManager().isModEnabled(AO_MOD)) {
+        if (CAMods.onEither(AO_MOD_NOW, AO_MOD)) {   // 0.3.62.0: either id
             Object o = null;
             try { o = Global.getSettings().getInstanceOfScript(PLUGIN); } catch (Throwable ignored) { }
             if (o instanceof AutofitPlugin) p = (AutofitPlugin) o;

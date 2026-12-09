@@ -85,6 +85,20 @@ public final class CATechMining {
      * CAItems installs them. Blueprints, weapons, cores and everything else stay in Storage. Setting: Tech-Mining finds to
      * Autopilot Storage (CASettings.techFindsKeep). Any Tech-Mining, with or without SBTM.
      */
+    static Boolean listener;
+
+    /**
+     * 0.3.62.0: adds the listener when the game has CustomProductionListener (0.98.5a). Starsector 0.98a doesn't, and
+     * Tech-Mining's finds stay in Storage there. Finds is only loaded after this check.
+     */
+    static void listen() {
+        if (listener == null) {
+            try { Class.forName("com.fs.starfarer.api.campaign.listeners.CustomProductionListener", false, CATechMining.class.getClassLoader()); listener = true; }
+            catch (Throwable t) { listener = false; }
+        }
+        if (listener) Finds.ensure();
+    }
+
     public static class Finds implements CustomProductionListener {
         /** Adds the listener unless this session has it (transient: addListener(x, true)). */
         public static void ensure() {
@@ -99,10 +113,13 @@ public final class CATechMining {
         }
     }
 
-    static void move(ProductionReportIntel intel) {
+    static void move(ProductionReportIntel intel) throws Exception {
         CASettings s = CAData.settings();
-        if (s == null || s.techFindsKeep || intel == null || intel.getData() == null) return;
-        MarketAPI gp = intel.getGatheringPoint();
+        if (s == null || s.techFindsKeep || intel == null) return;
+        // 0.3.62.0: both getters by name (0.98.5a added them)
+        ProductionReportIntel.ProductionData found = (ProductionReportIntel.ProductionData) CARefl.invoke(CARefl.method(ProductionReportIntel.class, "getData"), intel);
+        if (found == null) return;
+        MarketAPI gp = (MarketAPI) CARefl.invoke(CARefl.method(ProductionReportIntel.class, "getGatheringPoint"), intel);
         if (gp == null || !CAStores.holds(gp)) return;
         CargoAPI storage = Misc.getStorageCargo(gp);
         if (storage == null) return;
@@ -113,7 +130,7 @@ public final class CATechMining {
         }
         CargoAPI to = CAStores.of(gp);
         List<String> names = new ArrayList<String>();
-        for (Map.Entry<String, CargoAPI> e : intel.getData().data.entrySet()) {
+        for (Map.Entry<String, CargoAPI> e : found.data.entrySet()) {
             if (e.getValue() == null || !titles.contains(e.getKey())) continue;
             for (CargoStackAPI st : e.getValue().getStacksCopy()) {
                 if (!st.isSpecialStack()) continue;

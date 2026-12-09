@@ -83,8 +83,8 @@ public final class CARuins {
     static float coresOver(float corePrice, float cores, float months) { return months <= 0f ? 0f : corePrice * Math.max(0f, cores) / months; }
 
     /** 0.3.39.0: the restoration results UAF ships differ without the Fixes mod (jonahs_fixes): upkeep up, core facilities uncapped. */
-    static final String FIXES = "jonahs_fixes";
-    static boolean fixes() { return CAMods.on(FIXES); }
+    static final String FIXES = "jonahs_fixes", FIXES_NOW = "ai_hotfixes";   // 0.3.62.0: either id
+    static boolean fixes() { return CAMods.onEither(FIXES_NOW, FIXES); }
 
     /**
      * Pure (0.3.39.0): an upkeep result's share of the colony's upkeep saved a month. UAF ships it as modifyFlat on the upkeep

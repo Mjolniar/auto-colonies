@@ -417,13 +417,14 @@ public class CAIntel extends BaseIntelPlugin {
         CATheme.heading(t, "Mjolniar's mods", 0f);
         for (String[] m : CALogWatch.MODS) {
             String ver = null;
-            try { ver = mm.getModSpec(m[2]).getVersion(); } catch (Throwable ignored) { }
+            String id = CAMods.either(m[3], m[2]);   // 0.3.62.0: the id the game has, the new one or the one before
+            try { ver = mm.getModSpec(id).getVersion(); } catch (Throwable ignored) { }
             if (ver == null) continue;   // not installed: nothing to show
-            if (!mm.isModEnabled(m[2])) { t.addPara("%s: installed and disabled", 6f, gray, m[1]); continue; }   // 0.3.8.6: plain wording
+            if (!mm.isModEnabled(id)) { t.addPara("%s: installed and disabled", 6f, gray, m[1]); continue; }   // 0.3.8.6: plain wording
             int[] c = CALogWatch.counts(m[0]);
             t.addPara("%s " + CALog.esc(ver) + ": %s warnings, %s errors this session", 6f, c[0] + c[1] > 0 ? bad : hl, m[1], "" + c[0], "" + c[1]);
             String status;
-            if (m[2].equals(CASync.MOD_ID)) {
+            if (m[3].equals(CASync.MOD_ID)) {
                 status = CAItems.autoMarkets().size() + " Auto colonies, " + (CABreaker.tripped().size() + CAStep.broken().size()) + " actions paused, "
                         + CADiagnostics.count(CADiagnostics.Level.QUARANTINED) + " quarantined, surplus " + CASurplus.lineName(CAData.settings()).toLowerCase();
             } else {

@@ -16,6 +16,12 @@ import java.util.*;
 public class CAEngine {
 
     /** Vanilla buildings the engine has formulas for; everything else is never acted on. */
+    /** 0.3.62.0: CommoditySpecAPI.getSellPriceMult by name: Starsector 0.98a doesn't have it (1 there). */
+    static float sellPriceMult(com.fs.starfarer.api.campaign.econ.CommoditySpecAPI c) {
+        try { return ((Number) CARefl.invoke(CARefl.method(com.fs.starfarer.api.campaign.econ.CommoditySpecAPI.class, "getSellPriceMult"), c)).floatValue(); }
+        catch (Throwable t) { return 1f; }
+    }
+
     static final Set<String> VANILLA = new HashSet<String>(Arrays.asList(
             "farming", "aquaculture", "mining", "techmining", "refining", "lightindustry", "heavyindustry",
             "orbitalworks", "fuelprod", "spaceport", "megaport", "waystation", "patrolhq", "militarybase",
@@ -1194,7 +1200,7 @@ public class CAEngine {
             if (!(units >= 0.5f)) return;
             p.partsAdded = units;   // 0.3.2.0: the parts floor (CAFloors) counts them while the fleet's repair need is open
             // parts earn no income: counted at PARTS_VALUE_SHARE of their sell price, a tie-breaker for the d-mod repairs they allow
-            float v = units * parts.getBasePrice() * parts.getSellPriceMult() * CATuning.PARTS_VALUE_SHARE;
+            float v = units * parts.getBasePrice() * sellPriceMult(parts) * CATuning.PARTS_VALUE_SHARE;
             if (!(v > 0f)) return;
             p.fx[0] += v;
             p.lines.add("Domain-grade Parts: about " + Math.round(units) + " more a month in its market, counted as " + Misc.getDGSCredits(v)

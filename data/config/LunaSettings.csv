@@ -16,7 +16,7 @@ ca_lowprofile,Low profile,Boolean,false,,"Colony crises advance slower in exchan
 ca_p_spend,Spending,Radio,Normal,"Thrifty, Normal, Lavish, Mode default, Custom","Monthly expenditure is allocated from net income and savings. Thrifty allocates 30%% and 5%%, Normal 50%% and 15%%, and Lavish 80%% and 30%%, with the per-project ceiling scaled to half, all or twice net income.",,,
 ,,,,,,,,
 ca_p_extras,Extras,Radio,Mode default,"Auto, Recommend only, Off, Mode default, Custom","Mod buildings and features are governed here, including stable locations, measured mod buildings, trade contracts, research, special project supply, megastructures, station augments, RAT settlement, IndEvo automation and Antimatter Stabilizers.",,,Advanced
-ca_p_newcol,New colonies,Radio,Off,"Off, Ask first, Auto, Mode default, Custom","Idle capital is converted into new charters. Under Ask first, each founding is held for administrator approval.",,,Advanced
+ca_p_newcol,New colonies,Radio,Off,"Off, Ask first, Auto, Mode default, Custom","Idle capital is converted into new charters. Under Ask first, the administrator picks the planet from three candidates.",,,Advanced
 ,,,,,,,,
 ca_p_war,War,Radio,Off,"Off, Defend, Retaliate, Hold them down, Conquer, Scorched, Mode default, Custom","War fleet authority is set here and capped by faction goals. Defend sends relief, Retaliate raids attackers and retakes lost colonies, Hold them down raids anything at Hold down and up, Conquer invades and Scorched bombards. Without Nexerelin, Defend dispatches the autopilot's own defense fleets, and higher levels require Nexerelin.",,,
 ,,,,,,,,

@@ -10,7 +10,7 @@ public class CASettingsFile {
     public static void apply(CAData d) {
         CASettings s = d.settings;
         try {
-            JSONObject j = Global.getSettings().loadJSON(PATH, "jonah_tweaks");
+            JSONObject j = Global.getSettings().loadJSON(PATH, CASync.MOD_ID);
             s.budgetPercentMode = j.optBoolean("budgetPercentMode", s.budgetPercentMode);
             s.budgetAuto = j.optBoolean("budgetAuto", s.budgetAuto);
             s.savingsShare = (float) j.optDouble("savingsShare", s.savingsShare);

@@ -7,7 +7,7 @@ Auto Colonies runs your colonies for you. You set a colony to Auto and it builds
 
 ## Install
 
-Extract the [latest release](https://github.com/Mjolniar/auto-colonies/releases/latest) into `Starsector/mods/`. When you update, delete the old folder first, and your saves will keep working.
+Extract the [latest release](https://github.com/Mjolniar/auto-colonies/releases/latest) into `Starsector/mods/`. It runs on Starsector 0.98a and 0.98.5a, up to RC10. When you update, delete the old folder first, and your saves will keep working. The mod id changed in 0.3.62.0, so if you're coming from an older version you have to tick Auto Colonies again in the launcher or TriOS.
 
 ## Opening it
 

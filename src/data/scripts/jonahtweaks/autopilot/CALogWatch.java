@@ -14,12 +14,15 @@ import java.util.Map;
  * package), so the other mods need nothing from this one, and it only reads what they log anyway.
  */
 public class CALogWatch extends AppenderSkeleton {
-    /** Package, name and mod id of each of Mjolniar's mods. */
+    /**
+     * Package and name of each of Mjolniar's mods, its mod id before the ids changed (0.3.62.0; the status memory keys
+     * still use it) and its mod id now.
+     */
     public static final String[][] MODS = {
-            {"data.scripts.jonahtweaks", "Auto Colonies", "jonah_tweaks"},
-            {"data.scripts.jonahseasysector", "Easy Sector", "jonahs_easy_sector"},
-            {"data.scripts.jonahsautooutfitting", "Auto Outfitting", "jonahs_auto_outfitting"},
-            {"data.scripts.jonahsfixes", "Fixes", "jonahs_fixes"}};
+            {"data.scripts.jonahtweaks", "Auto Colonies", "jonah_tweaks", "auto_colonies"},
+            {"data.scripts.jonahseasysector", "Easy Sector", "jonahs_easy_sector", "easy_sector"},
+            {"data.scripts.jonahsautooutfitting", "Auto Outfitting", "jonahs_auto_outfitting", "auto_outfitting"},
+            {"data.scripts.jonahsfixes", "Fixes", "jonahs_fixes", "ai_hotfixes"}};
 
     static final Map<String, int[]> counts = new HashMap<String, int[]>();   // package -> {warnings, errors}
     static final Map<String, String> last = new HashMap<String, String>();   // package -> latest warning or error

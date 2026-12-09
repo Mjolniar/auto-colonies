@@ -145,7 +145,13 @@ public class CAExpansion {
         public int sites;
         public boolean sameSystem, pays;
         public int coloniesThere;
-        float score() { return value * location; }
+        /** 0.3.62.0: the projection (project): hazards Terraforming Made Easy can remove, their price with the structures and their days, the worth after, the money until then, and whether that fits. */
+        public float fixCost, fixDays, valueAfter, outlay;
+        public int fixes;
+        public boolean affordable;
+        /** 0.3.62.0: it pays as it is, or founding and terraforming it fits the money. */
+        boolean candidate() { return pays || affordable; }
+        float score() { return (valueAfter > value ? valueAfter : value) * location; }
         float total() { return cost + fee; }
     }
 
@@ -167,6 +173,7 @@ public class CAExpansion {
      * Found now and the "nothing pays" reason read the scan through cached(), which needs a fresh stamp (CATime).
      */
     static void reset() {
+        CAExpansionAsk.reset();
         SCAN.list = null;
         SCAN.key = null;
         SCAN.blocked.clear();
@@ -182,6 +189,7 @@ public class CAExpansion {
         if (Global.getSector() == null || CALog.whatIf()) return;
         deliver(d, s);   // even with the switch off: expeditions already paid for still arrive
         seat(d, s);
+        try { CAProfile.askFirst(s); } catch (Throwable t) { CAStep.warn("expansion", "profile move failed", t); }   // 0.3.62.0
         if (s.expandMode > 0 && !s.expandConfirmed) notice(s);
         int mode = mode(s);
         if (mode == 0) {
@@ -189,25 +197,35 @@ public class CAExpansion {
             status(offReason(s), -1f);   // says nothing to the ladder: the rung keeps its share unspent, as before 0.3.0
             return;
         }
+        if (mode == 1 && d.expandPendingId != null) clearPending(d, "you pick the planet from a list now");   // 0.3.62.0: a proposal from an older version
         if (d.expandPendingId != null) {   // one proposal at a time, until you approve or reject it
             checkPending(d, s);
             if (d.expandPendingId != null) { status("Waiting for your approval: " + d.expandPendingName + ".", d.expandPendingCost); return; }
         }
         Money money = money(s);
-        String why = gateFirst(d, s, auto, money);
+        String war = warGate();   // 0.3.62.0: a siege or an invasion on its way stops expeditions to other systems only
+        String why = gateFirst(d, s, auto, money, war != null);
         if (why == null) {
             why = gateRoom(d, s);
             // 0.3.19.2: only the colony limit or Most colonies stops it: a weak colony may make room (Relocate weak colonies)
             if (why != null) CAStep.run("relocation", () -> CARelocate.look(d, s, auto, money));
         }
         if (why != null) { status(why, 0f); return; }
-        Prospect best = best(d, s, false);
-        if (best == null) { status(nothingReason(s), 0f); return; }
+        boolean home = war != null;
+        if (mode == 1) {   // 0.3.62.0: Ask first: you pick between the best three, or put it off (CAExpansionAsk)
+            if (CAExpansionAsk.snoozed()) { status("You put the next colony off.", 0f); return; }
+            List<Prospect> top = top(d, s, CAExpansionAsk.OPTIONS, home, money);
+            if (top.isEmpty()) { status(home ? war : nothingReason(s), 0f); return; }
+            CAExpansionAsk.offer(top);
+            status("Waiting for your choice of planet.", top.get(0).total());
+            return;
+        }
+        Prospect best = best(d, s, false, home);
+        if (best == null) { status(home ? war : nothingReason(s), 0f); return; }
         ExpansionCost c = costFor(d, s, best);
         if (c.why != null) { status(c.why, 0f); return; }
         String afford = afford(money, c.total, lineIndex(s) == 0);
         if (afford != null) { status(afford, c.total); return; }   // the rung keeps its share for this expedition
-        if (mode == 1) { propose(d, s, best, c); status("Waiting for your approval: " + best.planetName + ".", c.total); return; }
         String err = launch(d, s, best, false);
         status(err == null ? "Expedition to " + best.planetName + " under way." : err, 0f);
     }
@@ -217,9 +235,12 @@ public class CAExpansion {
      * ladder what the Expansion rung still wants this month (CARich.want: 0 passes its share down to the next rung) with a
      * short note for the Budget panel. want below 0: Auto-expansion is off and tells the ladder nothing.
      */
+    /** Pure (0.3.62.0): the same status line but for its numbers. */
+    static boolean sameLine(String a, String b) { return a != null && b != null && a.replaceAll("[0-9]+", "#").equals(b.replaceAll("[0-9]+", "#")); }
+
     static void status(String why, float want) {
         float today = CATime.today();
-        if (why != null && !why.equals(SCAN.status)) CALog.quiet("Auto-expansion: " + why);
+        if (why != null && !sameLine(why, SCAN.status)) CALog.quiet("Auto-expansion: " + why);   // 0.3.62.0: "Next expedition in 41 days" was written every day
         SCAN.status = why;
         SCAN.statusDay = today;
         try {
@@ -302,7 +323,7 @@ public class CAExpansion {
 
     /** Pure (0.3.54.0): a candidate in the list pays. */
     static boolean anyPays(List<Prospect> list) {
-        if (list != null) for (Prospect p : list) if (p.pays && p.location > 0f) return true;
+        if (list != null) for (Prospect p : list) if (p.candidate() && p.location > 0f) return true;
         return false;
     }
 
@@ -410,13 +431,32 @@ public class CAExpansion {
     }
 
     /** 0.3.19.2: the gate before the colony maximum and the colony limit. */
-    static String gateFirst(CAData d, CASettings s, List<MarketAPI> auto, Money money) {
-        // 0.3.54.0: the siege first: a colony under siege is off the Auto list, and with one colony the line read "No colony is on Auto."
+    static String gateFirst(CAData d, CASettings s, List<MarketAPI> auto, Money money) { return gateFirst(d, s, auto, money, false); }
+
+    /** 0.3.62.0: the siege, or the Nexerelin invasion on its way, that keeps expeditions inside the systems you hold. Null: neither. */
+    static String warGate() {
         for (MarketAPI m : colonies()) if (CASiege.held(m)) return m.getName() + " is under siege.";
-        if (auto != null && auto.isEmpty()) return "No colony is on Auto.";
+        if (Global.getSettings().getModManager().isModEnabled("nexerelin") && nexLoaded()) {   // isModEnabled in each caller of CAExpansionNex (audit_combos)
+            try { if (CAExpansionNex.invasionUnderWay()) return "A Nexerelin invasion is on its way to one of your colonies."; }
+            catch (Throwable t) { CAStep.warn("expansion", "Nexerelin invasion check failed", t); }
+        }
+        return null;
+    }
+
+    /** 0.3.62.0: a colony is on Auto, one under siege included. */
+    static boolean anyAuto(CAData d) {
+        for (MarketAPI m : colonies()) { try { if (d.colony(m.getId()).mode == CAData.Mode.AUTO) return true; } catch (Throwable ignored) { } }
+        return false;
+    }
+
+    /** 0.3.62.0: war true: warGate holds and the caller keeps to the systems you hold, so the siege and the invasion don't stop it here. */
+    static String gateFirst(CAData d, CASettings s, List<MarketAPI> auto, Money money, boolean war) {
+        // 0.3.54.0: the siege first: a colony under siege is off the Auto list, and with one colony the line read "No colony is on Auto."
+        if (!war) for (MarketAPI m : colonies()) if (CASiege.held(m)) return m.getName() + " is under siege.";
+        if (auto != null && auto.isEmpty() && !(war && anyAuto(d))) return "No colony is on Auto.";   // 0.3.62.0: the daily Auto list leaves out a colony under siege
         if (CABudget.paused(s)) return "Spending is paused while net income is below 0.";
         if (CACrisis.pending() != null) return "A colony crisis is about to start.";
-        if (Global.getSettings().getModManager().isModEnabled("nexerelin") && nexLoaded()) {   // isModEnabled in each caller of CAExpansionNex (audit_combos)
+        if (!war && Global.getSettings().getModManager().isModEnabled("nexerelin") && nexLoaded()) {   // isModEnabled in each caller of CAExpansionNex (audit_combos)
             try { if (CAExpansionNex.invasionUnderWay()) return "A Nexerelin invasion is on its way to one of your colonies."; }
             catch (Throwable t) { CAStep.warn("expansion", "Nexerelin invasion check failed", t); }
         }
@@ -425,9 +465,10 @@ public class CAExpansion {
         float since = sinceLast(d);
         int free = freeManaged(d), extra = storyUnderWay(free);   // 0.3.10.3: story mode with managed colonies free
         float days = storyPace(PACE_DAYS, free);
-        if (!paced(since, days, under, money.rich, money.veryRich, extra)) {
-            if (under >= underWayLimit(money.veryRich) + extra) return under == 1 ? "An expedition is under way." : under + " expeditions are under way.";
-            return "Next expedition in " + Math.max(1, Math.round(pace(days, money.rich) - since)) + " days (one per "
+        boolean fast = money.rich || aggressive(s), two = money.veryRich || aggressive(s);   // 0.3.62.0
+        if (!paced(since, days, under, fast, two, extra)) {
+            if (under >= underWayLimit(two) + extra) return under == 1 ? "An expedition is under way." : under + " expeditions are under way.";
+            return "Next expedition in " + Math.max(1, Math.round(pace(days, fast) - since)) + " days (one per "
                     + Math.round(days) + " days, " + Math.round(days / 2f) + " at the Rich tier).";
         }
         String busy = free >= 2 ? null : newestBusy(d);
@@ -1185,10 +1226,13 @@ public class CAExpansion {
      * The best candidate that pays, or null. 0.3.9.0: each is checked again (blocked, light context): the scan is kept
      * SCAN_DAYS, and a planet blocked since (a proposal just dropped) was proposed again the same day.
      */
-    static Prospect best(CAData d, CASettings s, boolean refresh) {
+    static Prospect best(CAData d, CASettings s, boolean refresh) { return best(d, s, refresh, false); }
+
+    /** 0.3.62.0: homeOnly: only planets in systems you hold (a siege or an invasion on its way). A candidate pays or is affordable. */
+    static Prospect best(CAData d, CASettings s, boolean refresh, boolean homeOnly) {
         Ctx x = null;
         for (Prospect p : prospects(d, s, refresh)) {
-            if (!p.pays || !(p.location > 0f)) continue;
+            if (!p.candidate() || !(p.location > 0f) || (homeOnly && !p.sameSystem)) continue;
             if (x == null) x = ctx(d, s, false);
             if (blocked(planet(p.planetId), s, x, false) == null) return p;
         }
@@ -1197,6 +1241,93 @@ public class CAExpansion {
 
     /** 0.3.54.0: the most planets one scan scores, the nearest to a colony first (the widest scope reads every system). */
     static final int SCAN_CAP = 40;
+
+    // ---------------- 0.3.62.0: the projection, the three to pick from, war ----------------
+
+    /** The share of the money in reach that founding and terraforming a colony may take; High profile on Auto takes more. */
+    static final float FUNDS_SHARE = 0.5f, FUNDS_SHARE_HIGH = 0.8f;
+
+    /** High profile with New colonies on Auto: half the wait, two expeditions at once, more of the money in reach. */
+    static boolean aggressive(CASettings s) {
+        try { return mode(s) == 2 && CAProfile.match(s) == CAProfile.HIGH; } catch (Throwable t) { return false; }
+    }
+
+    /** Pure: the money out until the planet is ready: the expedition and first buildings, the projects with their structures, and its loss while they run. */
+    static float outlay(float founding, float fixCost, float fixDays, float valueNow) {
+        return Math.max(0f, founding) + Math.max(0f, fixCost) + Math.max(0f, -valueNow) * Math.max(0f, fixDays) / 30f;
+    }
+
+    /** Pure: the money in reach until then: the credits over the reserve and the net income of those months. */
+    static float funds(float credits, float reserve, float net, float fixDays) {
+        return Math.max(0f, credits - reserve) + Math.max(0f, net) * Math.max(0f, fixDays) / 30f;
+    }
+
+    /** Pure: affordable: worth more than `least` a month once ready, with the outlay within `share` of the funds. */
+    static boolean affordable(float valueAfter, float least, float outlay, float funds, float share) {
+        return valueAfter > Math.max(0f, least) && outlay <= share * funds;
+    }
+
+    /** Pure: the worth with the hazard cost of the conditions left. */
+    static float valueAfter(float value, float hazardNow, float hazardThen) { return value + hazardNow - hazardThen; }
+
+    /** Pure: Surplus terraforming is on (0 Max output, 1 Pays back in 10 years, 2 Off) and a surplus line is set. */
+    static boolean terraforms(int surplusTerraform, float surplusLine) { return surplusTerraform < 2 && surplusLine > 0f; }
+
+    /** Pure: another faction's claim or bigger holding blocks a planet, except in a system you hold while that faction is hostile to you. */
+    static boolean claimBlocks(boolean yours, boolean hostile) { return !(yours && hostile); }
+
+    static boolean hostileId(String faction) {
+        try { return Global.getSector().getFaction(faction).isHostileTo(Factions.PLAYER); } catch (Throwable t) { return false; }
+    }
+
+    /**
+     * The projection for a candidate: each hazard condition a Terraforming Made Easy project removes (CATerraSim.moves on the
+     * project table), on a structure research and the build menu allow at your capital. The price is the projects' and each
+     * structure's once; the days are the longest structure's (its build, then its projects one after another).
+     */
+    static void project(Prospect r, MarketAPI m, float growthWeight) {
+        if (!Global.getSettings().getModManager().isModEnabled("terraformingmadeeasy")) return;
+        CASettings s = CAData.settings();
+        if (s == null || !terraforms(s.surplusTerraform, CASurplus.line(s))) return;   // Surplus terraforming runs the projects at the new colony
+        MarketAPI cap = CACapital.capital();
+        if (cap == null) return;
+        Map<String, Float> days = new HashMap<String, Float>();
+        float removed = 0f, time = CATme.buildTimeMult();
+        for (CATerraSim.Move mv : CATerraSim.moves(CATerraform.conditions(m), CATerraform.gasGiant(m), CAWorldPlanner.rows().values(), new HashSet<String>(),
+                CATme.buildCostMult(), CATme.removalCostMult())) {
+            Float hz = CAConditions.HAZARD.get(mv.condition);
+            if (mv.add || hz == null || hz <= 0f) continue;
+            Float sofar = days.get(mv.structure);
+            if (sofar == null) {
+                if (!CATerraformSurplus.buildable(cap, mv.structure)) continue;
+                com.fs.starfarer.api.loading.IndustrySpecAPI sp = Global.getSettings().getIndustrySpec(mv.structure);
+                r.fixCost += sp.getCost();
+                sofar = sp.getBuildTime();
+            }
+            days.put(mv.structure, sofar + mv.days * (time > 0f ? time : 1f));
+            r.fixCost += mv.cost;
+            r.fixes++;
+            removed += hz;
+        }
+        for (float v : days.values()) r.fixDays = Math.max(r.fixDays, v);
+        if (r.fixes > 0) r.valueAfter = valueAfter(r.value, r.hazard, hazardCost(m.getHazardValue() - removed, growthWeight));
+    }
+
+    /** The best n candidates that can be sent now (not blocked, a way to send them, the money there), best first. */
+    static List<Prospect> top(CAData d, CASettings s, int n, boolean homeOnly, Money money) {
+        List<Prospect> out = new ArrayList<Prospect>();
+        Ctx x = null;
+        for (Prospect p : prospects(d, s, false)) {
+            if (out.size() >= n) break;
+            if (!p.candidate() || !(p.location > 0f) || (homeOnly && !p.sameSystem)) continue;
+            if (x == null) x = ctx(d, s, false);
+            if (blocked(planet(p.planetId), s, x, false) != null) continue;
+            ExpansionCost c = costFor(d, s, p);
+            if (c.why != null || afford(money, c.total, lineIndex(s) == 0) != null) continue;
+            out.add(p);
+        }
+        return out;
+    }
 
     static List<Prospect> scan(CAData d, CASettings s, int sc) {
         final Ctx x = ctx(d, s);
@@ -1232,7 +1363,7 @@ public class CAExpansion {
         }
         Collections.sort(out, new Comparator<Prospect>() {
             public int compare(Prospect a, Prospect b) {
-                if (a.pays != b.pays) return a.pays ? -1 : 1;
+                if (a.candidate() != b.candidate()) return a.candidate() ? -1 : 1;
                 int c = Float.compare(b.score(), a.score());
                 return c != 0 ? c : b.coloniesThere - a.coloniesThere;
             }
@@ -1308,11 +1439,12 @@ public class CAExpansion {
         // claims
         FactionAPI claim = null;
         try { claim = Misc.getClaimingFaction(p); } catch (Throwable ignored) { }
-        if (claim != null && !claim.isPlayerFaction() && !claim.getId().equals(x.commission)) return "Claimed by " + claim.getDisplayName() + ".";
+        if (claim != null && !claim.isPlayerFaction() && !claim.getId().equals(x.commission) && claimBlocks(yours, claim.isHostileTo(Factions.PLAYER)))
+            return "Claimed by " + claim.getDisplayName() + ".";   // 0.3.62.0: not in a system you hold while that faction is hostile
         String owner = null;
         if (x.nex && Global.getSettings().getModManager().isModEnabled("nexerelin")) { try { owner = CAExpansionNex.systemOwner(sys); } catch (Throwable ignored) { } }
         else owner = biggestOwner(sys);
-        if (owner != null && !Factions.PLAYER.equals(owner) && !owner.equals(x.commission) && !Factions.NEUTRAL.equals(owner))
+        if (owner != null && !Factions.PLAYER.equals(owner) && !owner.equals(x.commission) && !Factions.NEUTRAL.equals(owner) && claimBlocks(yours, hostileId(owner)))
             return "Another faction holds the system.";
         // Auto Colonies' own
         if (p.getId().equals(x.settlement) || settlementOn(p)) return "Holds your Frontiers settlement.";
@@ -1456,6 +1588,13 @@ public class CAExpansion {
         r.steps = stepsCost(plain, 2);
         r.payback = r.value > 0f ? (r.total() + r.steps) / r.value : Float.MAX_VALUE;
         r.pays = pays(r.value, r.total() + r.steps, rich);
+        // 0.3.62.0: the projection: the hazards Terraforming Made Easy can remove, their price and days, and the worth after
+        r.valueAfter = r.value;
+        try { project(r, m, w[6]); } catch (Throwable t) { CAStep.warn("expansion scan", "terraforming projection failed at " + p.getName(), t); }
+        boolean bold = aggressive(s);
+        r.outlay = outlay(r.total() + r.steps, r.fixCost, r.fixDays, r.value);
+        r.affordable = affordable(r.valueAfter, rich || bold || CAEndgame.on(s) ? 0f : MIN_VALUE, r.outlay,
+                funds(CABuild.credits(), s.reserve, CABudget.netIncome(s), r.fixDays), bold ? FUNDS_SHARE_HIGH : FUNDS_SHARE);
         // the reason, short
         StringBuilder why = new StringBuilder();
         for (int i = 0; i < Math.min(3, got.size()); i++) why.append(i == 0 ? "" : ", ").append(got.get(i));
@@ -1745,7 +1884,7 @@ public class CAExpansion {
 
     static String nothingReason(CASettings s) {
         List<Prospect> l = cached();   // 0.3.0.9: only a scan still fresh (SCAN_DAYS); the counts below are that scan's
-        if (l != null && !l.isEmpty()) return "No planet pays back within " + Math.round(PAYBACK_MONTHS) + " months (best: " + l.get(0).planetName + ", "
+        if (l != null && !l.isEmpty()) return "No planet pays back within " + Math.round(PAYBACK_MONTHS) + " months or fits your money (best: " + l.get(0).planetName + ", "
                 + Misc.getDGSCredits(l.get(0).value) + " a month).";
         String top = null;
         int n = 0;
@@ -1798,7 +1937,7 @@ public class CAExpansion {
                         String.valueOf(i + 1), p.planetName, p.systemName, p.plan, goalLabel(p.goal), Misc.getDGSCredits(p.value),
                         Misc.getDGSCredits(p.cost), methodName(p.method), Misc.getDGSCredits(p.fee),
                         p.payback >= 1000f ? "over 1,000" : String.valueOf(Math.max(1, Math.round(p.payback))));
-                t.addPara(p.reason + (p.pays ? "" : ". Payback too long"), gray, 2f);   // 0.3.8.6: shown as is
+                t.addPara(p.reason + (p.candidate() ? "" : ". Payback too long"), gray, 2f);   // 0.3.8.6: shown as is
                 ButtonAPI f = t.addButton("Found now", new String[]{"expand", "found", p.planetId}, base, dark, Alignment.MID, CutStyle.TL_BR, 120f, 20f, 2f);
                 ButtonAPI n = t.addButton("Never this planet", new String[]{"expand", "never", p.planetId}, base, dark, Alignment.MID, CutStyle.TL_BR, 160f, 20f, 0f);
                 n.getPosition().rightOfTop(f, 6f);

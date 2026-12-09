@@ -25,6 +25,16 @@ public class CAMods {
 
     static boolean on(String mod) { return Global.getSettings().getModManager().isModEnabled(mod); }
 
+    /** 0.3.62.0: Mjolniar's mods changed their ids: enabled under the id now or the one before. */
+    static boolean onEither(String now, String before) { return on(now) || on(before); }
+
+    /** 0.3.62.0: the id the game has, the one now first; the one now when it has neither. */
+    static String either(String now, String before) {
+        try { if (Global.getSettings().getModManager().getModSpec(now) != null) return now; } catch (Throwable ignored) { }
+        try { if (Global.getSettings().getModManager().getModSpec(before) != null) return before; } catch (Throwable ignored) { }
+        return now;
+    }
+
     // ---------------- Volkov Industrial Conglomerate ----------------
 
     static final String VIC = "vic", SCAR = "VIC_VBomb_scar";
@@ -157,7 +167,7 @@ public class CAMods {
     /** Whether Roider miners work their area in this game: Fixes' area refresh is running. */
     static boolean areaMined() {
         try {
-            if (!on("jonahs_fixes")) return false;   // 0.3.9.2 (J L6): the status line is saved; a save loaded without Fixes keeps its last one
+            if (!onEither("ai_hotfixes", "jonahs_fixes")) return false;   // 0.3.9.2 (J L6): the status line is saved; a save loaded without Fixes keeps its last one
             Object s = Global.getSector().getMemoryWithoutUpdate().get(FIXES_STATUS);
             return s instanceof String && ((String) s).contains("Roider Dives area: on");
         } catch (Throwable t) { return false; }

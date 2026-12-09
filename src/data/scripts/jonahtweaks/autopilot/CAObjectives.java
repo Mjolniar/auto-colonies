@@ -410,7 +410,8 @@ public class CAObjectives {
                 continue;
             }
             try {
-                new Objectives(e).build(o.type, Factions.PLAYER);
+                // 0.3.62.0: by name: build returns the objective on 0.98.5a and nothing on 0.98a
+                CARefl.invoke(CARefl.method(Objectives.class, "build", String.class, String.class), new Objectives(e), o.type, Factions.PLAYER);
                 CALog.did(where + ": Built a " + o.what + " (" + o.why + ").");
             } catch (Throwable t) {
                 giveBack(o);
@@ -431,7 +432,8 @@ public class CAObjectives {
             return;
         }
         try {
-            com.fs.starfarer.api.impl.campaign.procgen.StarSystemGenerator.addStableLocations(sys, 1);
+            // 0.3.62.0: by name: it returns the new locations on 0.98.5a and nothing on 0.98a
+            CARefl.invoke(CARefl.method(com.fs.starfarer.api.impl.campaign.procgen.StarSystemGenerator.class, "addStableLocations", StarSystemAPI.class, int.class), null, sys, 1);
             sys.getMemoryWithoutUpdate().set(JANUS_MEM, true);
             CALog.did(where + ": Made a new stable location (" + o.why + ").");
         } catch (Throwable t) {

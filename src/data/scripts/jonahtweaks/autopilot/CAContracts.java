@@ -257,6 +257,13 @@ public class CAContracts {
         return n;
     }
 
+    /** 0.3.62.0: a good takes no new contract for this long after one of its contracts missed a delivery: ToT's spare for it was wrong. */
+    static final float MISS_HOLD_DAYS = 180f;
+    static final String MISSED = "totmiss:";
+
+    /** Pure: held while its last missed delivery is younger than MISS_HOLD_DAYS (at null: none). */
+    static boolean missHeld(Long at, long now) { return at != null && at != 0L && CAMark.days(at, now) < MISS_HOLD_DAYS; }
+
     /** Pure: an offer fits when spare, less what signed contracts still take, covers its need and MARGIN of it on top. */
     static boolean fits(int spare, int committed, int need) { return spare - committed - need >= Math.ceil(MARGIN * need); }
 
@@ -429,6 +436,9 @@ public class CAContracts {
             } else if (CANeeds.reserved(com, need)) {   // 0.3.25.0
                 o.feasible = false;
                 o.why = "your " + CANeeds.askersOf(com) + " need that " + CAResearch.commodityName(com);
+            } else if (missHeld(CAMark.at(MISSED + com), CAMark.now())) {   // 0.3.62.0
+                o.feasible = false;
+                o.why = "a contract for " + CAResearch.commodityName(com) + " missed a delivery in the last " + Math.round(MISS_HOLD_DAYS) + " days";
             } else if (!fits(spare, 0, need)) {
                 o.feasible = false;
                 o.why = "not enough spare " + CAResearch.commodityName(com) + " (" + Math.max(0, spare) + " of " + (int) Math.ceil(need * (1f + MARGIN)) + " needed"
@@ -602,8 +612,11 @@ public class CAContracts {
                 if (Boolean.TRUE.equals(CARefl.invoke(cPlayer, c))) continue;
                 offered.add(c);
                 int missed = ((Number) CARefl.invoke(cMissed, c)).intValue();
-                if (missed > 0 && CALog.once("contract:" + CARefl.invoke(cId, c) + ":" + missed))
+                if (missed > 0 && CALog.once("contract:" + CARefl.invoke(cId, c) + ":" + missed)) {
                     CALog.advise("Contract with " + CARefl.invoke(cName, c) + " missed a delivery (" + missed + " of " + CARefl.invoke(cAllowed, c) + ").");
+                    try { for (Object dd : ((Map<String, Object>) CARefl.invoke(cData, c)).values()) CAMark.set(MISSED + CARefl.invoke(dCom, dd), CAMark.now()); }   // 0.3.62.0
+                    catch (Throwable t) { CADiagnostics.LOG.warn(CADiagnostics.TAG + "trade contract miss stamp failed", t); }
+                }
             }
             try { tidyLedger(held); } catch (Throwable t) { CADiagnostics.LOG.warn(CADiagnostics.TAG + "trade contract ledger tidy failed", t); }   // 0.3.0.0 (B5)
             // 0.3.0.0 (B5 fix): contracts held before the ledger, or signed in ToT's browser, get an entry too

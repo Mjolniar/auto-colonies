@@ -73,6 +73,11 @@ public final class CATierFive {
      * colony's fleet size up to ARMADA_MAX_MULT, and its ship quality is your best managed colony's.
      */
     static final float ARMADA_REFIT_DAYS = 60f, ARMADA_MAX_MULT = 1.5f, ARMADA_REFIT_RANGE = 1500f;
+    /** 0.3.62.0: the game keeps an AI fleet to 30 ships (maxShipsInAIFleet), which cut the armada to about 240 points. One ship allowed per this many points. */
+    static final float ARMADA_SHIP_FP = 5f;
+
+    /** Pure: the ships the armada may hold for these points, never under the game's 30. */
+    static int armadaShips(float fp) { return Math.max(30, (int) Math.ceil(Math.max(0f, fp) / ARMADA_SHIP_FP)); }
 
     /** Pure: the armada's fleet points for a fleet size (1 = 100%): 600 at 100% or less, 900 from 150%. */
     static float armadaFp(float sizeMult) {
@@ -373,6 +378,7 @@ public final class CATierFive {
         FleetParamsV3 p = new FleetParamsV3(home, home.getLocationInHyperspace(), Factions.PLAYER, null, FleetTypes.PATROL_LARGE,
                 armadaFp(st[0]), 0f, 0f, 0f, 0f, 0f, 0f);
         p.ignoreMarketFleetSizeMult = true;
+        p.maxNumShips = armadaShips(armadaFp(st[0]));
         if (st[1] >= 0f) p.qualityOverride = st[1];
         CampaignFleetAPI f = FleetFactoryV3.createFleet(p);
         if (f == null || f.getFleetData() == null || f.getFleetData().getNumMembers() <= 0) return null;
