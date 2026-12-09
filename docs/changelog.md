@@ -1,11 +1,11 @@
 # Patch notes
 
+## 0.3.62.1 - 2026-12-09
+
+- Mod id: Same as before 0.3.62.0. Updating needs no action.
+
 ## 0.3.62.0 - 2026-12-09
 
-- Mod id: Changed from jonah_tweaks to auto_colonies. After updating, tick Auto Colonies again in the launcher or TriOS.
-- Mod id: Saves made under the old id load. The load screen shows the game's notice that a mod is no longer enabled.
-- Mod id, LunaLib: Settings saved under the old id move to the new id when the game starts.
-- Mod id: Auto Outfitting, Easy Sector and AI Hotfixes are found under their old and new ids.
 - Compatibility: Added support for Starsector 0.98.5a-RC10. Starsector 0.98a and 0.98.5a up to RC9 still work.
 - Colony screen button: Fixed the button missing on 0.98.5a-RC10. The dialog's parent and listener types are read from the game.
 - Compatibility, 0.98a: Objective crews and new stable locations build on 0.98a. The game's build calls are reached by name.
@@ -1533,7 +1533,7 @@
 
 ## 0.3.0.1 - 2026-11-12
 
-- Rename: Colony Manager is now Auto Colonies. The mod folder is `Auto Colonies`. Delete the old Colony Manager folder in `mods/` before extracting, or the game finds the mod twice.
+- Rename: Colony Manager is now Auto Colonies. The mod folder is `Auto Colonies`.
 - Rename: The mod id is unchanged. Saves keep working.
 - Rename: The repository is github.com/Mjolniar/auto-colonies (old links redirect). The release zip is AutoColonies.zip. The Version Checker file is AutoColonies.version.
 - Rename: In-game text and logs say Auto Colonies. The supported mods list and links use Auto Outfitting's new name.

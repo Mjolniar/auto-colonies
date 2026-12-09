@@ -40,7 +40,7 @@ import java.util.Random;
  *   A colony held back keeps the mode you wanted, which comes back when there's room.
  */
 public class CASync {
-    public static final String MOD_ID = "auto_colonies", OLD_MOD_ID = "jonah_tweaks";   // 0.3.62.0: the id changed;   // 0.3.8.9: PUBLIC_MOD_ID, the same id, is removed (no reader)
+    public static final String MOD_ID = "jonah_tweaks";   // 0.3.8.9: PUBLIC_MOD_ID, the same id, is removed (no reader)
     static final String KEY = "ac_story";
     public static final String PREFIX = "ca:sync:";
 
