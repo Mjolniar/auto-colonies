@@ -1,5 +1,11 @@
 # Patch notes
 
+## 0.3.61.0 - 2026-12-09
+
+- Tier 5, Trade nexus: Added. Managed colonies get 30% more accessibility. Upkeep is 5,000 credits a colony each month.
+- Tier 5, Bastion protocol: Added. Managed colonies field 50% larger patrol fleets and their ground defenses are doubled. Upkeep is 5,000 credits a colony each month.
+- Tier 5: Nine picks are listed. Three can be active at once.
+
 ## 0.3.60.0 - 2026-12-09
 
 - Tier 5, Core printer: One Alpha Core every 30 days for 60,000 credits. It was every 60 days for 250,000.

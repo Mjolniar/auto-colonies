@@ -35,10 +35,10 @@ public final class CATierFive {
     private CATierFive() { }
 
     public static final String INSTANT = "instant5", FORGE = "forge5", ASCENDANT = "ascendant5", PRINTER = "printer5",
-            FORGING = "forging5", ARMADA = "armada5", IRON = "iron5";
-    public static final String[] IDS = {INSTANT, FORGE, ASCENDANT, PRINTER, FORGING, ARMADA, IRON};
+            FORGING = "forging5", ARMADA = "armada5", IRON = "iron5", TRADE = "trade5", BASTION = "bastion5";
+    public static final String[] IDS = {INSTANT, FORGE, ASCENDANT, PRINTER, FORGING, ARMADA, IRON, TRADE, BASTION};
     public static final String[] NAMES = {"Instant construction", "Domain forge", "Autarch ascendant", "Core printer", "Planet forging",
-            "Autarch armada", "Iron stability"};
+            "Autarch armada", "Iron stability", "Trade nexus", "Bastion protocol"};
     /** One sentence each, for the tiles. */
     public static final String[] DESC = {
             "Builds and upgrades at managed colonies finish the next day for 50% more.",
@@ -47,11 +47,13 @@ public final class CATierFive {
             "The Autarch makes one Alpha Core every 30 days for 60,000 credits.",
             "Twice a year each managed colony maxes a used resource or loses a bad condition, for 400,000 credits.",
             "A fleet of 600 to 900 points patrols your systems, answers sieges and refits every 60 days for 60,000 credits a month.",
-            "Managed colonies never drop below stability 8 and colony crises build at half speed, for 4,000 credits a colony each month."};
+            "Managed colonies never drop below stability 8 and colony crises build at half speed, for 4,000 credits a colony each month.",
+            "Managed colonies get 30% more accessibility for 5,000 credits a colony each month.",
+            "Managed colonies field 50% larger patrol fleets and double their ground defenses for 5,000 credits a colony each month."};
     static final String[] ART = {"i:orbitalworks", "s:pristine_nanoforge", "c:alpha_core", "c:alpha_core", "s:soil_nanites",
-            "i:highcommand", "i:patrolhq"};
+            "i:highcommand", "i:patrolhq", "i:megaport", "i:heavybatteries"};
     /** The picks built so far; the rest show as coming later. */
-    static final String[] BUILT = {INSTANT, PRINTER, IRON, FORGE, ARMADA, ASCENDANT, FORGING};
+    static final String[] BUILT = {INSTANT, PRINTER, IRON, FORGE, ARMADA, ASCENDANT, FORGING, TRADE, BASTION};
     public static final int MAX = 3;
     public static final float LOCK_DAYS = 90f, SPINUP_DAYS = 30f;
     /** 0.3.60.0: costs cut (printer 250,000 a core every 60 days, iron 10,000, forge 25,000, armada 200,000, forging 1,500,000 a year, instant double). */
@@ -96,6 +98,9 @@ public final class CATierFive {
     static final String ASC_MOD = "ca_t5_ascendant", ASC_DROP_MOD = "ca_t5_ascendant_drop", ASC_DESC = "Autarch ascendant (Autarch AI Core)";
     /** 0.3.16.1: Planet forging: days between rounds and the price of each change. */
     static final float FORGING_DAYS = 180f, FORGING_COST = 400000f;
+    /** 0.3.61.0: Trade nexus (accessibility, flat) and Bastion protocol (patrol fleet size and ground defenses, multiplied), paid per managed colony each month. */
+    static final float TRADE_ACCESS = 0.3f, TRADE_UPKEEP = 5000f, BASTION_FLEET = 1.5f, BASTION_GROUND = 2f, BASTION_UPKEEP = 5000f;
+    static final String TRADE_MOD = "ca_t5_trade", TRADE_DESC = "Trade nexus (Autarch AI Core)", BASTION_MOD = "ca_t5_bastion", BASTION_DESC = "Bastion protocol (Autarch AI Core)";
 
     static int index(String id) {
         for (int i = 0; i < IDS.length; i++) if (IDS[i].equals(id)) return i;
@@ -212,6 +217,17 @@ public final class CATierFive {
             try { ascendant(m, asc && managed, ascDropped && managed); }
             catch (Throwable t) { CADiagnostics.LOG.warn(CADiagnostics.TAG + "autarch ascendant failed at " + m.getName(), t); }
         }
+        // 0.3.61.0: Trade nexus and Bastion protocol at every managed colony, off at every other market (a lost colony too)
+        boolean trade = online(TRADE), bastion = online(BASTION);
+        java.util.Set<MarketAPI> mine = new java.util.HashSet<MarketAPI>(Misc.getPlayerMarkets(false));
+        int held = 0;
+        for (MarketAPI m : Global.getSector().getEconomy().getMarketsCopy()) {
+            boolean managed = mine.contains(m) && CASync.on() && CASync.manages(m);
+            if (managed) held++;
+            try { tradeNexus(m, trade && managed); bastionProtocol(m, bastion && managed); }
+            catch (Throwable t) { CADiagnostics.LOG.warn(CADiagnostics.TAG + "trade nexus or bastion protocol failed at " + m.getName(), t); }
+        }
+        if (newMonth && upkeep61(held, trade, bastion) > 0f) CABudget.pay(s, null, upkeep61(held, trade, bastion), 0f, 0f);
         try { forging(s); }
         catch (Throwable t) { CADiagnostics.LOG.warn(CADiagnostics.TAG + "planet forging failed", t); }
         try { if (online(PRINTER)) printer(s); }
@@ -485,6 +501,26 @@ public final class CATierFive {
         else m.getStability().unmodifyFlat(ASC_DROP_MOD);
     }
 
+    // ---------------- 0.3.61.0: Trade nexus, Bastion protocol ----------------
+
+    /** Pure: the month's bill for the two, for this many managed colonies. */
+    static float upkeep61(int colonies, boolean trade, boolean bastion) {
+        return Math.max(0, colonies) * ((trade ? TRADE_UPKEEP : 0f) + (bastion ? BASTION_UPKEEP : 0f));
+    }
+
+    /** Trade nexus: TRADE_ACCESS more accessibility. Off: the bonus is taken away. */
+    static void tradeNexus(MarketAPI m, boolean on) {
+        if (on) m.getAccessibilityMod().modifyFlat(TRADE_MOD, TRADE_ACCESS, TRADE_DESC);
+        else m.getAccessibilityMod().unmodifyFlat(TRADE_MOD);
+    }
+
+    /** Bastion protocol: patrol fleets BASTION_FLEET times as large, ground defenses BASTION_GROUND times as strong. Off: both taken away. */
+    static void bastionProtocol(MarketAPI m, boolean on) {
+        StatBonus fleets = m.getStats().getDynamic().getMod(Stats.COMBAT_FLEET_SIZE_MULT), ground = m.getStats().getDynamic().getMod(Stats.GROUND_DEFENSES_MOD);
+        if (on) { fleets.modifyMult(BASTION_MOD, BASTION_FLEET, BASTION_DESC); ground.modifyMult(BASTION_MOD, BASTION_GROUND, BASTION_DESC); }
+        else { fleets.unmodifyMult(BASTION_MOD); ground.unmodifyMult(BASTION_MOD); }
+    }
+
     // ---------------- 0.3.16.1: Planet forging ----------------
 
     /** Bad conditions, worst first, each to what it becomes (null: gone). */
@@ -588,6 +624,9 @@ public final class CATierFive {
             m.getStability().unmodifyFlat(ASC_DROP_MOD);
             m.getStats().getDynamic().getMod(Stats.PRODUCTION_QUALITY_MOD).unmodifyFlat(FORGE_MOD);
             for (Industry i : m.getIndustries()) i.getSupplyBonusFromOther().unmodifyFlat(FORGE_MOD);
+            m.getAccessibilityMod().unmodifyFlat(TRADE_MOD);   // 0.3.61.0
+            m.getStats().getDynamic().getMod(Stats.COMBAT_FLEET_SIZE_MULT).unmodifyMult(BASTION_MOD);
+            m.getStats().getDynamic().getMod(Stats.GROUND_DEFENSES_MOD).unmodifyMult(BASTION_MOD);
         }
         for (LocationAPI l : Global.getSector().getAllLocations())
             for (CampaignFleetAPI f : new ArrayList<CampaignFleetAPI>(l.getFleets())) if (f.getMemoryWithoutUpdate().getBoolean(ARMADA_MEM)) f.despawn();
