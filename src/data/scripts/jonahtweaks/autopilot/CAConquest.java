@@ -98,6 +98,12 @@ public class CAConquest {
         p.t = t; p.kind = kind;
         p.fp = wantedFP(t);
         p.marines = marinesFor(t);
+        // 0.3.56.0: larger after failed invasions there, within Nexerelin's largest request
+        float k = CAWarPolicy.retryMult(CAWarPolicy.failures(CAData.get().warOps().keySet(), t.getId()));
+        if (k > 1f) {
+            p.fp = Math.max(p.fp, Math.min(maxFP(), Math.round(p.fp * k)));
+            p.marines = Math.round(p.marines * k);
+        }
         p.cost = Math.round(CAWarPolicy.invasionCost(p.fp, p.marines, NexConfig.fleetRequestCostPerFP, perMarine()));
         p.fee = CAWar.fee(s, kind, p.cost);
         return p;
@@ -381,6 +387,7 @@ public class CAConquest {
     /** Records a conquest and sets the colony up. */
     static void record(CAData d, MarketAPI m, String from) {
         String id = m.getId();
+        for (String k : new ArrayList<String>(d.warOps().keySet())) if (k.startsWith(CAWarPolicy.FAIL_KEY + id + ":")) d.warOps().remove(k);   // 0.3.56.0
         boolean known = d.colonies.containsKey(id);   // a colony that was yours keeps its own mode
         d.conquered().put(id, Global.getSector().getClock().getTimestamp());
         CAMark.set(CHECKED_MARK + id, CAMark.now());   // 0.3.9.7 (E6): whether Nexerelin made it autonomous at capture
@@ -524,8 +531,25 @@ public class CAConquest {
      * try, so one that throws doesn't skip the others; also adds the war listener after a load (CAWarListener.ensure, also
      * while the war fleet step is stopped) and catches a bombardment the listener missed (CAScorched.catchMissed).
      */
+    /** 0.3.56.0, daily: a failed invasion of Auto Colonies' is logged once and kept, so the next one there is larger (CAWarPolicy.retryMult). */
+    static void results(CAData d) {
+        for (com.fs.starfarer.api.campaign.comm.IntelInfoPlugin i : Global.getSector().getIntelManager().getIntel(InvasionIntel.class)) {
+            InvasionIntel o = (InvasionIntel) i;
+            MarketAPI t = o.getTarget();
+            if (t == null || o.getOutcome() == null || !CAWar.yours(o) || !CAWar.cmOp(d, o)) continue;
+            String out = o.getOutcome().name();
+            if (!CAWarPolicy.invasionFailed(out)) continue;
+            Long ts = o.getPlayerVisibleTimestamp();
+            String key = CAWarPolicy.FAIL_KEY + t.getId() + ":" + (ts == null ? 0L : ts);
+            if (d.warOps().containsKey(key)) continue;
+            d.warOps().put(key, Global.getSector().getClock().getTimestamp());
+            CALog.did(CAWarPolicy.failLine(t.getName(), out, CAWarPolicy.failures(d.warOps().keySet(), t.getId())), true);
+        }
+    }
+
     public static void tend(CAData d, CASettings s) {
         try { CAWarListener.ensure(); } catch (Throwable t) { CAStep.warn("conquered colonies step", "war listener failed", t); }
+        try { results(d); } catch (Throwable t) { CAStep.warn("conquered colonies step", "invasion result scan failed", t); }
         try { catchMissed(d); } catch (Throwable t) { CAStep.warn("conquered colonies step", "missed-capture scan failed", t); }
         try { CAScorched.catchMissed(d); } catch (Throwable t) { CAStep.warn("conquered colonies step", "missed-bombardment scan failed", t); }
         for (String id : new ArrayList<String>(d.conquered().keySet())) {

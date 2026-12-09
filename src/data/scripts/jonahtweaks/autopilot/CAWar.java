@@ -105,6 +105,13 @@ public class CAWar {
     /** A base strike: twice the station's fleet points plus 100, at least 200. */
     static float strikeFP(float stationFP) { return Math.max(200f, 2f * stationFP + 100f); }
 
+    /**
+     * Pure (0.3.56.0): a base strike goes at its full size or waits. One save struck an IX Battlegroup base five times in
+     * eight months (300, 131, 125, 300 and 750 points; the base wanted 300 and later 750), the base outlived each, and the
+     * fleet points they took left none for the war that was declared in the same months.
+     */
+    static boolean strikeReady(float fp, float want) { return fp > 0f && fp >= want; }
+
     static int perDay(boolean rich) { return rich ? RICH_PER_DAY : 1; }
 
     /**
@@ -757,7 +764,14 @@ public class CAWar {
             FactionAPI f = b.getFaction();
             if (f == null || !p.allows(CAWarPolicy.STRIKE, f) || underWay(NexRaidIntel.class, b)) continue;
             if (!p.rich && p.stance(f) < CAStance.DESTROY && nearestColonyLY(b) > BASE_LY) continue;
-            String w = send(p.d, p.s, p.mgr, CAWarPolicy.STRIKE, CAWarPolicy.STRIKE, b, strikeFP(stationFP(b)), p.rich, f.getDisplayName() + " base", CAWarPolicy.STRIKE + ":" + b.getId());
+            String key = CAWarPolicy.STRIKE + ":" + b.getId();
+            if (daysSince(p.d, key) < RAID_RETRY_DAYS) continue;   // 0.3.56.0: a base that outlived a strike isn't struck again at once
+            float want = strikeFP(stationFP(b));
+            if (!strikeReady(sendFP(p.mgr, CAWarPolicy.STRIKE, CAWarPolicy.STRIKE, want, p.rich), want)) {   // 0.3.56.0: full size or it waits
+                p.waiting.add("strike on " + b.getName() + " (fleet points)");
+                continue;
+            }
+            String w = send(p.d, p.s, p.mgr, CAWarPolicy.STRIKE, CAWarPolicy.STRIKE, b, want, p.rich, f.getDisplayName() + " base", key);
             if (w == null) p.went();
             else p.waiting.add("strike on " + b.getName() + " (" + waitText(w) + ")");
         }

@@ -1,5 +1,11 @@
 # Patch notes
 
+## 0.3.56.0 - 2026-12-09
+
+- War: A base strike is sent at its full size or waits for fleet points. A base that outlives a strike is struck again after 120 days.
+- War: A failed invasion is logged with what stopped it.
+- War: Each failed invasion on record at a market makes the next one there 50% larger, up to three times the size, within Nexerelin's largest request. A capture clears the record. Records last a year.
+
 ## 0.3.55.0 - 2026-12-09
 
 - Auto-expansion: Fixed expeditions never being paid for with What to buy on Economy. They use the Expansion rung's share of the month's pool.

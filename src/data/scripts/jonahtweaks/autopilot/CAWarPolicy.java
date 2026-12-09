@@ -28,6 +28,43 @@ public class CAWarPolicy {
     public static final float INFAMY_NEAR = 60f;
     /** Auto Colonies' fee on the new offensive operations: the fee setting applied to this share of Nexerelin's price (DECISIONS 10). */
     public static final float FEE_SHARE = 0.1f;
+    /**
+     * 0.3.56.0: failed invasions. One save sent a 134-point invasion at a Hegemony market, Nexerelin ended it with "Not
+     * enough made it", nothing was logged, and the same size went again 40 days later. A failed invasion of Auto Colonies'
+     * is now logged and kept for a year (warOps, FAIL_KEY + market + ":" + the operation's timestamp), and each one on
+     * record makes the next invasion there half again as large, three times at most. A capture clears them.
+     */
+    public static final String FAIL_KEY = "invfail:";
+    public static final float RETRY_STEP = 0.5f, RETRY_MAX = 3f;
+
+    /** Pure: an invasion's size multiplier after this many failed ones at the same market. */
+    public static float retryMult(int failures) { return Math.min(RETRY_MAX, 1f + RETRY_STEP * Math.max(0, failures)); }
+
+    /** Pure: a Nexerelin OffensiveOutcome name that means the invasion failed. */
+    public static boolean invasionFailed(String outcome) {
+        return "FAIL".equals(outcome) || "TASK_FORCE_DEFEATED".equals(outcome) || "NOT_ENOUGH_REACHED".equals(outcome);
+    }
+
+    /** Pure: how the log says why. */
+    public static String failText(String outcome) {
+        if ("NOT_ENOUGH_REACHED".equals(outcome)) return "too few of its ships arrived";
+        if ("TASK_FORCE_DEFEATED".equals(outcome)) return "its fleet was beaten";
+        return "the landing was beaten";
+    }
+
+    /** Pure: failed invasions on record at this market. */
+    public static int failures(java.util.Collection<String> keys, String marketId) {
+        int n = 0;
+        if (keys != null) for (String k : keys) if (k != null && k.startsWith(FAIL_KEY + marketId + ":")) n++;
+        return n;
+    }
+
+    /** Pure: the log line for a failed invasion; failures counts this one. */
+    public static String failLine(String market, String outcome, int failures) {
+        return market + ": the invasion failed, " + failText(outcome) + ". The next one there is "
+                + Math.round((retryMult(failures) - 1f) * 100f) + "% larger.";
+    }
+
     /** Invasion fleets and marines are sized this much over Nexerelin's own estimate. */
     public static final float FP_MARGIN = 1.25f, MARINE_MARGIN = 1.25f;
     /** Nexerelin's price per marine on an invasion request (a quarter of the marines' base price, 200). */
