@@ -83,6 +83,17 @@ public class CAStance {
         return -st;
     }
 
+    /** Pure (0.3.57.0): the stance name when the War page has this faction at Ally, Friendly or Neutral (never attacked), else null. */
+    public static String spared(int stance) { return clamp(stance) <= NEUTRAL ? name(stance) : null; }
+
+    /**
+     * Pure (0.3.57.0): whether a running raise-relations operation is recalled: the stance is one relations are never raised
+     * for (Rival, Enemy, Destroy), or the faction is hostile and the stance doesn't raise while hostile.
+     */
+    public static boolean recallRaise(int stance, boolean hostile, boolean fromOldPriority) {
+        return raiseRank(stance) < 0 || (hostile && !raiseWhileHostile(stance, fromOldPriority));
+    }
+
     /** A ceasefire or peace offer from a faction with this stance: 1 accept, -1 reject, 0 left to you. */
     public static int ceasefire(int stance) { return stance <= NEUTRAL ? 1 : stance >= ENEMY ? -1 : 0; }
 

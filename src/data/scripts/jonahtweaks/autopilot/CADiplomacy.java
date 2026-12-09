@@ -218,7 +218,9 @@ public class CADiplomacy {
                 continue;
             }
             if (f.isHostileTo(Factions.PLAYER) || level < CAWarPolicy.RETALIATE) continue;
-            if (Misc.getCommissionFaction() != null || CALowProfile.on() || CAWar.allied(f) || CAWar.commissionerSide(f) || CAWar.ceasefire(f)) continue;
+            // 0.3.57.0: a ceasefire no longer holds this back. Enemy and Destroy with the war confirmed means war: one save's
+            // war ended when relations rose, and Nexerelin's 240-day ceasefire entry then kept it from starting again
+            if (Misc.getCommissionFaction() != null || CALowProfile.on() || CAWar.allied(f) || CAWar.commissionerSide(f)) continue;
             Long at = d.warDeclared().get(fid);
             float days = at == null ? Float.MAX_VALUE : Global.getSector().getClock().getElapsedDaysSince(at);
             if (days < 0f) days = Float.MAX_VALUE;

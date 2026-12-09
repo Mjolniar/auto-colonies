@@ -1,5 +1,13 @@
 # Patch notes
 
+## 0.3.57.0 - 2026-12-09
+
+- Agents: Fixed an agent ending a war you declared. An agent raising relations with a faction is recalled when you set that faction to Rival, Enemy or Destroy, or when it goes to war with you under a stance that does not raise relations in wartime.
+- War: A faction set to Enemy or Destroy with the war confirmed is made hostile again during a Nexerelin ceasefire too, at most once in 30 days.
+- War: A ceasefire counts only while the faction is not hostile to you.
+- Ambassadors: An ambassador in office at an Auto colony goes home when the War page has their faction at Rival, Enemy or Destroy.
+- Enforcers: Fleets of a faction the War page has at Ally, Friendly or Neutral are left alone.
+
 ## 0.3.56.0 - 2026-12-09
 
 - War: A base strike is sent at its full size or waits for fleet points. A base that outlives a strike is struck again after 120 days.

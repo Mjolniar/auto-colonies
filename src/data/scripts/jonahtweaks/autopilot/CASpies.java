@@ -83,6 +83,7 @@ public class CASpies {
         CovertOpsManager mgr = CovertOpsManager.getManager();
         if (mgr == null) return;
         List<AgentIntel> mine = managed(d, mgr);
+        try { recall(d, s, mgr, mine); } catch (Throwable t) { CAStep.warn("agents", "recalling an agent failed", t); }
         arrive(d, mgr, mine);
         hire(d, s, mgr, mine);
         // 0.3.0.0 (WS-E, 06 section 4.9): a conquered colony where the rebels hold half or more gets counter-insurgency before other work
@@ -103,6 +104,26 @@ public class CASpies {
                 // 0.3.0.0 (WS-E, 06 section 4.10): rebellion at the next Destroy invasion target, sabotage, then isolating an Enemy or Destroy faction
                 if (offense(s) && !prepare(d, s, mgr, a) && !attack(s, mgr, a, mine)) isolate(d, s, mgr, a, mine);
             }
+        }
+    }
+
+    /**
+     * 0.3.57.0: an agent of Auto Colonies' that is raising relations with a faction it would no longer be sent to is
+     * recalled (CAStance.recallRaise). One save sent an agent to Hegemony 18 days before the player set Hegemony to Enemy
+     * and declared war. The operation ran on, finished three months into the war, raised relations by 15 and ended the war.
+     */
+    static void recall(CAData d, CASettings s, CovertOpsManager mgr, List<AgentIntel> mine) {
+        for (CovertActionIntel op : new ArrayList<CovertActionIntel>(mgr.getOngoingCovertActionsOfType(CovertActionIntel.class))) {
+            if (!(op instanceof RaiseRelations) || op.isEnded() || op.isEnding() || op.getResult() != null || !mine.contains(op.getAgent())) continue;
+            FactionAPI f = op.getTargetFaction();
+            if (f == null || f.isPlayerFaction()) f = op.getThirdFaction();
+            if (f == null || f.isPlayerFaction()) continue;
+            int stance = s.stanceOf(f.getId());
+            boolean hostile = f.isHostileTo(Factions.PLAYER);
+            if (!CAStance.recallRaise(stance, hostile, CAStance.fromOldPriority(s, d, f.getId())) || !op.canAbort()) continue;
+            op.abort();
+            CALog.did("Agents: " + name(op.getAgent()) + " recalled from raising relations with " + f.getDisplayName()
+                    + " (" + (CAStance.raiseRank(stance) < 0 ? CAStance.name(stance) : "at war") + ").", true);
         }
     }
 

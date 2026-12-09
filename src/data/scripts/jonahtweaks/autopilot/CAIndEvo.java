@@ -51,6 +51,7 @@ public class CAIndEvo {
 
     public static void run(List<MarketAPI> markets) {
         CASettings s = CAData.settings();
+        try { if (!s.disableAmbassadors && dismissAmbassador(s, markets)) return; } catch (Throwable t) { CADiagnostics.LOG.warn(CADiagnostics.TAG + "ambassador dismissal failed", t); }
         try { if (!s.disableAmbassadors && installAmbassador(s, markets)) return; } catch (Throwable t) { CADiagnostics.LOG.warn(CADiagnostics.TAG + "ambassador install failed", t); }
         try { if (!s.disableAmbassadors && hireAmbassador(s, markets)) return; } catch (Throwable t) { CADiagnostics.LOG.warn(CADiagnostics.TAG + "ambassador hire failed", t); }
         try { if (!s.disableVPC && installVPC(s, markets)) return; } catch (Throwable t) { CADiagnostics.LOG.warn(CADiagnostics.TAG + "VPC install failed", t); }
@@ -122,6 +123,26 @@ public class CAIndEvo {
 
     /** Pure (0.3.43.0): a hire needs an empty Embassy beyond the ambassadors waiting in Storage and beyond the ones still on their way (5.1.a's own rule). */
     static boolean roomToHire(int emptyEmbassies, int waiting, int tracked) { return emptyEmbassies > Math.max(waiting, tracked); }
+
+    /**
+     * 0.3.57.0: an ambassador in office at one of these colonies whose faction the War page has at Rival, Enemy or Destroy
+     * goes home (relations with those are not raised, CAStance). An Embassy adds 10 relations a month up to 40. This is
+     * Industrial Evolution's own step for an ambassador whose faction goes to war with you (returnToHome): no relations change.
+     */
+    static boolean dismissAmbassador(CASettings s, List<MarketAPI> markets) {
+        for (MarketAPI m : markets) {
+            if (m.getIndustry("IndEvo_embassy") == null || !AmbassadorPersonManager.hasAmbassador(m)) continue;
+            PersonAPI p = AmbassadorPersonManager.getAmbassador(m);
+            FactionAPI f = p == null ? null : p.getFaction();
+            if (f == null || f.isPlayerFaction()) continue;
+            int stance = s.stanceOf(f.getId());
+            if (CAStance.raiseRank(stance) >= 0) continue;
+            AmbassadorPersonManager.returnToHome(p, m);
+            CALog.did(m.getName() + ": the " + f.getDisplayName() + " ambassador was sent home (" + CAStance.name(stance) + ").");
+            return true;
+        }
+        return false;
+    }
 
     /** Installs an ambassador waiting in a colony's normal Storage (Industrial Evolution only tracks them there). */
     static boolean installAmbassador(CASettings s, List<MarketAPI> markets) {

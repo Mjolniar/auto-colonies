@@ -195,6 +195,8 @@ public class CAEnforcers implements EveryFrameScript {
     /** 0.3.1.0: the game's facts about one fleet, for why(). */
     static final class Facts {
         boolean yours, nex, lowProfile, commissioner, allied, ceasefire, hostile, flagged, nearYou;
+        /** 0.3.57.0: the War page stance when it is Ally, Friendly or Neutral (CAStance.spared), else null. */
+        String spared;
     }
 
     /** 0.3.1.0: the fleet type from its memory flags (has: whether a flag is set), or -1. Pure. */
@@ -213,12 +215,14 @@ public class CAEnforcers implements EveryFrameScript {
     static String why(CASettings s, int kind, Facts x) {
         // 0.3.8.6: Sindrian Diktat raiders: their own setting, none of the gates below (as pirates)
         if (kind == DIKTAT) return x.yours ? "your fleet or your faction's" : !s.enfKind(kind) ? CASettings.ENF_DIKTAT_NAME + " are off"
+                : x.spared != null ? "War page: " + x.spared   // 0.3.57.0
                 : x.hostile ? "already hostile to you" : x.flagged ? "the game already made it hostile" : null;
         if (!s.enfOn) return "enforcer patrols are off";
         if (kind < 0 || kind >= KINDS) return "not an enforcement fleet";
         if (x.yours) return "your fleet or your faction's";
         if (!s.enfKind(kind)) return CASettings.ENF_KIND_NAMES[kind] + " are off";
         if (kind == POLICE && !x.nex) return "Nexerelin is off";
+        if (x.spared != null) return "War page: " + x.spared;   // 0.3.57.0: Ally, Friendly and Neutral are never attacked
         if (x.lowProfile && !s.enfLowProfileOK) return "Low profile";
         if (x.commissioner && !s.enfCommissionOK) return "your commissioner";
         if (x.allied && !s.enfAlliesOK) return "an ally";
@@ -344,6 +348,7 @@ public class CAEnforcers implements EveryFrameScript {
         x.allied = allied(fac);
         x.ceasefire = ceasefire(fac);
         x.hostile = fac.isHostileTo(Factions.PLAYER);
+        try { x.spared = CAStance.spared(CAData.settings().stanceOf(fac.getId())); } catch (Throwable t) { x.spared = null; }
         MemoryAPI mem = f.getMemoryWithoutUpdate();
         // 0.3.6.6: only a fleet the game already made hostile to your faction (patrols fight it anyway); one hostile to your fleet alone is marked
         x.flagged = !mem.contains(MEM_KIND) && mem.getBoolean(HOSTILE_TO_YOU);

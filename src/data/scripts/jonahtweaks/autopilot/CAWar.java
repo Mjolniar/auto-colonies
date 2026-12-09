@@ -445,12 +445,15 @@ public class CAWar {
         return false;
     }
 
-    /** A ceasefire with you is in force (Nexerelin's diplomacy brain). */
+    /**
+     * A ceasefire with you is in force (Nexerelin's diplomacy brain). 0.3.57.0: only while the faction isn't hostile to you.
+     * Nexerelin keeps its ceasefire entry for 240 days from the day hostilities ended, also after they start again.
+     */
     static boolean ceasefire(FactionAPI f) {
         try {
             DiplomacyManager dm = DiplomacyManager.getManager();
             DiplomacyBrain brain = dm == null ? null : dm.getDiplomacyBrain(f.getId());
-            return brain != null && brain.hasCeasefireWith(Factions.PLAYER);
+            return brain != null && brain.hasCeasefireWith(Factions.PLAYER) && !f.isHostileTo(Factions.PLAYER);
         } catch (Throwable t) { return false; }
     }
 
