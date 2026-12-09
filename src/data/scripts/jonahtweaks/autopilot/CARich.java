@@ -149,7 +149,7 @@ public class CARich {
         // a save from before 0.3.0 that was spending freely (0.2.45.1's once-key) starts at Rich, so its 60% exit line holds
         int from = fresh && was == T0 && CASurplus.richWas() ? T3 : was;
         boolean viaIdle = CAMark.at(VIA_IDLE) != null;
-        Step st = next(f, n, d.idleMonths, from, viaIdle, endgameLine(s));
+        Step st = next(f, netFor(f, n), d.idleMonths, from, viaIdle, endgameLine(s));   // 0.3.54.0: netFor
         day = today; cached = st.tier;
         lastFree = f; lastNet = n; lastRunway = runway; lastCommitted = committed;
         if (st.idle && !viaIdle) CAMark.set(VIA_IDLE, CAMark.now());
@@ -204,6 +204,17 @@ public class CARich {
     /** 0.3.25.0: the Rich cap setting; its default when there's no save (offline checks). */
     static float richCap() {
         try { return CAData.settings().richCapCredits(); } catch (Throwable t) { return CASettings.RICH_CAP[0]; }
+    }
+
+    /**
+     * Pure (0.3.54.0): the colony net the tier is worked out from. A net at or under 0 held the tier at Tight whatever the
+     * cash: a new colony with 97,000,000 credits stayed Tight for its first three months, with no budget for a comm relay.
+     * With free cash at the Rich floor that also covers TIER_LOSS_MONTHS of the loss, the net counts as 1, so the tier goes
+     * by free cash alone.
+     */
+    static float netFor(float f, float n) {
+        if (n > 0f || Float.isNaN(n) || !(f >= CATuning.T3_MIN)) return n;
+        return f >= CATuning.TIER_LOSS_MONTHS * -n ? 1f : n;
     }
 
     /** Pure: the tier rule as the A0 stub named it: a tier reached by free cash, no endgame line. */

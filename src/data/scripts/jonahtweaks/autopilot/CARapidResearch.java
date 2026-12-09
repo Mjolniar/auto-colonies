@@ -12,9 +12,13 @@ import java.util.Map;
 /**
  * 0.3.9.9: the Rapid research package (story mode, Tier IV, 20 bandwidth, needs Ashes of the Domain: Vaults of Knowledge).
  * VoK's research takes timeToResearch x its speed setting / (1 + the player manager's researchSpeedBonus)
- * (AoDUtilis.getDaysFromResearch, VoK 5.0.7). The package adds KEY to that MutableStat: +1/2 flat, then x2, so
- * (1 + bonus) becomes 2 x (1 + bonus) and every project takes half its time (0.3.10.2; 2/3 before). The items a project needs
- * (payForResearch: databanks, cores, colony items) are left as they are.
+ * (AoDUtilis.getDaysFromResearch, VoK 5.0.7). The package adds KEY to that MutableStat: +1 flat (0.3.54.0), so a project
+ * takes half its time with no other bonus. The items a project needs (payForResearch: databanks, cores, colony items) are
+ * left as they are.
+ * 0.3.54.0: no multiplier. 0.3.10.2 added +1/2 flat and x2. A mod that sets its own flat bonus from the stat's total
+ * (Omega Core Everywhere: 3 x (1 + the total less its own), every tick) had its own bonus doubled back into that total,
+ * so it grew each tick, passed the largest float and became NaN. VoK then never finished a project: one save had a 30-day
+ * project at 432 days, and no research for a year. apply() also takes off any change that is not a finite number (heal).
  * - Never in a save: remove() runs before every save (JTModPlugin.beforeGameSave) and sync() after it and on load, so a
  *   save without Auto Colonies has no trace of it. Prepare for removal takes it off too (CARemoval.prepare).
  * - sync(): on while the package's ability runs (CASync.has: story mode on, not dormant, the package bought), off otherwise;
@@ -26,7 +30,7 @@ public final class CARapidResearch {
     public static final String ABILITY = "rapidResearch", KEY = "ac_rapid_research";
     /** Research takes this share of its time with the package. */
     static final float TIME = 1f / 2f;
-    static final float FLAT = 1f / 2f, MULT = 2f;   // 0.3.10.2: half the time (was 2/3: +1/3, x1.5)
+    static final float FLAT = 1f;   // 0.3.54.0: research speed +100%, a flat change only (0.3.10.2: +1/2 and x2)
 
     /** 0.3.10.2: the share of a project's databanks it needs with the package. */
     static final float DATABANK_SHARE = 2f / 3f;
@@ -103,7 +107,7 @@ public final class CARapidResearch {
     static void put(Map<String, Integer> m, Integer v) { if (m != null && m.containsKey(CAResearch.DATABANK)) m.put(CAResearch.DATABANK, v); }
 
     /** Pure: the speed bonus with the package, from the bonus without it. */
-    static float withPackage(float bonus) { return (bonus + FLAT) * MULT; }
+    static float withPackage(float bonus) { return bonus + FLAT; }
 
     /** Pure: the share of its time a project takes, from the bonus without and with the package (VoK's days formula). */
     static float timeShare(float without, float with) { return (1f + without) / (1f + with); }
@@ -122,7 +126,7 @@ public final class CARapidResearch {
     public static void sync() {
         boolean on;
         try { on = !CARemoval.off && CASync.has(ABILITY); } catch (Throwable t) { on = false; }
-        if (on) apply(); else remove();
+        if (on) apply(); else { remove(); if (!CARemoval.off) healed(heal(stat())); }   // 0.3.54.0: the repair runs without the package too
     }
 
     static void apply() { apply(stat()); databanks(true); }
@@ -130,8 +134,37 @@ public final class CARapidResearch {
     /** Puts the package's change on st (JTRapidResearchCheck runs it on a plain MutableStat). */
     static void apply(MutableStat st) {
         if (st == null) return;
+        st.unmodifyMult(KEY);   // 0.3.54.0: the multiplier of 0.3.10.2, when a running game still has it
         st.modifyFlat(KEY, FLAT, "Rapid research");
-        st.modifyMult(KEY, MULT, "Rapid research");
+        healed(heal(st));
+    }
+
+    static void healed(int n) {
+        if (n > 0) CALog.quiet("Research: removed " + n + " research speed bonus" + (n == 1 ? "" : "es") + " that had no finite value. Research runs again.");
+    }
+
+    static boolean finite(float v) { return !Float.isNaN(v) && !Float.isInfinite(v); }
+
+    /**
+     * 0.3.54.0: with the stat's value not a finite number, takes off every change on it whose own value isn't one, and
+     * returns how many. Whoever set one sets it again from a finite total.
+     */
+    static int heal(MutableStat st) {
+        if (st == null || finite(st.getModifiedValue())) return 0;
+        int n = 0;
+        for (String k : new java.util.ArrayList<String>(st.getFlatMods().keySet())) {
+            MutableStat.StatMod m = st.getFlatStatMod(k);
+            if (m != null && !finite(m.getValue())) { st.unmodifyFlat(k); n++; }
+        }
+        for (String k : new java.util.ArrayList<String>(st.getPercentMods().keySet())) {
+            MutableStat.StatMod m = st.getPercentStatMod(k);
+            if (m != null && !finite(m.getValue())) { st.unmodifyPercent(k); n++; }
+        }
+        for (String k : new java.util.ArrayList<String>(st.getMultMods().keySet())) {
+            MutableStat.StatMod m = st.getMultStatMod(k);
+            if (m != null && !finite(m.getValue())) { st.unmodifyMult(k); n++; }
+        }
+        return n;
     }
 
     /** Takes the package's change off VoK's stat (before a save, on Prepare for removal, when the package is gone). */

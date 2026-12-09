@@ -46,7 +46,7 @@ public final class CATierFive {
             "The Autarch governs every managed colony, each with two more industry slots and 40% less upkeep.",
             "The Autarch makes one Alpha Core every 60 days, and you pay 250,000 credits for its materials.",
             "Once a year each managed colony loses a bad condition or gains a richer resource for 1,500,000 credits.",
-            "A permanent 600-point fleet patrols your systems and answers sieges for 200,000 credits a month.",
+            "A fleet of 600 to 900 points patrols your systems, answers sieges and refits every 60 days for 200,000 credits a month.",
             "Managed colonies never drop below stability 8 and colony crises build at half speed, for 10,000 credits a colony each month."};
     static final String[] ART = {"i:orbitalworks", "s:pristine_nanoforge", "c:alpha_core", "c:alpha_core", "s:soil_nanites",
             "i:highcommand", "i:patrolhq"};
@@ -62,6 +62,32 @@ public final class CATierFive {
     /** 0.3.16.0: Autarch armada: its size, monthly price, days before a lost one is raised again, and each duty's length. */
     static final float ARMADA_FP = 600f, ARMADA_UPKEEP = 200000f, ARMADA_REBUILD_DAYS = 30f, ARMADA_DUTY_DAYS = 30f;
     static final String ARMADA_MEM = "$ca_t5armada", ARMADA_NAME = "Autarch Armada";
+    /**
+     * 0.3.54.0: the armada refits. Every ARMADA_REFIT_DAYS it returns to its home colony and is rebuilt there from your
+     * faction's doctrine and known ships as they are that day, at full strength. Its size follows your best managed
+     * colony's fleet size up to ARMADA_MAX_MULT, and its ship quality is your best managed colony's.
+     */
+    static final float ARMADA_REFIT_DAYS = 60f, ARMADA_MAX_MULT = 1.5f, ARMADA_REFIT_RANGE = 1500f;
+
+    /** Pure: the armada's fleet points for a fleet size (1 = 100%): 600 at 100% or less, 900 from 150%. */
+    static float armadaFp(float sizeMult) {
+        float k = Float.isNaN(sizeMult) ? 1f : Math.max(1f, Math.min(ARMADA_MAX_MULT, sizeMult));
+        return ARMADA_FP * k;
+    }
+
+    /** Pure: a refit is due this many days after the armada was raised or last refitted. No stamp (0.3.54.0 and older): due. */
+    static boolean refitDue(long stamp, float daysSince) { return stamp == 0L || daysSince >= ARMADA_REFIT_DAYS; }
+
+    /** The best fleet size (1 = 100%) and ship quality among your managed colonies; quality -1 with none read. */
+    static float[] armadaStrength() {
+        float size = 1f, q = -1f;
+        for (MarketAPI m : Misc.getPlayerMarkets(false)) {
+            if (m.getPrimaryEntity() == null || !CASync.manages(m)) continue;
+            size = Math.max(size, m.getStats().getDynamic().getMod(com.fs.starfarer.api.impl.campaign.ids.Stats.COMBAT_FLEET_SIZE_MULT).computeEffective(0f));
+            q = Math.max(q, Misc.getShipQuality(m));
+        }
+        return new float[]{size, q};
+    }
     /** 0.3.16.1: Autarch ascendant: industry slots, upkeep multiplier, and the stability drop after it's dropped. */
     static final float ASC_SLOTS = 2f, ASC_UPKEEP = 0.6f, ASC_DROP = 3f, ASC_DROP_DAYS = 60f;
     static final String ASC_MOD = "ca_t5_ascendant", ASC_DROP_MOD = "ca_t5_ascendant_drop", ASC_DESC = "Autarch ascendant (Autarch AI Core)";
@@ -320,9 +346,11 @@ public final class CATierFive {
     }
 
     static CampaignFleetAPI raiseArmada(MarketAPI home) {
+        float[] st = armadaStrength();
         FleetParamsV3 p = new FleetParamsV3(home, home.getLocationInHyperspace(), Factions.PLAYER, null, FleetTypes.PATROL_LARGE,
-                ARMADA_FP, 0f, 0f, 0f, 0f, 0f, 0f);
+                armadaFp(st[0]), 0f, 0f, 0f, 0f, 0f, 0f);
         p.ignoreMarketFleetSizeMult = true;
+        if (st[1] >= 0f) p.qualityOverride = st[1];
         CampaignFleetAPI f = FleetFactoryV3.createFleet(p);
         if (f == null || f.getFleetData() == null || f.getFleetData().getNumMembers() <= 0) return null;
         f.setName(ARMADA_NAME);
@@ -385,6 +413,7 @@ public final class CATierFive {
             if (f == null) return;
             CASync.flag("t5armadaUp", true);
             CASync.stamp("t5armadaLost", 0L);
+            CASync.stamp("t5armadaFit", CASync.now());
             CASync.text("t5armadaAt", null);
             CALog.did("Autopilot: the " + ARMADA_NAME + " is raised at " + home.getName() + ".", true);
         }
@@ -399,6 +428,25 @@ public final class CATierFive {
                 order(f, m, "answering the siege at ");
                 CALog.did("Autopilot: the " + ARMADA_NAME + " is answering the siege at " + m.getName() + ".", true);
             }
+            return;
+        }
+        // 0.3.54.0: every ARMADA_REFIT_DAYS it returns to its home colony and is rebuilt there
+        MarketAPI refitAt = armadaHome();
+        long fit = CASync.stamp("t5armadaFit");
+        if (refitAt != null && f.getBattle() == null && refitDue(fit, fit == 0L ? 0f : CASync.daysSince(fit))) {
+            SectorEntityToken he = refitAt.getPrimaryEntity();
+            if (f.getContainingLocation() == he.getContainingLocation() && Misc.getDistance(f, he) <= ARMADA_REFIT_RANGE) {
+                CampaignFleetAPI nf = raiseArmada(refitAt);
+                if (nf == null) return;
+                nf.setLocation(f.getLocation().x, f.getLocation().y);
+                f.getMemoryWithoutUpdate().unset(ARMADA_MEM);
+                f.despawn();
+                CASync.stamp("t5armadaFit", CASync.now());
+                CASync.text("t5armadaAt", null);
+                CALog.did("Autopilot: the " + ARMADA_NAME + " refitted at " + refitAt.getName() + " (" + nf.getFleetPoints() + " fleet points).", true);
+                return;
+            }
+            if (!refitAt.getId().equals(at) || f.getCurrentAssignment() == null) order(f, refitAt, "refitting at ");
             return;
         }
         if (f.getCurrentAssignment() != null) return;

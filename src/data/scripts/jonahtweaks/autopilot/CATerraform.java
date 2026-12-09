@@ -132,6 +132,10 @@ public class CATerraform {
         Set<String>[] ka = keepAvoid(m, plan, conds);
         boolean gas = gasGiant(m), pollutionBack = CAConditions.pollutionReturns(m);
         Set<String> moving = moving(m, conds, gas);   // 0.3.9.2 (I M1)
+        // 0.3.54.0: a special world's own projects wait while research still locks one of the world's industries
+        CAPlan.Step locked = CAPlan.lockedWorldStep(m, plan);
+        if (locked != null && CALog.once("tfworldlock:" + m.getId() + ":" + plan.world + ":" + locked.id))
+            CALog.advise(CAPlan.lockedLine(m.getName(), plan.name, locked.label));
         if (pollutionBack && m.hasCondition("pollution") && CALog.once("tfpollution:" + m.getId()))
             CALog.think(m.getName() + ": Terraforming: pollution removal waits for the nanoforge upgrade. The new building adds pollution back.");
         for (Industry raw : m.getIndustries()) {
@@ -148,6 +152,7 @@ public class CATerraform {
             for (CAPlan.Step st : plan.steps) {
                 order++;
                 if (st.done(m) || st.kind == CAPlan.Kind.BUILD) continue;
+                if (locked != null) continue;   // 0.3.54.0: nothing is paid toward a world that can't form yet
                 if (!ind.getId().equals(CAWorldPlanner.structureFor(st.id)) && st.kind == CAPlan.Kind.COND) continue;
                 for (CATme.Proj pd : projects) {
                     if (!pd.id.equals(st.id)) continue;

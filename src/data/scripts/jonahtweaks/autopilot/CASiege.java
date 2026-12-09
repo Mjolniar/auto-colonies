@@ -77,7 +77,7 @@ public class CASiege {
             long now = Global.getSector().getClock().getTimestamp();
             if (first == null) { first = now; seen.put(nk, now); }
             float days = first == now ? 0f : Global.getSector().getClock().getElapsedDaysSince(first);
-            if (nearSiege(near, defense, days)) return "hostile fleets at the colony";
+            if (nearSiege(near, defense, days)) return (int) near + " fleet points of hostiles at the colony";   // 0.3.54.0: with their strength
         } else seen.remove(nk);
         if (all > Math.max(SYSTEM_FP, defense + friendlyFP(sys))) {
             // hostiles that live in the system (Remnant, IX patrols, a pirate base's fleets) made it a siege forever, and a
@@ -95,11 +95,17 @@ public class CASiege {
     /**
      * Pure, 0.3.0.0 (B5): hostiles at the colony (near fleet points) make a siege when they threaten it (NEAR_SHARE of its
      * defense, so any at an undefended colony) or have stayed NEAR_DAYS.
+     * 0.3.54.0: the ones that stay count from LINGER_SHARE of its defense. A colony with a Star Fortress (980 points) was
+     * under siege 84% of nine months from 96 to 231 points of pirates near it, built only defenses and founded nothing.
      */
     static boolean nearSiege(float near, float defense, float daysThere) {
         if (near <= 0f) return false;
-        return near >= NEAR_SHARE * Math.max(0f, defense) || daysThere >= NEAR_DAYS;
+        float def = Math.max(0f, defense);
+        return near >= NEAR_SHARE * def || (daysThere >= NEAR_DAYS && near >= LINGER_SHARE * def);
     }
+
+    /** 0.3.54.0: hostiles that stay at the colony are a siege from this share of its defense fleet points. */
+    static final float LINGER_SHARE = CATuning.SIEGE_LINGER_SHARE;
 
     /** 0.3.18.8: More Military Missions keeps a colony's defense mission in its memory under this key (DefenseMission.MISSION_DATA_KEY). */
     static final String DEFENSE_MISSION = "$mmm_dm_mission_data";

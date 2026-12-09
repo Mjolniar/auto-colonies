@@ -20,12 +20,12 @@ public final class CAProfile {
     /** CAPresets values: New colonies (Off, Ask first, Auto), AI cores (Off, Safe, Small colonies only, Defended, No limit). */
     static final int[] NEW_COLONIES = {0, 2, 2}, AI_CORES = {1, CAPresets.CORES_DEFENDED, 4};
     static final int[] WAR = {CAWarPolicy.DEFEND, CAWarPolicy.RETALIATE, CAWarPolicy.RETALIATE};
-    /** expandScope (CASettings): Systems you hold, Those first then nearby systems, Within 15 ly of the capital. */
+    /** expandScope (CASettings): Systems you hold, Those first then nearby systems, Within 15 ly of the capital (0.3.54.0: where it looks first). */
     static final int[] SCOPE = {0, 0, 2};
     /** One sentence each, for the new-game pop-up. */
     public static final String[] DESC = {
             "Low profile keeps crises slow and earnings lower, with no new colonies, AI cores only in small colonies and no free ports, raids or sabotage.",
-            "Normal expands steadily into systems you already hold, places AI cores where they can be defended and fights crises head on.",
+            "Normal expands steadily, systems you already hold first, places AI cores where they can be defended and fights crises head on.",
             "High profile expands as fast and as wide as it can, uses every AI core you have and founds colonies without asking first."};
 
     /** The fields Profile writes (its rows' fields, Low profile and where new colonies go, and the money ladder rungs). */

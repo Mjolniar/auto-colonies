@@ -37,6 +37,10 @@ public final class CATuning {
     public static final float WORLD_SWITCH_WORTH = 2f;
     /** B5 (CASiege): hostiles at the colony with at least this share of its defense fleet points are a siege at once; days weaker ones must stay. */
     public static final float SIEGE_NEAR_SHARE = 0.5f, SIEGE_NEAR_DAYS = 1f;
+    /** 0.3.54.0 (CARich.netFor): months of a colony loss that free cash must cover for the tier to go by free cash alone. */
+    public static final float TIER_LOSS_MONTHS = 120f;
+    /** 0.3.54.0 (CASiege): hostiles that stay at a colony are a siege from this share of its defense fleet points. */
+    public static final float SIEGE_LINGER_SHARE = 0.3f;
 
     // ---------------- scoring (CAEngine, CAPlan) ----------------
 

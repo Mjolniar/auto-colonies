@@ -172,7 +172,7 @@ ca_repa,Reverse engineering,Boolean,true,,Weapons and fighters in Storage are ro
 ,,,,,,,,
 ca_h_adv_expand,New colonies,Header,New colonies,,,,,Advanced
 ca_expline,Money for new colonies,Radio,Money ladder (Idle money and up),"Money ladder (Idle money and up), Over 5M, Over 25M, Over 50M",New colonies are funded from this line under Ask first or Auto.,,,Advanced
-ca_expscope,Where,Radio,Systems you hold,"Systems you hold, Those first then nearby systems, Within 15 ly of the capital","Under Low profile, only systems already held are used.",,,Advanced
+ca_expscope,Where,Radio,Systems you hold,"Systems you hold, Those first then nearby systems, Within 15 ly of the capital, Anywhere surveyed","Looked at first. With no planet there, the next choice down is used. Under Low profile, only systems already held are used.",,,Advanced
 ca_expgoal,Goal of a new colony,Radio,Fits its plan,"Fits its plan, Balanced, Money, Security, War production, Rapid growth, Self-sufficiency, Materials",New colonies begin with this goal.,,,Advanced
 ca_expmethod,Method,Radio,Nexerelin colony fleet when possible,"Nexerelin colony fleet when possible, Autopilot crew only",The colony fleet method requires Nexerelin.,,,Advanced
 ca_expmax,Most colonies,Radio,Colony limit and administrators,"Colony limit and administrators, 5 colonies, 10 colonies, 15 colonies, 20 colonies",Founding halts at this colony count.,,,Advanced

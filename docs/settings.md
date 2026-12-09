@@ -228,7 +228,7 @@ With LunaLib, the settings are in its menu (F3 by default) under Auto Colonies. 
 | Setting | Options | Default | What it does |
 |---|---|---|---|
 | Money for new colonies | Money ladder (Idle money and up), Over 5M, Over 25M, Over 50M | Money ladder | New colonies uses this on Ask first or Auto. |
-| Where | Systems you hold, Those first then nearby systems, Within 15 ly of the capital | Systems you hold | Low profile means only systems you hold. |
+| Where | Systems you hold, Those first then nearby systems, Within 15 ly of the capital, Anywhere surveyed | Systems you hold | Looked at first. With no planet there, the next choice down is used. Low profile means only systems you hold. |
 | Goal of a new colony | Fits its plan, Balanced, Money, Security, War production, Rapid growth, Self-sufficiency, Materials | Fits its plan | A new colony starts with this goal. |
 | Method | Nexerelin colony fleet when possible, Autopilot crew only | Nexerelin colony fleet when possible | The colony fleet needs Nexerelin. |
 | Most colonies | Colony limit and administrators, 5, 10, 15, 20 | Colony limit and administrators | It stops founding colonies at this count. |

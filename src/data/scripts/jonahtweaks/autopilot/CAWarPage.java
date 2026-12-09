@@ -91,9 +91,12 @@ public final class CAWarPage {
         ButtonAPI first = null, prev = null;
         for (int i = 0; i < labels.length; i++) {
             boolean row = i % perRow == 0;
+            // 0.3.54.0: the row before ends first. Ended after, the next row's first button sat under the last button of the row
+            // before, and the rest of the column followed it into the Factions column
+            if (row && first != null) CALog.endRow(t, first);
             ButtonAPI b = btn(t, labels[i], new String[]{"war", action, argPrefix + i}, i == on, w, row ? (i == 0 ? pad : 4f) : 0f);
             if (!row) b.getPosition().rightOfTop(prev, 4f);
-            else { if (first != null) CALog.endRow(t, first); first = b; }
+            else first = b;
             prev = b;
         }
         if (first != null) CALog.endRow(t, first);

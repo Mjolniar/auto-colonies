@@ -1180,6 +1180,29 @@ public class CAPlan {
         return false;
     }
 
+    /**
+     * 0.3.54.0: the first industry a special world's Unification Center checks that the colony doesn't have and research
+     * still locks here, or null. The world's paid terraforming waits for it (CATerraform.look). One colony paid 1,000,000 to
+     * add Irradiated for a Waste World whose heavy industry step was the Macro-Industrial Complex, an experimental-tier
+     * building: the Unification Center waits behind that step, so the world never formed and the hazard stayed.
+     */
+    static Step lockedWorldStep(MarketAPI m, Plan plan) {
+        if (m == null || plan == null || plan.world == null || m.hasCondition(plan.world)) return null;
+        try {
+            if (!CAAotD.enabled()) return null;
+            for (Step s : plan.steps) {
+                if (s.kind != Kind.BUILD || !s.exact || s.done(m)) continue;
+                if (!CAAotD.allows(s.id, m)) return s;
+            }
+        } catch (Throwable t) { CAStep.warn("world plan", "research lock check failed at " + m.getName(), t); }
+        return null;
+    }
+
+    /** Pure (0.3.54.0): the advice line for a world plan that waits for a research-locked industry. */
+    static String lockedLine(String colony, String plan, String building) {
+        return colony + ": the " + plan + " plan waits for " + building + ", which research still locks. Its terraforming starts once that's unlocked.";
+    }
+
     /** Open plan steps that will each take a new industry slot (needsSlot). */
     public static int openIndustrySteps(MarketAPI m, Plan plan) {
         int n = 0;

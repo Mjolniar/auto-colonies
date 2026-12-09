@@ -156,6 +156,8 @@ public class CAExpansion {
         Map<String, Integer> blocked = new LinkedHashMap<String, Integer>();
         String status;
         float statusDay = Float.NaN;
+        /** 0.3.54.0: the scope the kept scan looked at (-1: none yet), the Where setting or wider. */
+        int at = -1;
     }
 
     static final Scan SCAN = new Scan();
@@ -170,6 +172,7 @@ public class CAExpansion {
         SCAN.blocked.clear();
         SCAN.status = null;
         SCAN.statusDay = Float.NaN;
+        SCAN.at = -1;
     }
 
     // ---------------- the daily step ----------------
@@ -270,12 +273,46 @@ public class CAExpansion {
     /** The scope in effect: Low profile keeps it to the systems you hold. */
     static int scope(CASettings s) { return scope(s.expandScope, CALowProfile.on()); }
 
-    /** Pure: 0 systems you hold, 1 those and systems within NEAR_LY of a colony, 2 also within CAPITAL_LY of the capital. */
-    static int scope(int scope, boolean lowProfile) { return lowProfile ? 0 : Math.max(0, Math.min(2, scope)); }
+    /**
+     * Pure: 0 systems you hold, 1 those and systems within NEAR_LY of a colony, 2 also within CAPITAL_LY of the capital,
+     * 3 (0.3.54.0) every system: any planet you've fully surveyed.
+     */
+    static int scope(int scope, boolean lowProfile) { return lowProfile ? 0 : Math.max(0, Math.min(MAX_SCOPE, scope)); }
+
+    /** 0.3.54.0: the widest scope. */
+    static final int MAX_SCOPE = 3;
+
+    /**
+     * 0.3.54.0: the widest scope a scan may reach. The Where setting is where it looks first; a scan with no planet that pays
+     * is followed by one a step wider, up to every surveyed planet. A colony whose own system was all claimed by another
+     * faction founded nothing in 16 months with 80,000,000 credits. Low profile keeps to the systems you hold.
+     */
+    static int widest(CASettings s) { return CALowProfile.on() ? 0 : MAX_SCOPE; }
 
     static String scopeName(CASettings s) {
         int sc = scope(s);
         return CASettings.EXPAND_SCOPE_NAMES[sc] + (sc != s.expandScope ? " (Low profile)" : "");
+    }
+
+    /** 0.3.54.0: the name of the scope the kept scan looked at (the Where setting's when there's none). */
+    static String scannedName(CASettings s) {
+        int sc = SCAN.at;
+        return sc < 0 || sc == scope(s) ? scopeName(s) : CASettings.EXPAND_SCOPE_NAMES[Math.max(0, Math.min(MAX_SCOPE, sc))];
+    }
+
+    /** Pure (0.3.54.0): a candidate in the list pays. */
+    static boolean anyPays(List<Prospect> list) {
+        if (list != null) for (Prospect p : list) if (p.pays && p.location > 0f) return true;
+        return false;
+    }
+
+    /**
+     * Pure (0.3.54.0): the scope the next scan looks at. base: the Where setting; wide: the widest allowed; at: the kept
+     * scan's (-1: none, or the settings changed); widen: that scan had no planet that pays.
+     */
+    static int nextScope(int base, int wide, int at, boolean widen) {
+        if (at < 0) return Math.min(base, wide);
+        return Math.max(Math.min(base, wide), Math.min(wide, widen ? at + 1 : at));
     }
 
     /** What the money rules allow today. */
@@ -370,9 +407,10 @@ public class CAExpansion {
 
     /** 0.3.19.2: the gate before the colony maximum and the colony limit. */
     static String gateFirst(CAData d, CASettings s, List<MarketAPI> auto, Money money) {
+        // 0.3.54.0: the siege first: a colony under siege is off the Auto list, and with one colony the line read "No colony is on Auto."
+        for (MarketAPI m : colonies()) if (CASiege.held(m)) return m.getName() + " is under siege.";
         if (auto != null && auto.isEmpty()) return "No colony is on Auto.";
         if (CABudget.paused(s)) return "Spending is paused while net income is below 0.";
-        for (MarketAPI m : colonies()) if (CASiege.held(m)) return m.getName() + " is under siege.";
         if (CACrisis.pending() != null) return "A colony crisis is about to start.";
         if (Global.getSettings().getModManager().isModEnabled("nexerelin") && nexLoaded()) {   // isModEnabled in each caller of CAExpansionNex (audit_combos)
             try { if (CAExpansionNex.invasionUnderWay()) return "A Nexerelin invasion is on its way to one of your colonies."; }
@@ -1066,7 +1104,7 @@ public class CAExpansion {
         }
         try { x.capital = CACapital.capital(); } catch (Throwable ignored) { }
         if (x.capital == null && !x.colonies.isEmpty()) x.capital = x.colonies.get(0);
-        x.scope = scope(s);
+        x.scope = widest(s);   // 0.3.54.0: a scan sets its own (scan); every other check takes a planet a wider scan found
         x.nex = Global.getSettings().getModManager().isModEnabled("nexerelin") && nexLoaded();
         if (x.nex) {
             try { x.targeted.addAll(CAExpansionNex.targeted()); } catch (Throwable t) { CAStep.warn("expansion", "Nexerelin colony targets failed", t); }
@@ -1114,9 +1152,21 @@ public class CAExpansion {
 
     /** The candidates, best first, from the scan kept SCAN_DAYS (refresh: scan now). 0.3.9.0: the uncalled (CASettings, boolean) form is gone. */
     static List<Prospect> prospects(CAData d, CASettings s, boolean refresh) {
-        String key = scope(s) + ":" + s.expandGoal + ":" + s.expandMethod + ":" + colonies().size();
-        if (!refresh && SCAN.list != null && key.equals(SCAN.key) && CATime.fresh(SCAN_STAMP, SCAN_DAYS)) return SCAN.list;
-        SCAN.list = scan(d, s);
+        int base = scope(s), wide = widest(s);
+        String key = base + ":" + wide + ":" + s.expandGoal + ":" + s.expandMethod + ":" + colonies().size();
+        boolean same = key.equals(SCAN.key);
+        boolean kept = SCAN.list != null && same && CATime.fresh(SCAN_STAMP, SCAN_DAYS);
+        // 0.3.54.0: a kept scan with no planet that pays is followed by one a step wider (one scan a call; your Scan button
+        // looks all the way out at once). Once wider, it stays there until the settings or the number of colonies change
+        boolean widen = kept && SCAN.at < wide && !anyPays(SCAN.list);
+        if (!refresh && kept && !widen) return SCAN.list;
+        int sc = nextScope(base, wide, same ? SCAN.at : -1, widen);
+        for (;;) {
+            SCAN.list = scan(d, s, sc);
+            SCAN.at = sc;
+            if (!refresh || sc >= wide || anyPays(SCAN.list)) break;
+            sc++;
+        }
         SCAN.key = key;
         CATime.stamp(SCAN_STAMP);
         return SCAN.list;
@@ -1141,22 +1191,40 @@ public class CAExpansion {
         return null;
     }
 
-    static List<Prospect> scan(CAData d, CASettings s) {
-        Ctx x = ctx(d, s);
+    /** 0.3.54.0: the most planets one scan scores, the nearest to a colony first (the widest scope reads every system). */
+    static final int SCAN_CAP = 40;
+
+    static List<Prospect> scan(CAData d, CASettings s, int sc) {
+        final Ctx x = ctx(d, s);
+        x.scope = Math.max(0, Math.min(MAX_SCOPE, sc));
         SCAN.blocked.clear();
         List<Prospect> out = new ArrayList<Prospect>();
         boolean rich = false;
         try { rich = money(s).rich; } catch (Throwable ignored) { }
+        List<PlanetAPI> open = new ArrayList<PlanetAPI>();
         for (StarSystemAPI sys : systemsInScope(x)) {
             for (PlanetAPI p : sys.getPlanets()) {
                 if (p.isStar()) continue;
                 try {
                     String b = blocked(p, s, x, false);
                     if (b != null) { count(b); continue; }
-                    Prospect r = score(p, s, x, rich);
-                    if (r != null) out.add(r);
+                    open.add(p);
                 } catch (Throwable t) { CAStep.warn("expansion scan", "candidate check failed at " + p.getName(), t); }
             }
+        }
+        if (open.size() > SCAN_CAP) {
+            final Map<PlanetAPI, Float> ly = new HashMap<PlanetAPI, Float>();
+            for (PlanetAPI p : open) ly.put(p, lyToColony(p, x));
+            Collections.sort(open, new Comparator<PlanetAPI>() {
+                public int compare(PlanetAPI a, PlanetAPI b) { return Float.compare(ly.get(a), ly.get(b)); }
+            });
+            open = new ArrayList<PlanetAPI>(open.subList(0, SCAN_CAP));
+        }
+        for (PlanetAPI p : open) {
+            try {
+                Prospect r = score(p, s, x, rich);
+                if (r != null) out.add(r);
+            } catch (Throwable t) { CAStep.warn("expansion scan", "candidate check failed at " + p.getName(), t); }
         }
         Collections.sort(out, new Comparator<Prospect>() {
             public int compare(Prospect a, Prospect b) {
@@ -1165,7 +1233,7 @@ public class CAExpansion {
                 return c != 0 ? c : b.coloniesThere - a.coloniesThere;
             }
         });
-        CALog.quiet("Auto-expansion: scanned " + scopeName(s) + ": " + out.size() + " candidates, " + total(SCAN.blocked) + " planets ruled out");
+        CALog.quiet("Auto-expansion: scanned " + CASettings.EXPAND_SCOPE_NAMES[x.scope] + ": " + out.size() + " candidates, " + total(SCAN.blocked) + " planets ruled out");
         return out;
     }
 
@@ -1180,10 +1248,11 @@ public class CAExpansion {
         return n;
     }
 
-    /** The systems in scope: yours; with scope 1 those within NEAR_LY of one; with scope 2 also those within CAPITAL_LY of the capital. */
+    /** The systems in scope: yours; with scope 1 those within NEAR_LY of one; with scope 2 also those within CAPITAL_LY of the capital; with scope 3 all. */
     static Set<StarSystemAPI> systemsInScope(Ctx x) {
         Set<StarSystemAPI> out = new LinkedHashSet<StarSystemAPI>(x.mine.keySet());
         if (x.scope < 1) return out;
+        if (x.scope >= MAX_SCOPE) { out.addAll(Global.getSector().getStarSystems()); return out; }   // 0.3.54.0
         StarSystemAPI capSys = x.capital == null ? null : x.capital.getStarSystem();
         for (StarSystemAPI sys : Global.getSector().getStarSystems()) {
             if (out.contains(sys)) continue;
@@ -1299,6 +1368,7 @@ public class CAExpansion {
     static boolean inScope(PlanetAPI p, Ctx x) {
         if (x.mine.containsKey(p.getStarSystem())) return true;
         if (x.scope < 1) return false;
+        if (x.scope >= MAX_SCOPE) return true;   // 0.3.54.0: any surveyed planet
         if (lyToColony(p, x) <= NEAR_LY) return true;
         return x.scope >= 2 && lyToCapital(p, x) <= CAPITAL_LY;
     }
@@ -1570,15 +1640,15 @@ public class CAExpansion {
     }
 
     /**
-     * Pure: the location multiplier. Same system as a colony x1.3; within NEAR_LY of one x1.0 (scope 1 and 2); farther x0.7
-     * (scope 2, within CAPITAL_LY of the capital); out of scope 0. Then less PER_LY per light-year from the capital, at
-     * least MIN_LOCATION.
+     * Pure: the location multiplier. Same system as a colony x1.3; within NEAR_LY of one x1.0 (scope 1 and up); farther x0.7
+     * (scope 2, within CAPITAL_LY of the capital; scope 3, anywhere); out of scope 0. Then less PER_LY per light-year from
+     * the capital, at least MIN_LOCATION.
      */
     static float locationMult(boolean same, float lyToColony, float lyToCapital, int scope) {
         float base;
         if (same) base = SAME_SYSTEM;
         else if (scope >= 1 && lyToColony <= NEAR_LY) base = NEAR;
-        else if (scope >= 2 && lyToCapital <= CAPITAL_LY) base = FAR;
+        else if (scope >= MAX_SCOPE || (scope >= 2 && lyToCapital <= CAPITAL_LY)) base = FAR;   // 0.3.54.0: scope 3
         else return 0f;
         return base * Math.max(MIN_LOCATION, 1f - PER_LY * Math.max(0f, lyToCapital));
     }
@@ -1676,7 +1746,7 @@ public class CAExpansion {
         String top = null;
         int n = 0;
         if (l != null) for (Map.Entry<String, Integer> e : SCAN.blocked.entrySet()) if (e.getValue() > n) { n = e.getValue(); top = e.getKey(); }
-        return "No planet in scope (" + scopeName(s) + ") can take a colony" + (top != null ? "; mostly: " + lower(top) + " (" + n + ")" : "") + ".";
+        return "No planet in scope (" + scannedName(s) + ") can take a colony" + (top != null ? "; mostly: " + lower(top) + " (" + n + ")" : "") + ".";
     }
 
     // ---------------- the Expansion page (wired by WS-F) ----------------

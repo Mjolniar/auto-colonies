@@ -1,5 +1,18 @@
 # Patch notes
 
+## 0.3.54.0 - 2026-12-09
+
+- Auto-expansion: Added a fourth Where choice, Anywhere surveyed. The Where setting is where it looks first. A scan with no planet that pays is followed by one a step wider, up to every planet you have fully surveyed. Low profile keeps to systems you hold.
+- Auto-expansion: The widest scan scores the 40 open planets nearest a colony.
+- Auto-expansion: A colony under siege is named in the status line. With one colony the line read "No colony is on Auto."
+- Siege: Hostile fleets that stay at a colony count as a siege from 30% of its defense fleet points. The siege line shows their fleet points.
+- Money tiers: A colony net at or under 0 no longer holds the tier at Tight when free cash is 10,000,000 or more and covers 120 months of the loss.
+- Rapid research: Changed to +100% research speed as a flat bonus. Fixed research stopping for good with Omega Core Everywhere's Omega core in a Research Facility. A research speed bonus with no finite value is removed.
+- Terraforming: A special world's projects wait while research still locks one of the world's industries. The log names the building it waits for.
+- Autarch armada: Every 60 days it returns to its home colony and is rebuilt from your faction's doctrine and known ships as they are that day, at full strength.
+- Autarch armada: Its size follows your best managed colony's fleet size: 600 fleet points at 100% or less, up to 900 from 150%. Its ship quality is your best managed colony's.
+- War page: Fixed the left column running into the Factions column.
+
 ## 0.3.53.0 - 2026-12-07
 
 - Item orders: Fixed a colony item being ordered for an empty building at a Rural Polity colony, where it is then not installed.

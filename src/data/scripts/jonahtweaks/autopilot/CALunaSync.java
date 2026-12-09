@@ -403,7 +403,7 @@ public final class CALunaSync {
 
         header("adv_expand", "New colonies");
         radio("expline", "Money for new colonies", "expandLine", CASettings.EXPAND_LINE_NAMES, "New colonies are funded from this line under Ask first or Auto.");
-        radio("expscope", "Where", "expandScope", CASettings.EXPAND_SCOPE_NAMES, "Under Low profile, only systems already held are used.");
+        radio("expscope", "Where", "expandScope", CASettings.EXPAND_SCOPE_NAMES, "Looked at first. With no planet there, the next choice down is used. Under Low profile, only systems already held are used.");
         CAData.Profile[] goals = CAData.Profile.values();
         String[] goalNames = new String[goals.length + 1];
         goalNames[0] = "Fits its plan";

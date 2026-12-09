@@ -278,7 +278,7 @@ public class CASettings {
     public int expandLine = 0, expandScope = 0, expandGoal = 0, expandMethod = 0, expandMax = 0;
     public static final String[] EXPAND_LINE_NAMES = {"Money ladder (Idle money and up)", "Over 5,000,000", "Over 25,000,000", "Over 50,000,000"};
     public static final float[] EXPAND_LINES = {0f, 5000000f, 25000000f, 50000000f};   // 0: the money ladder decides (CARich)
-    public static final String[] EXPAND_SCOPE_NAMES = {"Systems you hold", "Those first, then nearby systems", "Within 15 ly of the capital"};
+    public static final String[] EXPAND_SCOPE_NAMES = {"Systems you hold", "Those first, then nearby systems", "Within 15 ly of the capital", "Anywhere surveyed"};
     public static final String[] EXPAND_METHOD_NAMES = {"Nexerelin colony fleet when possible", "Autopilot crew only"};
     public static final int[] EXPAND_MAX = {0, 5, 10, 15, 20};   // 0: your colony limit plus the administrators you can employ
     public static final String[] EXPAND_MAX_NAMES = {"Colony limit and administrators", "5 colonies", "10 colonies", "15 colonies", "20 colonies"};
