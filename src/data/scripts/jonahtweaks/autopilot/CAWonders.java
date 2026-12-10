@@ -137,11 +137,17 @@ public class CAWonders {
         CASettings s = CAData.settings();
         summary = null;
         CAGarden.watch();   // 0.3.32.0: a Garden about to finish, whatever the money
+        try { aicWatch(s); }   // 0.3.67.0: a controller from the Gnajid station costs nothing, so it goes out whatever the money
+        catch (Throwable t) { CAStep.warn("wonders", "the Gnajid Industrial Station can't be read", t); }
         if (!on(s)) return;
         List<String> lines = new ArrayList<String>();
         try { daedalus(s, lines, null, true); }
         catch (Throwable t) { fail(t, "can't read Ashes of the Domain's Grand Wonders; they're left to you"); return; }
         CAGarden.run(s, lines, null, true);   // 0.3.32.0
+        if (CASystemStructures.present() && CASystemStructures.link()) {   // 0.3.67.0: Vaults of Knowledge 6
+            try { casino(s, lines); } catch (Throwable t) { CAStep.warn("wonders", "the Crystal Casino can't be read", t); }
+            try { gnajid(s, lines); } catch (Throwable t) { CAStep.warn("wonders", "the Gnajid Industrial Station can't be read", t); }
+        }
         try { bifrost(s, lines); }
         catch (Throwable t) { fail(t, "can't read Ashes of the Domain's Bifrost network; it's left to you"); return; }
         summary = lines.isEmpty() ? null : "Wonders and gates: " + CAContracts.join(lines) + ".";
@@ -375,6 +381,292 @@ public class CAWonders {
                 + " + " + Misc.getDGSCredits(fee) + " fee, then 20,000/month.", true);
         lines.add("Bifrost gate started in " + sys.getName());
         return true;
+    }
+
+    // ---------------- 0.3.67.0: the Crystal Casino and the Gnajid Industrial Station (Vaults of Knowledge 6 System Structures) ----------------
+
+    /** Vaults of Knowledge's structure ids (aotd_stable_structures.csv), the casino's building at its host, and the controller's condition. */
+    static final String CASINO = "aotd_crystal_casino", CASINO_IND = "aotd_crystal_casino_estate", GNAJID = "aotd_gnajid_station", AIC = "aotd_gnajid_aic";
+    /** CAMark key of your approval of the Gnajid Industrial Station (Approvals, kind "wonder"). */
+    static final String GNAJID_OK = "wonderok:" + GNAJID;
+
+    /**
+     * Pure: what one colony adds to the casino's visitors, as CrystalCasinoPlanetaryIndustry.getBaseTourismIncome counts it:
+     * size 3 and up with a spaceport, (size - 2) times its accessibility (0 to 1.5), full for your own colonies and
+     * 0.8 + 0.6 times relations (0.2 to 1.3) for others; nothing from a faction at -0.5 or worse.
+     */
+    static float casinoVisitors(int size, float access, boolean own, float relation) {
+        float a = Math.max(0f, Math.min(1.5f, access));
+        if (size < 3 || a <= 0f) return 0f;
+        float w = 1f;
+        if (!own) {
+            if (relation <= -0.5f) return 0f;
+            w = Math.max(0.2f, Math.min(1.3f, 0.8f + relation * 0.6f));
+        }
+        return (size - 2) * a * w;
+    }
+
+    /** Pure: the casino's tourism a month before supply: 6,000 + 180 a visitor point, times 0.5 + half the host's accessibility, 180,000 at most. */
+    static float casinoBase(float hostAccess, float visitors) {
+        float a = Math.max(0f, Math.min(1.5f, hostAccess));
+        if (a <= 0f) return 0f;
+        return Math.min(180000, Math.max(0, Math.round((6000f + visitors * 180f) * (0.5f + a * 0.5f))));
+    }
+
+    /** Pure: the share of it that arrives with this much of its luxury goods and drugs met (each 0 to 1). */
+    static float casinoSupply(float lux, float drugs) {
+        return (0.15f + 0.85f * Math.max(0f, Math.min(1f, lux))) * (0.55f + 0.45f * Math.max(0f, Math.min(1f, drugs)));
+    }
+
+    /** Pure: the casino pays when its tourism covers its upkeep and its price over the payback months. */
+    static boolean casinoPays(float monthly, float upkeep, float price) {
+        return monthly > 0f && monthly >= Math.max(0f, upkeep) + Math.max(0f, price) / CATuning.PAYBACK_MONTHS;
+    }
+
+    /** Pure: a host has room: under the game's 12 buildings, or Grand Colonies is on (CrystalCasinoImpl.isHostFull). */
+    static boolean casinoRoom(int buildings, boolean grandColonies) { return grandColonies || buildings < 12; }
+
+    /** Pure: a good the casino needs counts as met when your colonies make it, half met when they don't. */
+    static float casinoShare(int made) { return made > 0 ? 1f : 0.5f; }
+
+    static int made(String good) {
+        Integer n = CAContracts.production(good);
+        return n != null ? n : CAProjects.yours(good);
+    }
+
+    /** Visitor points of every colony in the Sector for a casino of yours. */
+    static float casinoVisitors() {
+        float w = 0f;
+        com.fs.starfarer.api.campaign.FactionAPI you = Global.getSector().getPlayerFaction();
+        for (MarketAPI m : Global.getSector().getEconomy().getMarketsCopy()) {
+            if (m.isHidden() || !m.isInEconomy() || m.getFaction() == null || !m.hasSpaceport()) continue;
+            boolean own = you.getId().equals(m.getFactionId());
+            w += casinoVisitors(m.getSize(), m.getAccessibilityMod().computeEffective(0f), own, own ? 1f : you.getRelationship(m.getFactionId()));
+        }
+        return w;
+    }
+
+    /** The casino's upkeep at this colony as the game would charge it, or -1 without its building in the game's data. */
+    static float casinoUpkeep(MarketAPI m) {
+        IndustrySpecAPI spec = null;
+        try { spec = Global.getSettings().getIndustrySpec(CASINO_IND); } catch (Throwable ignored) { }
+        return spec == null ? -1f : CAEngine.baseUpkeep(m, spec);
+    }
+
+    /**
+     * The Crystal Casino: one a faction, in orbit of a habitable colony of Autopilot's with a spaceport. It is started where
+     * its tourism, counted with Vaults of Knowledge's own formula, covers the upkeep and the price over the payback
+     * months. The price counts against the Wonders rung, with the fee; the goods come from your production.
+     */
+    static void casino(CASettings s, List<String> lines) throws Exception {
+        CASystemStructures.Spec sp = CASystemStructures.spec(CASINO);
+        if (sp == null) return;
+        Set<StarSystemAPI> seen = new HashSet<StarSystemAPI>();
+        for (MarketAPI m : Misc.getPlayerMarkets(false)) {
+            if (m.hasIndustry(CASINO_IND)) return;   // one a faction, there already
+            StarSystemAPI sys = m.getStarSystem();
+            if (sys == null || !seen.add(sys)) continue;
+            Object there = CASystemStructures.find(sys, CASINO);
+            if (there == null) continue;
+            if (CASystemStructures.isBuilding(there)) lines.add("Crystal Casino going up in " + sys.getName());
+            return;
+        }
+        Object impl = CASystemStructures.make(CASINO);
+        Object can = CARefl.method(impl.getClass(), "isAvailableToBuild", StarSystemAPI.class, com.fs.starfarer.api.campaign.FactionAPI.class);
+        boolean grand = Global.getSettings().getModManager().isModEnabled("GrandColonies");
+        float visitors = -1f, best = 0f, bestUp = 0f;
+        MarketAPI host = null;
+        for (MarketAPI m : CAItems.autoMarkets()) {
+            if (CAHypershunt.is(m) || m.getPlanetEntity() == null || m.getStarSystem() == null || !m.hasCondition("habitable") || !m.hasSpaceport()
+                    || !casinoRoom(m.getIndustries().size(), grand)) continue;
+            if (!Boolean.TRUE.equals(CARefl.invoke(can, impl, m.getStarSystem(), Global.getSector().getPlayerFaction()))) continue;   // research, or no room there
+            if (visitors < 0f) visitors = casinoVisitors();
+            float up = casinoUpkeep(m);
+            if (up < 0f) return;
+            float monthly = casinoBase(m.getAccessibilityMod().computeEffective(0f), visitors)
+                    * casinoSupply(casinoShare(made("luxury_goods")), casinoShare(made("drugs"))) * m.getIncomeMult().getModifiedValue();
+            if (host == null || monthly - up > best - bestUp) { host = m; best = monthly; bestUp = up; }
+        }
+        if (host == null || !casinoPays(best, bestUp, sp.credits)) return;
+        List<String> missing = unmade(sp.goods);
+        if (!missing.isEmpty() || !sp.items.isEmpty()) {
+            if (!missing.isEmpty()) {
+                lines.add("Crystal Casino waits for " + CAContracts.join(missing));
+                if (CALog.once("casino:wait:" + missing)) CALog.think("Crystal Casino waits for " + CAContracts.join(missing) + " production.");
+            }
+            return;
+        }
+        float fee = CABudget.constructionFee(s, sp.credits);
+        if (!CARich.wondersFit(s, sp.credits) || CABudget.freeCash(s) < sp.credits + fee) {
+            lines.add("Crystal Casino at " + host.getName() + " waits for the Wonders rung's share of the pool");
+            return;
+        }
+        com.fs.starfarer.api.campaign.PlanetAPI planet = host.getPlanetEntity();
+        StarSystemAPI sys = host.getStarSystem();
+        Object point = CARefl.invoke(CARefl.method(impl.getClass(), "getPlacementLocation", com.fs.starfarer.api.campaign.PlanetAPI.class), impl, planet);
+        if (!(point instanceof org.lwjgl.util.vector.Vector2f) || !CASystemStructures.canStart(CASINO, sys, planet, (org.lwjgl.util.vector.Vector2f) point)) {
+            lines.add("Crystal Casino at " + host.getName() + " can't be started there now");
+            return;
+        }
+        float before = Global.getSector().getPlayerFleet().getCargo().getCredits().get();
+        if (!CASystemStructures.start(CASINO, sys, planet, (org.lwjgl.util.vector.Vector2f) point)) {
+            CADiagnostics.LOG.info(CADiagnostics.TAG + host.getName() + ": Vaults of Knowledge did not start the Crystal Casino");
+            lines.add("Crystal Casino at " + host.getName() + " can't be started there now");
+            return;
+        }
+        float taken = Math.max(0f, before - Global.getSector().getPlayerFleet().getCargo().getCredits().get());
+        CABudget.charge(s, host.getId(), 0f, fee, bestUp);
+        if (!CABudget.legacy(s)) CARich.spent(CARich.WONDERS, taken);
+        CALog.did("Crystal Casino started in orbit of " + host.getName() + ". " + Math.round(sp.days) + " days, " + Misc.getDGSCredits(taken) + " + "
+                + Misc.getDGSCredits(fee) + " fee. Counted at " + Misc.getDGSCredits(best) + "/month in tourism and " + Misc.getDGSCredits(bestUp) + " upkeep.", true);
+        lines.add("Crystal Casino started at " + host.getName());
+    }
+
+    /** Pure: the station is asked for once Autopilot runs this many colonies in the system it would stand in. */
+    static boolean gnajidWorth(int colonies) { return colonies >= 2; }
+
+    /** Pure: of two systems, the one with more of Autopilot's colonies wins, then the one with the bigger ones. */
+    static boolean gnajidBetter(int colonies, int sizes, int bestColonies, int bestSizes) {
+        return colonies > bestColonies || (colonies == bestColonies && sizes > bestSizes);
+    }
+
+    /** Pure: the station's orbit, outside a gate's around the same body. */
+    static float stationRadius(float bodyRadius, boolean star) { return gateRadius(bodyRadius, star) + (star ? 1500f : Math.max(400f, bodyRadius)); }
+
+    /** The system for the station: the one with most of Autopilot's colonies. count[0]: how many; count[1]: the biggest one there (in base). */
+    static StarSystemAPI gnajidSystem(int[] count, MarketAPI[] base) {
+        Map<StarSystemAPI, int[]> n = new LinkedHashMap<StarSystemAPI, int[]>();
+        Map<StarSystemAPI, MarketAPI> big = new HashMap<StarSystemAPI, MarketAPI>();
+        for (MarketAPI m : CAItems.autoMarkets()) {
+            StarSystemAPI sys = m.getStarSystem();
+            if (sys == null || CAHypershunt.is(m)) continue;
+            int[] v = n.get(sys);
+            if (v == null) { v = new int[2]; n.put(sys, v); }
+            v[0]++; v[1] += m.getSize();
+            if (big.get(sys) == null || m.getSize() > big.get(sys).getSize()) big.put(sys, m);
+        }
+        StarSystemAPI best = null;
+        int[] bv = {0, 0};
+        for (Map.Entry<StarSystemAPI, int[]> e : n.entrySet())
+            if (best == null || gnajidBetter(e.getValue()[0], e.getValue()[1], bv[0], bv[1])) { best = e.getKey(); bv = e.getValue(); }
+        count[0] = bv[0];
+        base[0] = best == null ? null : big.get(best);
+        return best;
+    }
+
+    /** The point on the station's orbit: stationRadius from the body, at the angle farthest from what circles it near that radius. */
+    static org.lwjgl.util.vector.Vector2f stationPoint(com.fs.starfarer.api.campaign.SectorEntityToken body, StarSystemAPI sys) {
+        boolean star = body instanceof com.fs.starfarer.api.campaign.PlanetAPI
+                && (((com.fs.starfarer.api.campaign.PlanetAPI) body).isStar() || ((com.fs.starfarer.api.campaign.PlanetAPI) body).isBlackHole());
+        float r = stationRadius(body.getRadius(), star);
+        List<Float> taken = new ArrayList<Float>();
+        for (com.fs.starfarer.api.campaign.SectorEntityToken e : sys.getAllEntities()) {
+            if (e == body || e.getOrbitFocus() != body) continue;
+            if (Math.abs(Misc.getDistance(body.getLocation(), e.getLocation()) - r) > 600f) continue;
+            taken.add(Misc.getAngleInDegrees(body.getLocation(), e.getLocation()));
+        }
+        double a = Math.toRadians(gateAngle(taken));
+        return new org.lwjgl.util.vector.Vector2f(body.getLocation().x + r * (float) Math.cos(a), body.getLocation().y + r * (float) Math.sin(a));
+    }
+
+    /** The Gnajid Industrial Station that exists (finished or going up), or null. */
+    static com.fs.starfarer.api.campaign.SectorEntityToken gnajidStation() throws Exception {
+        Object impl = CASystemStructures.make(GNAJID);
+        Object at = CARefl.invoke(CARefl.method(impl.getClass(), "findExistingStation"), null);
+        return at instanceof com.fs.starfarer.api.campaign.SectorEntityToken ? (com.fs.starfarer.api.campaign.SectorEntityToken) at : null;
+    }
+
+    /**
+     * A finished station of yours sends an Advanced Industrial Controller to the biggest colony of Autopilot's it can reach
+     * that has none, whenever its 90 days are up. Vaults of Knowledge charges nothing for it.
+     */
+    static void aicWatch(CASettings s) throws Exception {
+        if (broken || s.noWonders || !Global.getSettings().getModManager().isModEnabled(CAResearch.MOD)) return;
+        if (!CASystemStructures.present() || !CASystemStructures.link() || CASystemStructures.spec(GNAJID) == null) return;
+        com.fs.starfarer.api.campaign.SectorEntityToken at = gnajidStation();
+        Object st = at == null || at.getStarSystem() == null ? null : CASystemStructures.find(at.getStarSystem(), GNAJID);
+        if (st == null || CASystemStructures.isBuilding(st) || !Boolean.TRUE.equals(CARefl.call(st, "canDeployAIC"))) return;
+        Object list = CARefl.call(st, "getEligibleMarkets");
+        List<MarketAPI> auto = CAItems.autoMarkets();
+        MarketAPI best = null;
+        if (list instanceof List) for (Object o : (List<?>) list) {
+            if (!(o instanceof MarketAPI) || !auto.contains(o) || ((MarketAPI) o).hasCondition(AIC)) continue;
+            if (best == null || ((MarketAPI) o).getSize() > best.getSize()) best = (MarketAPI) o;
+        }
+        if (best == null) return;
+        if (Boolean.TRUE.equals(CARefl.invoke(CARefl.method(st.getClass(), "deployAIC", MarketAPI.class), st, best)))
+            CALog.did(best.getName() + ": Advanced Industrial Controller sent from the Gnajid Industrial Station. Commodity demand -10%, construction +20%, synergies +50%.", true);
+    }
+
+    /** The station waits for your approval (Approvals, kind "wonder"): asked each day it could start; a rejection holds it 180 days. */
+    static boolean gnajidApproved(MarketAPI m, StarSystemAPI sys, CASystemStructures.Spec sp, List<String> lines) {
+        if (CAMark.at(GNAJID_OK) != null) return true;
+        List<String> names = new ArrayList<String>();
+        for (String g : sp.goods.keySet()) names.add(CAProjects.name(g));
+        CAApprovals.offer(GNAJID_OK, "wonder", m, "Build the Gnajid Industrial Station", sp.credits, CABudget.constructionFee(CAData.settings(), sp.credits), null,
+                () -> { CAMark.set(GNAJID_OK, CAMark.now()); return null; },
+                "The station will be built in orbit in " + sys.getName() + ". You can only have one.",
+                "Every 90 days it sends an Advanced Industrial Controller to one of your colonies there, or in a system joined to it by Bifrost gates. "
+                        + "A colony with one needs 10% less of every commodity, builds 20% faster and gets 50% more from its synergies.",
+                "It also repairs your fleet while you're near it.",
+                names.isEmpty() ? null : "While it's being built, it takes " + CAContracts.join(names) + " from your production.",
+                "If you reject it, it won't be offered again for " + CAApprovals.holdText("wonder") + ".");
+        lines.add("Gnajid Industrial Station in " + sys.getName() + " waits for your approval");
+        return false;
+    }
+
+    /**
+     * The Gnajid Industrial Station: one only, in orbit in the system with most of Autopilot's colonies (two or more). It
+     * brings no credits, so it is asked for once; the price counts against the Wonders rung, with the fee.
+     */
+    static void gnajid(CASettings s, List<String> lines) throws Exception {
+        CASystemStructures.Spec sp = CASystemStructures.spec(GNAJID);
+        if (sp == null) return;
+        com.fs.starfarer.api.campaign.SectorEntityToken at = gnajidStation();
+        if (at != null) {
+            Object st = at.getStarSystem() == null ? null : CASystemStructures.find(at.getStarSystem(), GNAJID);
+            if (st != null && CASystemStructures.isBuilding(st)) lines.add("Gnajid Industrial Station going up in " + at.getStarSystem().getName());
+            return;
+        }
+        int[] count = new int[1];
+        MarketAPI[] base = new MarketAPI[1];
+        StarSystemAPI sys = gnajidSystem(count, base);
+        if (sys == null || base[0] == null || !gnajidWorth(count[0])) return;
+        Object impl = CASystemStructures.make(GNAJID);
+        if (!Boolean.TRUE.equals(CARefl.invoke(CARefl.method(impl.getClass(), "isAvailableToBuild", StarSystemAPI.class, com.fs.starfarer.api.campaign.FactionAPI.class),
+                impl, sys, Global.getSector().getPlayerFaction()))) return;   // not researched
+        List<String> missing = unmade(sp.goods);
+        if (!missing.isEmpty() || !sp.items.isEmpty()) {
+            if (!missing.isEmpty()) {
+                lines.add("Gnajid Industrial Station waits for " + CAContracts.join(missing));
+                if (CALog.once("gnajid:wait:" + missing)) CALog.think("Gnajid Industrial Station waits for " + CAContracts.join(missing) + " production.");
+            }
+            return;
+        }
+        float fee = CABudget.constructionFee(s, sp.credits);
+        if (!CARich.wondersFit(s, sp.credits) || CABudget.freeCash(s) < sp.credits + fee) {
+            lines.add("Gnajid Industrial Station in " + sys.getName() + " waits for the Wonders rung's share of the pool");
+            return;
+        }
+        com.fs.starfarer.api.campaign.SectorEntityToken body = gateBody(sys);
+        org.lwjgl.util.vector.Vector2f point = body == null ? null : stationPoint(body, sys);
+        if (body == null || !CASystemStructures.canStart(GNAJID, sys, body, point)) {
+            lines.add("Gnajid Industrial Station in " + sys.getName() + " can't be started there now");
+            return;
+        }
+        if (!gnajidApproved(base[0], sys, sp, lines)) return;
+        float before = Global.getSector().getPlayerFleet().getCargo().getCredits().get();
+        if (!CASystemStructures.start(GNAJID, sys, body, point)) {
+            CADiagnostics.LOG.info(CADiagnostics.TAG + sys.getName() + ": Vaults of Knowledge did not start the Gnajid Industrial Station");
+            lines.add("Gnajid Industrial Station in " + sys.getName() + " can't be started there now");
+            return;
+        }
+        float taken = Math.max(0f, before - Global.getSector().getPlayerFleet().getCargo().getCredits().get());
+        CABudget.charge(s, base[0].getId(), 0f, fee, 0f);
+        if (!CABudget.legacy(s)) CARich.spent(CARich.WONDERS, taken);
+        CALog.did("Gnajid Industrial Station started in " + sys.getName() + ", around " + body.getName() + ". " + Math.round(sp.days) + " days, "
+                + Misc.getDGSCredits(taken) + " + " + Misc.getDGSCredits(fee) + " fee.", true);
+        lines.add("Gnajid Industrial Station started in " + sys.getName());
     }
 
     @SuppressWarnings("unchecked")

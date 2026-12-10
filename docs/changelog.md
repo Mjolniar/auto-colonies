@@ -1,5 +1,13 @@
 # Patch notes
 
+## 0.3.67.0 - 2026-12-09
+
+- Wonders: On Vaults of Knowledge 6 the Crystal Casino is started as a System Structure in orbit of a habitable Auto colony with a spaceport. It starts where the tourism covers the upkeep and the 900,000 price over 36 months. The price counts against the Wonders share, with the construction fee.
+- Wonders: Tourism is counted with Vaults of Knowledge's formula. Luxury goods and drugs count as met when your colonies make them, half met otherwise.
+- Wonders: The Gnajid Industrial Station (1,300,000) is offered for approval once Autopilot runs two colonies in one system. A rejection holds it 180 days. It is placed in orbit in the system with most Auto colonies.
+- Wonders: A finished Gnajid Industrial Station sends an Advanced Industrial Controller to the biggest Auto colony in reach without one, every 90 days.
+- Settings: Wonders and gates covers both structures.
+
 ## 0.3.66.0 - 2026-12-09
 
 - Compatibility: Checked against Nexerelin 0.12.3c, Omega Core Everywhere 1.3.2, Colonial Hypergrowth 1.2.2, Junk Yard Dogs 3.7.2, Reverse Engineered Private Arsenal 1.5.1 and Toolbox Economy Curves 1.1.3. The older versions still work.

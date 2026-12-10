@@ -156,6 +156,22 @@ public class CASystemStructures {
         return out;
     }
 
+    /** 0.3.67.0: the structure of this id in the system, going up or finished, or null. */
+    static Object find(StarSystemAPI sys, String id) {
+        if (sys == null || id == null || !link()) return null;
+        try {
+            Object all = CARefl.invoke(structures, null, sys);
+            if (all instanceof Collection) for (Object impl : (Collection<?>) all)
+                if (impl != null && id.equals(String.valueOf(CARefl.get(fId, impl)))) return impl;
+        } catch (Throwable t) { fail("reading the structures in " + sys.getBaseName(), t); }
+        return null;
+    }
+
+    /** 0.3.67.0: true while the structure is still going up (and when that can't be read). */
+    static boolean isBuilding(Object impl) {
+        try { return CARefl.getBoolean(fBuilding, impl); } catch (Throwable t) { return true; }
+    }
+
     /** A lookup that fails turns this off for the session; anything else is a warning in the log. */
     static void fail(String what, Throwable t) {
         boolean lookup = t instanceof ClassNotFoundException || t instanceof NoSuchMethodException || t instanceof NoSuchFieldException || t instanceof LinkageError;
