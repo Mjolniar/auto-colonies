@@ -1,5 +1,12 @@
 # Patch notes
 
+## 0.3.72.0 - 2026-12-10
+
+- Tier V: Picks past the first three cost bandwidth: 100 for the fourth and 50 more for each one after it.
+- Tier V: These prices take the same core-mod and Balance multiplier as colonies and seats.
+- Tier V: A pick that bandwidth no longer covers is switched off, newest first.
+- Tier V: The Omega printer costs 100,000 credits a month while online. The 600,000 credits per core is removed.
+
 ## 0.3.71.0 - 2026-12-10
 
 - Story mode: An Omega core fed to the Autarch gives 50 bandwidth. Falloff and Balance do not change it.

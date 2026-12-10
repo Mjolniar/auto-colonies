@@ -50,13 +50,50 @@ public final class CATierFive {
             "Managed colonies never drop below stability 8 and colony crises build at half speed, for 4,000 credits a colony each month.",
             "Managed colonies get 30% more accessibility for 5,000 credits a colony each month.",
             "Managed colonies field 50% larger patrol fleets and double their ground defenses for 5,000 credits a colony each month.",
-            "The Autarch makes one Omega Core every 180 days for 600,000 credits."};
+            "The Autarch makes one Omega Core every 180 days for 100,000 credits a month."};
     static final String[] ART = {"i:orbitalworks", "s:pristine_nanoforge", "c:alpha_core", "c:alpha_core", "s:soil_nanites",
             "i:highcommand", "i:patrolhq", "i:megaport", "i:heavybatteries", "c:omega_core"};
     /** The picks built so far; the rest show as coming later. */
     static final String[] BUILT = {INSTANT, PRINTER, IRON, FORGE, ARMADA, ASCENDANT, FORGING, TRADE, BASTION, OMEGA};
-    /** 0.3.71.0: Omega printer: one Omega Core every OMEGA_DAYS for OMEGA_COST, with an Omega core mod in the game (CAOmega.enabled). */
-    static final float OMEGA_DAYS = 180f, OMEGA_COST = 600000f;
+    /** 0.3.71.0: Omega printer: one Omega Core every OMEGA_DAYS, with an Omega core mod in the game (CAOmega.enabled). 0.3.72.0: OMEGA_UPKEEP credits a month while online (was 600,000 a core). */
+    static final float OMEGA_DAYS = 180f, OMEGA_UPKEEP = 100000f;
+    /** 0.3.72.0: the first MAX picks are free. Each one after costs bandwidth: EXTRA_PP for the first, EXTRA_STEP more each time. */
+    public static final int EXTRA_PP = 100, EXTRA_STEP = 50;
+
+    /** Pure: the bandwidth the next pick costs when `picks` are picked: 0 for the first three, then 100, 150, 200. */
+    public static int nextCost(int picks) { return picks < MAX ? 0 : EXTRA_PP + EXTRA_STEP * (picks - MAX); }
+
+    /** Pure: the bandwidth `picks` picks use in all at a price multiplier: 0 up to three, 100 for four, 250 for five at 1. */
+    public static int extraCost(int picks, float mult) {
+        int n = 0;
+        for (int k = MAX; k < picks; k++) n += CASync.scaled(nextCost(k), mult);
+        return n;
+    }
+
+    /** The next pick's price now, with the mods' share and Balance on it, like colonies and seats (CASync.costMult). */
+    public static int nextCostNow() {
+        try { return CASync.scaled(nextCost(picks().size()), CASync.costMult()); } catch (Throwable t) { return 0; }
+    }
+
+    /** The bandwidth the picks in use take (CASync.spent). */
+    public static int spentOnPicks() {
+        try { return extraCost(picks().size(), CASync.costMult()); } catch (Throwable t) { return 0; }
+    }
+
+    /** 0.3.72.0: the newest pick past the three free ones is switched off (CASync.fit, when bandwidth no longer covers it). False with none. */
+    static boolean dropNewestExtra() {
+        List<String> p = picks();
+        if (p.size() <= MAX) return false;
+        String newest = null;
+        for (String id : p) if (newest == null || pickedAt(id) > pickedAt(newest)) newest = id;
+        boolean early = spinning(newest);
+        CASync.stamp("t5:" + newest, 0L);
+        if (!early) CASync.stamp("t5drop:" + newest, CASync.now());
+        if (PRINTER.equals(newest)) CASync.stamp("t5print", 0L);
+        if (OMEGA.equals(newest)) CASync.stamp("t5omega", 0L);
+        CALog.did("Autopilot: " + NAMES[index(newest)] + " is off. Bandwidth no longer covers it.", true);
+        return true;
+    }
 
     /** Pure: the Omega printer is a pick only with an Omega core mod; every other pick always is. */
     static boolean shown(String id, boolean omegaMod) { return !OMEGA.equals(id) || omegaMod; }
@@ -199,7 +236,8 @@ public final class CATierFive {
         }
         if (!built(id)) return NAMES[i] + " comes in a later version.";
         if (!shown(id)) return "That isn't a Tier V pick.";
-        if (picks().size() >= MAX) return "Three picks are already in use.";
+        int cost = nextCostNow();   // 0.3.72.0: past the three free picks each costs bandwidth
+        if (cost > CASync.free()) return NAMES[i] + " needs " + cost + " bandwidth (" + Math.max(0, CASync.free()) + " free).";
         CASync.stamp("t5:" + id, CASync.now());
         CALog.did("Autopilot: " + NAMES[i] + " picked. It comes online in " + (int) SPINUP_DAYS + " days.", true);
         return null;
@@ -264,7 +302,10 @@ public final class CATierFive {
         try {
             // 0.3.71.0: picked in a game that no longer has an Omega core mod: the pick is given back, so it doesn't hold one of the three
             if (picked(OMEGA) && !shown(OMEGA)) { CASync.stamp("t5:" + OMEGA, 0L); CASync.stamp("t5omega", 0L); }
-            else if (online(OMEGA)) omegaPrinter(s);
+            else if (online(OMEGA)) {
+                if (newMonth) CABudget.pay(s, null, OMEGA_UPKEEP, 0f, 0f);   // 0.3.72.0: its running cost
+                omegaPrinter(s);
+            }
         } catch (Throwable t) { CADiagnostics.LOG.warn(CADiagnostics.TAG + "omega printer failed", t); }
     }
 
@@ -348,19 +389,17 @@ public final class CATierFive {
         CALog.did("Autopilot: the Core printer made an Alpha Core for " + Misc.getDGSCredits(PRINT_COST) + ". It's in " + where + ".", true);
     }
 
-    /** 0.3.71.0: Omega printer: one Omega Core every OMEGA_DAYS, paid above the credit reserve, into the capital's Autopilot Storage. */
+    /** 0.3.71.0: Omega printer: one Omega Core every OMEGA_DAYS, into the capital's Autopilot Storage. 0.3.72.0: paid by the month (daily). */
     static void omegaPrinter(CASettings s) {
         long last = CASync.stamp("t5omega");
         if (last == 0L) { CASync.stamp("t5omega", CASync.now()); return; }
         if (!omegaDue(CASync.daysSince(last))) return;
-        if (CABuild.credits() - OMEGA_COST < s.reserve) return;   // waits for the money
-        CABudget.pay(s, null, OMEGA_COST, 0f, 0f);
         MarketAPI cap = CACapital.capital();
         String where;
         if (cap != null && CAStores.holds(cap)) { CAStores.of(cap).addCommodity(CAOmega.CORE, 1); where = cap.getName() + "'s Autopilot Storage"; }
         else { Global.getSector().getPlayerFleet().getCargo().addCommodity(CAOmega.CORE, 1); where = "your fleet's cargo"; }
         CASync.stamp("t5omega", CASync.now());
-        CALog.did("Autopilot: the Omega printer made an Omega Core for " + Misc.getDGSCredits(OMEGA_COST) + ". It's in " + where + ".", true);
+        CALog.did("Autopilot: the Omega printer made an Omega Core. It's in " + where + ".", true);
     }
 
     // ---------------- 0.3.16.0: Domain forge ----------------

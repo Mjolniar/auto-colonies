@@ -176,8 +176,9 @@ public class CASyncPage {
     static void tierFive(TooltipMakerAPI t) {
         Color red = Misc.getNegativeHighlightColor(), gray = Misc.getGrayColor(), hl = Misc.getHighlightColor();
         t.addSectionHeading("Tier V", red, new Color(70, 15, 15), Alignment.MID, 12f);
-        t.addPara("Pick any three for free. A pick stays %s days, and a new one comes online after %s.", 6f, gray, hl,
-                "" + (int) CATierFive.LOCK_DAYS, "" + (int) CATierFive.SPINUP_DAYS);
+        t.addPara("Pick any three for free. Each one after costs %s bandwidth, then %s more each time. A pick stays %s days, and a new one comes online after %s.", 6f, gray, hl,
+                "" + CASync.scaled(CATierFive.EXTRA_PP, CASync.costMult()), "" + CASync.scaled(CATierFive.EXTRA_STEP, CASync.costMult()), "" + (int) CATierFive.LOCK_DAYS, "" + (int) CATierFive.SPINUP_DAYS);
+        int next = CATierFive.nextCostNow();   // 0.3.72.0
         float width = Math.max(400f, (pageWidth > 0f ? pageWidth : 790f) - CALog.SCROLL_ROOM);
         int cols = columns(width);
         float tileW = (width - TILE_GAP * (cols - 1)) / cols;
@@ -191,7 +192,7 @@ public class CASyncPage {
                 int i = shown.get(k);
                 String id = CATierFive.IDS[i];
                 boolean picked = CATierFive.picked(id), on = CATierFive.online(id), built = CATierFive.built(id);
-                boolean can = picked ? CATierFive.canDrop(id) : built && used < CATierFive.MAX;   // 0.3.16.1: cancel while spinning up
+                boolean can = picked ? CATierFive.canDrop(id) : built && next <= CASync.free();   // 0.3.16.1: cancel while spinning up; 0.3.72.0: past three, bandwidth
                 CustomPanelAPI panel = Global.getSettings().createCustom(tileW, 100f, new Tile(sprite(CATierFive.ART[i]), on, !can && !picked));
                 UIComponentAPI c = t.addCustom(panel, first == null ? 8f : 0f);
                 if (prev != null) c.getPosition().rightOfTop(prev, TILE_GAP);
@@ -202,7 +203,7 @@ public class CASyncPage {
                 LabelAPI name = t.addPara(CATierFive.NAMES[i], on ? hl : picked ? Misc.getTextColor() : gray, 0f);
                 name.autoSizeToWidth(inner - IMG_W - 2f * TILE_PAD);
                 name.getPosition().rightOfTop(c, -(tileW - IMG_W - 2f * TILE_PAD)).setYAlignOffset(-TILE_PAD);
-                String state = !built ? "Later version" : on ? "Online" : picked ? "Online in " + CATierFive.spinupLeft(id) + " days" : "Free";
+                String state = !built ? "Later version" : on ? "Online" : picked ? "Online in " + CATierFive.spinupLeft(id) + " days" : next > 0 ? next + " bandwidth" : "Free";
                 if (picked && !CATierFive.spinning(id) && CATierFive.lockLeft(id) > 0) state += ", locked " + CATierFive.lockLeft(id) + " days";
                 LabelAPI st = t.addPara(state, gray, 0f);
                 st.autoSizeToWidth(inner - IMG_W - 2f * TILE_PAD);

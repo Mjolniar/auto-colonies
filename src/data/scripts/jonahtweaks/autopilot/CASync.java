@@ -374,6 +374,7 @@ public class CASync {
     /** Bandwidth the bought packages and colonies use (a package none of whose mods is on doesn't count). 0.3.7.4: packages. */
     public static int spent() {
         int n = colonyPaid() + seatPaid();   // 0.3.8.0: Autarch seats; 0.3.10.3: as paid, each costs more than the last
+        n += CATierFive.spentOnPicks();   // 0.3.72.0: Tier V picks past the three free ones
         for (String id : ticked()) {
             CASyncCatalog.Pack p = CASyncCatalog.pack(id);
             if (p != null && p.available()) n += paidFor(p);   // 0.3.10.4: what it was bought for
@@ -484,6 +485,7 @@ public class CASync {
     /** More used than there is (costs changed in the config file): the last ticked go first, then bought colonies. */
     static void fit() {
         if (!on()) return;
+        while (spent() > total() && CATierFive.dropNewestExtra()) { }   // 0.3.72.0: Tier V picks past the free three go first, newest first
         List<String> t = ticked();
         // 0.3.8.9: the last ticked package that counts; one whose mods are all off costs nothing and stays
         while (spent() > total()) {
