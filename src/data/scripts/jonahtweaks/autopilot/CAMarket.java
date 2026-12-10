@@ -521,6 +521,10 @@ public final class CAMarket {
                         off++;
                         if (off <= 3) bad.append(off > 1 ? "; " : "").append(x.m.getName()).append(" ").append(name(com)).append(" ")
                                 .append(Math.round(model)).append("% vs the game's ").append(game).append("%");
+                        // 0.3.68.0: what both sides read, in starsector.log only. One save had Ship Components at 7% vs 0% once and equal a month later
+                        if (off <= 3) CADiagnostics.LOG.info(CADiagnostics.TAG + "market model: " + x.m.getName() + " " + com + ": weight " + x.w + " of " + s.total
+                                + ", max supply " + x.m.getCommodityData(com).getMaxSupply() + ", available " + x.m.getCommodityData(com).getAvailable()
+                                + ", accessibility " + x.m.getAccessibilityMod().computeEffective(0f) + ", the game's share " + game + "%");
                     }
                 } catch (Throwable ignored) { }
             }

@@ -332,9 +332,20 @@ public class CAModWatch {
                         + (shortBy > 0 ? "; " + shortBy + " heavy machinery short, off each output" : "");
                 // 0.3.0.2: lines that match the colony's own deposits only are Roider Union's save-load behaviour (CAMods.areaMined)
                 boolean ownOnly = off > 0 && offOwn == 0;
-                ch.add(off > 0 && !ownOnly ? "WARN" : ownOnly || shortBy > 0 ? "INFO" : "PASS", ind.getCurrentName() + " at " + m.getName()
+                // 0.3.68.0: a difference is a warning once it has lasted past Roider Union's own rebuild of the lines. One save's
+                // watch ran 2 seconds after a Historical Roider Charter went in: the formula had its 12 light-years, the lines not yet
+                boolean differs = off > 0 && !ownOnly, lasted = false;
+                String mark = ROIDER_DIFF + m.getId();
+                if (!differs) CAMark.clear(mark);
+                else {
+                    Long seen = CAMark.at(mark);
+                    if (seen == null) CAMark.set(mark, CAMark.now());
+                    else lasted = settled(CAMark.days(seen, CAMark.now()));
+                }
+                ch.add(differs && lasted ? "WARN" : differs || ownOnly || shortBy > 0 ? "INFO" : "PASS", ind.getCurrentName() + " at " + m.getName()
                         + (ownOnly ? ": Roider Union is mining only this planet's own deposits (after a save load it drops the area in range; Fixes refreshes it)"
-                           : off > 0 ? ": Roider's supply lines differ from Autopilot's formula" : ": Roider's supply lines match Autopilot's formula")
+                           : off > 0 ? ": Roider's supply lines differ from Autopilot's formula" + (lasted ? "" : " (Roider Union rebuilds its lines every 9 to 11 days)")
+                           : ": Roider's supply lines match Autopilot's formula")
                         + " [" + per + "]; mines " + total + " units" + game);
             }
         }
@@ -383,6 +394,20 @@ public class CAModWatch {
         }
     }
 
+    /** 0.3.68.0: Roider Union rebuilds an HQ's supply lines every 9 to 11 days, and on a build, an upgrade or a load. */
+    static final float ROIDER_SETTLE_DAYS = 12f;
+    /** CAMark key (with the colony id) of the day an HQ's lines were first seen to differ from the formula. */
+    static final String ROIDER_DIFF = "roiderdiff:";
+
+    /** Pure: a difference first seen this many days ago has lasted past Roider Union's rebuild. */
+    static boolean settled(float days) { return days >= ROIDER_SETTLE_DAYS; }
+
+    /**
+     * Pure (0.3.68.0): Theory of Toolbox 2 holds a building that just finished at -10,000 supply until its economy step has
+     * run ("AoTD economy initial stage"). A reading that low is no formula's.
+     */
+    static boolean held(int real) { return real <= -5000; }
+
     static void drydocks(List<MarketAPI> mine, Checks ch) {
         for (MarketAPI m : mine) {
             Industry dd = m.getIndustry(CAMods.DRYDOCK);
@@ -391,6 +416,7 @@ public class CAModWatch {
             int expect = CAMods.drydockOutput(m.getSize(), f != null, CAMods.forgeBonus(f));
             int real = 0;
             try { real = dd.getSupply("ships").getQuantity().getModifiedInt(); } catch (Throwable ignored) { }
+            if (held(real)) continue;   // 0.3.68.0: one save read -9991 ships 8 seconds after the drydocks were finished at once
             if (dd.getAICoreId() == null && !dd.isImproved() && dd.getAllDeficit().isEmpty())
                 ch.add(Math.abs(real - expect) <= 1 ? "PASS" : "WARN", "Secondary Drydocks at " + m.getName() + " makes " + real + " ships; Autopilot's formula says " + expect);
         }

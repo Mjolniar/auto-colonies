@@ -71,7 +71,7 @@ final class CAMark {
      */
     static final String[] PER_COLONY = {"fpok:", "world:", "worldcond:", "stockno:", "milno:", "milup:", "tfnew:", "buildno:", "augok:", "augskip:", "conqchk:", "conqauto:", "wondersite:",
             "vwf:", "vwfswap:", "vwfhold:", "edictlabour:", "edictlabourhold:", "tribute:",   // 0.3.40.0
-            "gardensite:", "gardenok:"};   // 0.3.51.0: CAGarden's site and approval marks were never dropped for a colony that's gone
+            "gardensite:", "gardenok:", "roiderdiff:"};   // 0.3.51.0: CAGarden's site and approval marks were never dropped for a colony that's gone
 
     /** For CATidy.forget: drops the per-colony marks of colonies that are gone. Returns how many went. */
     static int forgetMarkets(java.util.Set<String> gone) {

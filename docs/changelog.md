@@ -1,5 +1,13 @@
 # Patch notes
 
+## 0.3.68.0 - 2026-12-09
+
+- Research: Fixed a tech that finished during the day being tried again the same day. 7 more Research Databanks were moved to the Research Facility for it. The databanks stayed there for the next projects.
+- Log: Research databank moves no longer raise a repeat warning in starsector.log.
+- Log: A colony export share that differs from the game's by more than 2 points also logs both sides' inputs in starsector.log.
+- Mod watch: Fixed a warning for Yunru Industries' Secondary Drydocks read right after they finish (-9991 ships).
+- Mod watch: A Roider Union HQ whose supply lines differ from the formula is a warning once the difference has lasted 12 days.
+
 ## 0.3.67.0 - 2026-12-09
 
 - Wonders: On Vaults of Knowledge 6 the Crystal Casino is started as a System Structure in orbit of a habitable Auto colony with a spaceport. It starts where the tourism covers the upkeep and the 900,000 price over 36 months. The price counts against the Wonders share, with the construction fee.

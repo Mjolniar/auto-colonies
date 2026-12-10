@@ -141,6 +141,17 @@ public class CAResearch {
         return main == null ? null : CARefl.invoke(player, main);
     }
 
+    /**
+     * Pure (0.3.68.0): the ranking still lists a tech that is researched now. Vaults of Knowledge finishes a tech in its own
+     * step, so a ranking made earlier in the day (kept one day) still had it open; one save tried High-Capacity Docking
+     * again the day it finished and moved 7 more databanks to the Research Facility for it.
+     */
+    static boolean stale(List<Tech> ranking, java.util.function.Predicate<String> researched) {
+        if (ranking == null) return false;
+        for (Tech t : ranking) if (t != null && t.id != null && researched.test(t.id)) return true;
+        return false;
+    }
+
     static boolean forPlayer(String id) {
         try { Object main = CARefl.invoke(instance, null); return main != null && Boolean.TRUE.equals(CARefl.invoke(forPlayer, main, id)); }
         catch (Throwable t) { return false; }
@@ -861,6 +872,8 @@ public class CAResearch {
             Object mgr = mgr();
             if (mgr == null) return "Research isn't running yet";
             if (CARefl.invoke(focus, mgr) != null) return "Something is already being researched";
+            // 0.3.68.0: a tech Vaults of Knowledge finished after the day's ranking was made. Nothing is moved for it; the next pick ranks again
+            if (forPlayer(t.id)) { cached = null; return "It's researched already"; }
             sophiaFirst(mgr, t);
             if (!Boolean.TRUE.equals(CARefl.invoke(canResearch, mgr, t.id, false))) {
                 String moved = topUp(mgr, t);
@@ -1326,6 +1339,7 @@ public class CAResearch {
             float have = databanksOnHand(mgr);
             // after WAIT_DAYS of holding them, the best tech you can afford goes ahead anyway, rather than research sitting idle
             boolean waitedLong = d.researchWaitSince != 0L && Global.getSector().getClock().getElapsedDaysSince(d.researchWaitSince) >= WAIT_DAYS;
+            if (stale(cached, id -> forPlayer(id))) cached = null;   // 0.3.68.0: a tech finished since the day's ranking
             List<Tech> all = ranked();
             Set<String> covered = new HashSet<String>();
             for (Tech t : all) if (t.needsItems && covered(mgr, t)) covered.add(t.id);
