@@ -21,6 +21,8 @@ import java.util.*;
  * - canStart / start: Toolbox's own checks and its own start, with what its location dialog passes for a stable
  *   location (the structure, the system, the stable location, its position).
  * - building(system): the structures going up there.
+ * 0.3.64.0: a structure's special items (a receiver's Coronal Hypershunt Tap) are listed apart from its goods, and a
+ * structure can be started on an orbit (a Bifrost gate): the body it circles and the point on that orbit.
  */
 public class CASystemStructures {
     public static final String MOD = CAContracts.MOD;
@@ -38,7 +40,17 @@ public class CASystemStructures {
         public String id;
         public float credits, days;
         public Map<String, Integer> goods = new LinkedHashMap<String, Integer>();
+        /** 0.3.64.0: special items it also takes (a Coronal Hypershunt Tap); Toolbox takes them from Storage at a colony of yours in the system. */
+        public Map<String, Integer> items = new LinkedHashMap<String, Integer>();
     }
+
+    /** A commodity; anything else in a structure's list is a special item. */
+    static boolean commodity(String id) {
+        try { return Global.getSettings().getCommoditySpec(id) != null; } catch (Throwable t) { return false; }
+    }
+
+    /** 0.3.64.0: Toolbox has a structure of that id. */
+    static boolean has(String id) { return present() && spec(id) != null; }
 
     /** Toolbox is enabled and has System Structures (2.0 and later). Kept for the session: the installed mods don't change while the game runs. */
     static boolean present() {
@@ -85,8 +97,11 @@ public class CASystemStructures {
             out.credits = ((Number) CARefl.invoke(credits, sp)).floatValue();
             out.days = ((Number) CARefl.invoke(days, sp)).floatValue();
             Object g = CARefl.invoke(goods, sp);
-            if (g instanceof Map) for (Map.Entry<Object, Object> e : ((Map<Object, Object>) g).entrySet())
-                if (e.getValue() instanceof Number && ((Number) e.getValue()).intValue() > 0) out.goods.put(String.valueOf(e.getKey()), ((Number) e.getValue()).intValue());
+            if (g instanceof Map) for (Map.Entry<Object, Object> e : ((Map<Object, Object>) g).entrySet()) {
+                if (!(e.getValue() instanceof Number) || ((Number) e.getValue()).intValue() <= 0) continue;
+                String res = String.valueOf(e.getKey());
+                (commodity(res) ? out.goods : out.items).put(res, ((Number) e.getValue()).intValue());
+            }
             return out;
         } catch (Throwable t) { fail("reading the structure " + id, t); return null; }
     }
@@ -99,20 +114,30 @@ public class CASystemStructures {
 
     /** Toolbox's own test for starting the structure at this stable location: your system, a free slot, the price in hand, the research. */
     static boolean canStart(String id, StarSystemAPI sys, SectorEntityToken spot) {
-        if (sys == null || spot == null || !link()) return false;
+        return spot != null && canStart(id, sys, spot, new Vector2f(spot.getLocation()));
+    }
+
+    /** 0.3.64.0: as canStart, on an orbit: the body the structure circles and the point on that orbit (what Toolbox's orbit picker passes). */
+    static boolean canStart(String id, StarSystemAPI sys, SectorEntityToken at, Vector2f point) {
+        if (sys == null || at == null || point == null || !link()) return false;
         try {
             Object impl = make(id);
             if (impl == null) return false;
-            return Boolean.TRUE.equals(CARefl.invoke(canStart, null, impl, CARefl.invoke(base, null, impl), sys, spot, new Vector2f(spot.getLocation())));
+            return Boolean.TRUE.equals(CARefl.invoke(canStart, null, impl, CARefl.invoke(base, null, impl), sys, at, point));
         } catch (Throwable t) { fail("checking the structure " + id, t); return false; }
     }
 
     /** Toolbox's own start: it takes the price from your credits and opens the contract for the goods. True when it started. */
     static boolean start(String id, StarSystemAPI sys, SectorEntityToken spot) {
-        if (sys == null || spot == null || !link()) return false;
+        return spot != null && start(id, sys, spot, new Vector2f(spot.getLocation()));
+    }
+
+    /** 0.3.64.0: as start, on an orbit (see canStart). */
+    static boolean start(String id, StarSystemAPI sys, SectorEntityToken at, Vector2f point) {
+        if (sys == null || at == null || point == null || !link()) return false;
         try {
             Object impl = make(id);
-            return impl != null && CARefl.invoke(start, null, impl, sys, spot, new Vector2f(spot.getLocation())) != null;
+            return impl != null && CARefl.invoke(start, null, impl, sys, at, point) != null;
         } catch (Throwable t) { fail("starting the structure " + id, t); return false; }
     }
 
@@ -136,26 +161,6 @@ public class CASystemStructures {
         boolean lookup = t instanceof ClassNotFoundException || t instanceof NoSuchMethodException || t instanceof NoSuchFieldException || t instanceof LinkageError;
         if (lookup) { linked = false; broken = true; }
         CADiagnostics.LOG.warn(CADiagnostics.TAG + "System Structures: " + what + " failed" + (lookup ? "; stable locations are left alone this session" : ""), t);
-    }
-
-    /** Pure: the goods at base price (prices by id; a good with no price counts 100 a unit, as CAObjectives.materials). */
-    static float goodsValue(Map<String, Integer> goods, Map<String, Float> price) {
-        float v = 0f;
-        if (goods == null) return v;
-        for (Map.Entry<String, Integer> e : goods.entrySet()) {
-            Float p = price == null ? null : price.get(e.getKey());
-            v += (p == null ? 100f : p) * e.getValue();
-        }
-        return v;
-    }
-
-    /** The goods at base price. */
-    static float goodsValue(Map<String, Integer> goods) {
-        Map<String, Float> price = new HashMap<String, Float>();
-        if (goods != null) for (String g : goods.keySet()) {
-            try { price.put(g, Global.getSettings().getCommoditySpec(g).getBasePrice()); } catch (Throwable ignored) { }
-        }
-        return goodsValue(goods, price);
     }
 
     /** Pure: "80 Spaceframe Modules and 15 Metals" from the goods and their names (a good with no name shows its id). */

@@ -189,7 +189,6 @@ public class CAObjectives {
         /** 0.3.63.0: started through Theory of Toolbox's System Structures: cost is its credit price, goods what its contract takes from your production. */
         boolean toolbox;
         Map<String, Integer> goods;
-        float goodsValue;
     }
 
     /** Reachable systems for a Hypershunt Receiver, or empty: researched, a tap stored, your hypershunt reaching them. */
@@ -227,18 +226,24 @@ public class CAObjectives {
         if (ss && !CASystemStructures.link()) return null;   // it can't be read: stable locations are left alone
         CASystemStructures.Spec[] specs = new CASystemStructures.Spec[KINDS.length];
         if (ss) for (int i = 0; i < KINDS.length; i++) specs[i] = CASystemStructures.spec(KINDS[i] + "_makeshift");
+        CASystemStructures.Spec receiver = ss ? CASystemStructures.spec(RECEIVER) : null;   // 0.3.64.0: Vaults of Knowledge 6
         Plan best = null;
         for (StarSystemAPI sys : systems) {
             Sys x = read(sys, d);
             if (x.colonies.isEmpty() || x.base == null) continue;
             boolean keep = reserve[0] && !x.receiver && !x.pending.contains(RECEIVER);
             // a Hypershunt Receiver first: +2 industry slots at every colony there
-            if (!ss && keep && receivers.contains(sys.getBaseName()) && !x.free.isEmpty()) {
-                Plan p = plan(x, x.free.get(0), RECEIVER, "Hypershunt Receiver", "+2 industry slots at every colony of yours there",
-                        RECEIVER_PER_COLONY * x.colonies.size(), receiverCost, RECEIVER_DAYS);
-                p.core = TAP;
-                if (pays(p.monthly, p.cost) && (best == null || p.monthly > best.monthly)) best = p;
-                continue;   // one plan per system a day; the rest waits
+            if (keep && receivers.contains(sys.getBaseName()) && !x.free.isEmpty()) {
+                // 0.3.64.0: on Vaults of Knowledge 6 the receiver is a System Structure and adds 1 industry slot (2 before)
+                Plan p = ss ? toolboxPlan(x, x.free.get(0), "Hypershunt Receiver", "+1 industry slot at every colony of yours there",
+                                RECEIVER_PER_COLONY / 2f * x.colonies.size(), receiver)
+                        : plan(x, x.free.get(0), RECEIVER, "Hypershunt Receiver", "+2 industry slots at every colony of yours there",
+                                RECEIVER_PER_COLONY * x.colonies.size(), receiverCost, RECEIVER_DAYS);
+                if (p != null) {
+                    p.core = TAP;
+                    if (pays(p.monthly, p.cost) && (best == null || p.monthly > best.monthly)) best = p;
+                    continue;   // one plan per system a day; the rest waits
+                }
             }
             int open = x.free.size() - (keep ? 1 : 0);
             for (int ki = 0; ki < KINDS.length; ki++) {
@@ -248,7 +253,7 @@ public class CAObjectives {
                 if (ss) {   // 0.3.63.0
                     if (have != null || open <= 0) continue;
                     Plan p = toolboxPlan(x, x.free.get(0), k, specs[ki]);
-                    if (p != null && pays(p.monthly, p.cost + p.goodsValue) && (best == null || p.monthly > best.monthly)) best = p;
+                    if (p != null && pays(p.monthly, p.cost) && (best == null || p.monthly > best.monthly)) best = p;   // 0.3.64.0: Toolbox's credit price; the goods come from your production
                 } else if (have == null && open > 0) {
                     float v = worth(perColony(k, false), x.weights);
                     Plan p = plan(x, x.free.get(0), k + "_makeshift", label(k, false), effect(k, false), v, makeshiftCost, CREW_DAYS);
@@ -272,7 +277,7 @@ public class CAObjectives {
                     // 0.3.63.0: with Toolbox the objective is its structure: one it has, made from goods your colonies make
                     if (ss && (specs[ki] == null || !CAWonders.unmade(specs[ki].goods).isEmpty())) continue;
                     float w = worth(perColony(k, false), x.weights);
-                    if (w > v) { v = w; k0 = k; if (ss) objective = specs[ki].credits + CASystemStructures.goodsValue(specs[ki].goods); }
+                    if (w > v) { v = w; k0 = k; if (ss) objective = specs[ki].credits; }
                 }
                 if (k0 != null) {
                     Plan p = plan(x, null, NEW_STABLE, "stable location", "room for a " + label(k0, false) + ": " + effect(k0, false), v, stableCost, CREW_DAYS);
@@ -289,16 +294,33 @@ public class CAObjectives {
      * free structure slot, the price not in hand).
      */
     static Plan toolboxPlan(Sys x, SectorEntityToken spot, String k, CASystemStructures.Spec sp) {
+        return toolboxPlan(x, spot, label(k, false), effect(k, false), worth(perColony(k, false), x.weights), sp);
+    }
+
+    /**
+     * 0.3.64.0: any structure built at a stable location. A special item it takes can only be one Coronal Hypershunt Tap (a
+     * receiver's), and a colony of yours there must have Storage for it.
+     */
+    static Plan toolboxPlan(Sys x, SectorEntityToken spot, String what, String why, float monthly, CASystemStructures.Spec sp) {
         if (sp == null) return null;
+        for (Map.Entry<String, Integer> item : sp.items.entrySet())
+            if (!TAP.equals(item.getKey()) || item.getValue() != 1 || storageColony(x) == null) return null;
         List<String> missing = CAWonders.unmade(sp.goods);
         if (!missing.isEmpty()) {
             if (CALog.once("objective:goods:" + missing)) CALog.think("Stable locations wait for " + CAContracts.join(missing) + " production.");
             return null;
         }
         if (!CASystemStructures.canStart(sp.id, x.sys, spot)) return null;
-        Plan p = plan(x, spot, sp.id, label(k, false), effect(k, false), worth(perColony(k, false), x.weights), sp.credits, sp.days);
-        p.toolbox = true; p.goods = sp.goods; p.goodsValue = CASystemStructures.goodsValue(sp.goods);
+        Plan p = plan(x, spot, sp.id, what, why, monthly, sp.credits, sp.days);
+        p.toolbox = true; p.goods = sp.goods;
         return p;
+    }
+
+    /** 0.3.64.0: a colony of yours in the system with the game's Storage: Theory of Toolbox takes a structure's special items from there. */
+    static MarketAPI storageColony(Sys x) {
+        if (x.base != null && x.base.getSubmarket("storage") != null && x.base.getSubmarket("storage").getCargo() != null) return x.base;
+        for (MarketAPI m : x.colonies) if (m.getSubmarket("storage") != null && m.getSubmarket("storage").getCargo() != null) return m;
+        return null;
     }
 
     /** What a plan costs, in words: materials at base price, or Toolbox's price and the goods its contract takes. */
@@ -364,7 +386,7 @@ public class CAObjectives {
         a.kind = CAAction.Kind.CREW; a.source = SOURCE; a.market = p.at.base; a.marketId = p.at.base.getId();
         a.id = p.type; a.name = p.what; a.why = p.why;
         a.cost = p.cost; a.fee = fee; a.days = p.days; a.worth = p.monthly;
-        a.npv = CAValue.npv(p.monthly, CAHorizon.months(), p.days, p.cost + core + p.goodsValue, fee);   // 0.3.63.0: Toolbox's goods count at base price
+        a.npv = CAValue.npv(p.monthly, CAHorizon.months(), p.days, p.cost + core, fee);
         a.once = CAPlanner.ONCE_CREW;
         a.fromBudget = true; a.chargeAll = true;
         a.payload = p;
@@ -402,6 +424,11 @@ public class CAObjectives {
      */
     static boolean startStructure(CASettings s, Plan p, float fee) {
         String where = p.at.sys.getBaseName();
+        MarketAPI store = null;
+        if (p.core != null) {   // 0.3.64.0: a receiver's tap goes from Autopilot Storage to Storage there, where Toolbox takes it
+            store = storageColony(p.at);
+            if (store == null || CAStores.count(p.core) < 1f) return false;
+        }
         float before = Global.getSector().getPlayerFleet().getCargo().getCredits().get();
         if (!CASystemStructures.start(p.type, p.at.sys, p.spot)) {
             CADiagnostics.LOG.info(CADiagnostics.TAG + where + ": Theory of Toolbox did not start the " + p.what);
@@ -410,9 +437,13 @@ public class CAObjectives {
         float taken = Math.max(0f, before - Global.getSector().getPlayerFleet().getCargo().getCredits().get());
         CABudget.charge(s, null, taken, fee, 0f);
         CALog.forget("objective:budget:" + p.at.sys.getId() + ":" + p.type);
-        String g = CASystemStructures.goodsText(p.goods);
+        String g = CASystemStructures.goodsText(p.goods), item = "";
+        if (store != null && takeCore(p.core, p.at.base) != null) {
+            store.getSubmarket("storage").getCargo().addSpecial(new SpecialItemData(p.core, null), 1f);
+            item = " The " + coreName(p.core) + " went from Autopilot Storage to Storage at " + store.getName() + " for it.";
+        }
         CALog.did(where + ": Started a " + p.what + " (" + p.why + "). " + Math.round(p.days) + " days, " + Misc.getDGSCredits(taken)
-                + (g.isEmpty() ? "" : " and " + g + " from your production") + " + " + Misc.getDGSCredits(fee) + " fee.");
+                + (g.isEmpty() ? "" : " and " + g + " from your production") + " + " + Misc.getDGSCredits(fee) + " fee." + item);
         return true;
     }
 

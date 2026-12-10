@@ -1,5 +1,14 @@
 # Patch notes
 
+## 0.3.64.0 - 2026-12-09
+
+- Wonders and gates, Vaults of Knowledge 6: Bifrost gates are started as System Structures, around the planet of your biggest colony in the system. A gate is started only where it pays its 2,100,000 credit price over 36 months on top of its upkeep.
+- Wonders and gates, Vaults of Knowledge 6: The gate's price counts against the Wonders share. The construction fee is added.
+- Stable locations, Vaults of Knowledge 6: Hypershunt Receivers are started as System Structures. The Coronal Hypershunt Tap moves from Autopilot Storage to Storage at a colony in that system.
+- Stable locations, Vaults of Knowledge 6: A receiver counts 1 industry slot a colony. Vaults of Knowledge 5 receivers count 2, as before.
+- Stable locations, Theory of Toolbox 2: The payback test counts Toolbox's credit price. The goods come from your production and are not counted.
+- Hypershunt panel, Vaults of Knowledge 6: A working receiver's line shows +1 slot.
+
 ## 0.3.63.0 - 2026-12-09
 
 - Compatibility: Added support for Vaults of Knowledge 6.0.1, Theory of Toolbox 2.0.1 and Building Menu Overhaul 2.2.1. Vaults of Knowledge 5.0.7, Theory of Toolbox 1.0.13 and Building Menu Overhaul 2.1.0 still work.

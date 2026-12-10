@@ -281,8 +281,101 @@ public class CAWonders {
         else CAStep.warn("wonders", "wonders and gates failed today", t);
     }
 
-    /** 0.3.63.0: this Vaults of Knowledge has no addNewBifrostGate (6.0 and later); logged once a session. */
+    /** 0.3.63.0: this Vaults of Knowledge has no addNewBifrostGate (6.0 and later) and its gate structure can't be read; logged once a session. */
     static boolean gatesElsewhere = false;
+
+    // ---------------- 0.3.64.0: a gate as a System Structure (Vaults of Knowledge 6) ----------------
+
+    /** Vaults of Knowledge's structure id for a Bifrost gate (aotd_stable_structures.csv). */
+    static final String GATE = "bifrost_gate";
+
+    /** Pure: what a gate costs a month in the pays test: upkeep, its Enriched Transplutonics, and a credit price over the payback months. */
+    static float gateCost(float price) { return BIFROST_UPKEEP + BIFROST_UPKEEP_GOODS + Math.max(0f, price) / CATuning.PAYBACK_MONTHS; }
+
+    /**
+     * Pure: a gate's orbit radius around a body of this radius, inside the limits BifrostSystemStructure.startBuilding
+     * holds a gate to: 1.5 to 3 radii around a planet, 2 radii to 25,000 around a star or black hole.
+     */
+    static float gateRadius(float bodyRadius, boolean star) {
+        return star ? Math.min(25000f, bodyRadius * 2f + 500f) : bodyRadius * 2.25f;
+    }
+
+    /** Pure: of 12 angles around the body, the one farthest from those taken (degrees); 0 when none is. */
+    static float gateAngle(List<Float> taken) {
+        float best = 0f, bestGap = -1f;
+        for (int i = 0; i < 12; i++) {
+            float a = i * 30f, gap = 360f;
+            if (taken != null) for (Float t : taken) {
+                float d = Math.abs(((a - t) % 360f + 540f) % 360f - 180f);
+                if (d < gap) gap = d;
+            }
+            if (gap > bestGap) { bestGap = gap; best = a; }
+        }
+        return best;
+    }
+
+    /** The body a new gate circles: the planet of your biggest colony there, else the system's star (null: neither). */
+    static com.fs.starfarer.api.campaign.SectorEntityToken gateBody(StarSystemAPI sys) {
+        MarketAPI big = null;
+        for (MarketAPI m : Misc.getMarketsInLocation(sys, com.fs.starfarer.api.impl.campaign.ids.Factions.PLAYER))
+            if (m.getPlanetEntity() != null && (big == null || m.getSize() > big.getSize())) big = m;
+        return big != null ? big.getPlanetEntity() : sys.getStar();
+    }
+
+    /** The point on the gate's orbit: gateRadius from the body, at the angle farthest from what circles it near that radius. */
+    static org.lwjgl.util.vector.Vector2f gatePoint(com.fs.starfarer.api.campaign.SectorEntityToken body, StarSystemAPI sys) {
+        boolean star = body instanceof com.fs.starfarer.api.campaign.PlanetAPI
+                && (((com.fs.starfarer.api.campaign.PlanetAPI) body).isStar() || ((com.fs.starfarer.api.campaign.PlanetAPI) body).isBlackHole());
+        float r = gateRadius(body.getRadius(), star);
+        List<Float> taken = new ArrayList<Float>();
+        for (com.fs.starfarer.api.campaign.SectorEntityToken e : sys.getAllEntities()) {
+            if (e == body || e.getOrbitFocus() != body) continue;
+            if (Math.abs(Misc.getDistance(body.getLocation(), e.getLocation()) - r) > 600f) continue;
+            taken.add(Misc.getAngleInDegrees(body.getLocation(), e.getLocation()));
+        }
+        double a = Math.toRadians(gateAngle(taken));
+        return new org.lwjgl.util.vector.Vector2f(body.getLocation().x + r * (float) Math.cos(a), body.getLocation().y + r * (float) Math.sin(a));
+    }
+
+    /**
+     * Starts the gate through Theory of Toolbox's own start. Vaults of Knowledge takes the price from your credits; it
+     * counts against the Wonders rung, with the fee and the gate's upkeep booked as before. The goods come from your
+     * production. False (with the panel's line) when a good isn't made, the price doesn't fit, or it can't start there.
+     */
+    static boolean startGate(CASettings s, MarketAPI control, StarSystemAPI sys, CASystemStructures.Spec gate, List<String> lines) {
+        List<String> missing = unmade(gate.goods);
+        if (!missing.isEmpty() || !gate.items.isEmpty()) {
+            if (!missing.isEmpty()) {
+                lines.add("Bifrost gates wait for " + CAContracts.join(missing));
+                if (CALog.once("bifrost:wait:" + missing)) CALog.think("Bifrost gates wait for " + CAContracts.join(missing) + " production.");
+            }
+            return false;
+        }
+        float fee = CABudget.constructionFee(s, gate.credits);
+        if (!CARich.wondersFit(s, gate.credits) || CABudget.freeCash(s) < gate.credits + fee) {
+            lines.add("Bifrost gate in " + sys.getName() + " waits for the Wonders rung's share of the pool");
+            return false;
+        }
+        com.fs.starfarer.api.campaign.SectorEntityToken body = gateBody(sys);
+        org.lwjgl.util.vector.Vector2f point = body == null ? null : gatePoint(body, sys);
+        if (body == null || !CASystemStructures.canStart(GATE, sys, body, point)) {
+            lines.add("Bifrost gate in " + sys.getName() + " can't be started there now");
+            return false;
+        }
+        float before = Global.getSector().getPlayerFleet().getCargo().getCredits().get();
+        if (!CASystemStructures.start(GATE, sys, body, point)) {
+            CADiagnostics.LOG.info(CADiagnostics.TAG + sys.getName() + ": Vaults of Knowledge did not start the Bifrost gate");
+            lines.add("Bifrost gate in " + sys.getName() + " can't be started there now");
+            return false;
+        }
+        float taken = Math.max(0f, before - Global.getSector().getPlayerFleet().getCargo().getCredits().get());
+        CABudget.charge(s, control.getId(), 0f, fee, BIFROST_UPKEEP);
+        if (!CABudget.legacy(s)) CARich.spent(CARich.WONDERS, taken);
+        CALog.did("Bifrost gate started in " + sys.getName() + ", around " + body.getName() + ". " + Math.round(gate.days) + " days, " + Misc.getDGSCredits(taken)
+                + " + " + Misc.getDGSCredits(fee) + " fee, then 20,000/month.", true);
+        lines.add("Bifrost gate started in " + sys.getName());
+        return true;
+    }
 
     @SuppressWarnings("unchecked")
     static void bifrost(CASettings s, List<String> lines) throws Exception {
@@ -300,14 +393,19 @@ public class CAWonders {
         if (sections instanceof List) for (Object sec : (List<Object>) sections) { Object sys = CARefl.call(sec, "getStarSystemAPI"); if (sys instanceof StarSystemAPI) have.add((StarSystemAPI) sys); }
         Object script = CARefl.call(CARefl.call(mega, "getSectionSpec"), "getScript");
         List<String> missing = unmade((Map<?, ?>) CARefl.call(script, "getMonthlyResNeeded"));
-        Object add;
+        Object add = null;
+        CASystemStructures.Spec gate = null;
         try { add = CARefl.method(mega.getClass(), "addNewBifrostGate", StarSystemAPI.class); }
         catch (NoSuchMethodException e) {
-            // 0.3.63.0: Vaults of Knowledge 6 builds a gate as a System Structure (its Star Systems tab, a place picked on
-            // the map); none is started here, and the Grand Wonders above keep running
-            if (!gatesElsewhere) { gatesElsewhere = true; CADiagnostics.LOG.info(CADiagnostics.TAG + "Bifrost gates are System Structures in this Vaults of Knowledge; none is started by Autopilot"); }
-            lines.add(have.size() + " Bifrost gate" + (have.size() == 1 ? "" : "s") + " in your systems");
-            return;
+            // 0.3.63.0: Vaults of Knowledge 6 has no such call: a gate is a System Structure there (its Star Systems tab, a
+            // place picked on the map). 0.3.64.0: started as one (startGate). Where that can't be read none is started, and
+            // the Grand Wonders above keep running
+            gate = CASystemStructures.spec(GATE);
+            if (gate == null) {
+                if (!gatesElsewhere) { gatesElsewhere = true; CADiagnostics.LOG.info(CADiagnostics.TAG + "Bifrost gates can't be started in this Vaults of Knowledge; none is started by Autopilot"); }
+                lines.add(have.size() + " Bifrost gate" + (have.size() == 1 ? "" : "s") + " in your systems");
+                return;
+            }
         }
         // 0.3.38.0: gates by value. With 2 or more gates, every colony of yours gets accessibility of a tenth of the
         // accessibility your colonies have in each gated system (BifrostControlCenter.apply); a gate goes up only where that is
@@ -324,9 +422,10 @@ public class CAWonders {
             if (w > bestW) { second = best; secondW = bestW; best = sys; bestW = w; }
             else if (w > secondW) { second = sys; secondW = w; }
         }
-        float cost = BIFROST_UPKEEP + BIFROST_UPKEEP_GOODS;
+        // 0.3.64.0: a System Structure gate has a credit price too; it counts over the payback months
+        float cost = gateCost(gate == null ? 0f : gate.credits);
         if (best != null && !gatePays(have.size(), bestW, secondW, haveW, cost)) {
-            lines.add("Bifrost gates: none in your systems would pay its upkeep now");
+            lines.add(gate == null ? "Bifrost gates: none in your systems would pay its upkeep now" : "Bifrost gates: none in your systems would pay its price and upkeep now");
             best = null;
         }
         for (MarketAPI m : Misc.getPlayerMarkets(false)) {
@@ -342,6 +441,7 @@ public class CAWonders {
                 lines.add("Bifrost gates wait for next month's upkeep room");
                 return;
             }
+            if (gate != null) { startGate(s, control, sys, gate, lines); return; }   // 0.3.64.0
             CARefl.invoke(add, mega, sys);
             CABudget.charge(s, control.getId(), 0f, 0f, BIFROST_UPKEEP);
             CALog.did("Bifrost gate started in " + sys.getName() + ". 90 days, then 20,000/month.", true);

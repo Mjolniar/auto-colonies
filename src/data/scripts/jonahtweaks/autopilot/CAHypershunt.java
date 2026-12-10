@@ -584,7 +584,8 @@ public class CAHypershunt {
         for (SectorEntityToken r : h.serving) {
             float ly = Misc.getDistanceLY(h.m.getPrimaryEntity(), r);
             boolean on = h.collectorUp() && ly <= h.reachLY();
-            t.addPara("Receiver in %s, %s ly: %s, %s colonies +2 slots.", 4f, on ? hl : bad, where(r), "" + Math.round(ly),
+            // 0.3.64.0: Vaults of Knowledge 6's receiver (a System Structure) adds 1 slot, 2 with an Alpha core in it
+            t.addPara(CASystemStructures.has(RECEIVER) ? "Receiver in %s, %s ly: %s, %s colonies +1 slot." : "Receiver in %s, %s ly: %s, %s colonies +2 slots.", 4f, on ? hl : bad, where(r), "" + Math.round(ly),
                     on ? "working" : !h.collectorUp() ? "idle (Collector not restored)" : "out of range", "" + colonies(r.getContainingLocation()).size());
         }
         for (SectorEntityToken r : h.idle) t.addPara("Receiver in %s: no colony there yet.", 4f, gray, where(r));
