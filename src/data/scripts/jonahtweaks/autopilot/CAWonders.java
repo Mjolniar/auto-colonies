@@ -281,6 +281,9 @@ public class CAWonders {
         else CAStep.warn("wonders", "wonders and gates failed today", t);
     }
 
+    /** 0.3.63.0: this Vaults of Knowledge has no addNewBifrostGate (6.0 and later); logged once a session. */
+    static boolean gatesElsewhere = false;
+
     @SuppressWarnings("unchecked")
     static void bifrost(CASettings s, List<String> lines) throws Exception {
         MarketAPI control = null;
@@ -297,7 +300,15 @@ public class CAWonders {
         if (sections instanceof List) for (Object sec : (List<Object>) sections) { Object sys = CARefl.call(sec, "getStarSystemAPI"); if (sys instanceof StarSystemAPI) have.add((StarSystemAPI) sys); }
         Object script = CARefl.call(CARefl.call(mega, "getSectionSpec"), "getScript");
         List<String> missing = unmade((Map<?, ?>) CARefl.call(script, "getMonthlyResNeeded"));
-        Object add = CARefl.method(mega.getClass(), "addNewBifrostGate", StarSystemAPI.class);
+        Object add;
+        try { add = CARefl.method(mega.getClass(), "addNewBifrostGate", StarSystemAPI.class); }
+        catch (NoSuchMethodException e) {
+            // 0.3.63.0: Vaults of Knowledge 6 builds a gate as a System Structure (its Star Systems tab, a place picked on
+            // the map); none is started here, and the Grand Wonders above keep running
+            if (!gatesElsewhere) { gatesElsewhere = true; CADiagnostics.LOG.info(CADiagnostics.TAG + "Bifrost gates are System Structures in this Vaults of Knowledge; none is started by Autopilot"); }
+            lines.add(have.size() + " Bifrost gate" + (have.size() == 1 ? "" : "s") + " in your systems");
+            return;
+        }
         // 0.3.38.0: gates by value. With 2 or more gates, every colony of yours gets accessibility of a tenth of the
         // accessibility your colonies have in each gated system (BifrostControlCenter.apply); a gate goes up only where that is
         // worth its upkeep and its Enriched Transplutonics, and the first only when the best pair pays for both

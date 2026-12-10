@@ -109,7 +109,7 @@ With LunaLib, the settings are in its menu (F3 by default) under Auto Colonies. 
 | Setting | Options | Default | What it does |
 |---|---|---|---|
 | Surplus over 10,000,000 | Every colony, Focus world only | Every colony | Once you're this much over the surplus line, every Approve and Auto colony spends from the surplus, or just the focus world. |
-| Wonders and gates | On, Off | On | It builds Bifrost gates, the Daedalus Array and the Garden of Elysium once their goods are made, and it asks you before each wonder. A Bifrost gate only goes up where the accessibility it adds is worth its 20,000 a month upkeep and its Enriched Transplutonics. Before the Garden finishes, the AI cores and items in the farms and resorts it replaces go to Autopilot Storage. Needs Vaults of Knowledge. |
+| Wonders and gates | On, Off | On | It builds Bifrost gates, the Daedalus Array and the Garden of Elysium once their goods are made, and it asks you before each wonder. A Bifrost gate only goes up where the accessibility it adds is worth its 20,000 a month upkeep and its Enriched Transplutonics. Before the Garden finishes, the AI cores and items in the farms and resorts it replaces go to Autopilot Storage. On Vaults of Knowledge 6 a gate is a System Structure, and it doesn't start those. Needs Vaults of Knowledge. |
 | Development plan | By plan, Off | By plan | A colony an expedition founds starts as a Centralized Urban Core when its plan has no farming or mining, since those lose output there and everything else gains. Other colonies keep the standard plan. Needs Vaults of Knowledge. |
 | Special projects | Ask first, Off | Ask first | It proposes a Black Site project once your colonies can supply it, and after you approve it, it starts each stage when the last one is done. Shroud projects are left to you, and so is a project or stage you pause. Needs Vaults of Knowledge. |
 | Surplus terraforming | Max output, Pays back in 10 years, Off | Max output | Whatever's left after the focus world goes into terraforming (Terraforming). Needs Terraforming Made Easy. |
@@ -205,7 +205,7 @@ With LunaLib, the settings are in its menu (F3 by default) under Auto Colonies. 
 
 | Setting | Options | Default | What it does |
 |---|---|---|---|
-| Stable locations | Auto, Recommend only, Off | Empire mode | It builds comm relays, nav buoys and sensor arrays at stable locations. |
+| Stable locations | Auto, Recommend only, Off | Empire mode | It builds comm relays, nav buoys and sensor arrays at stable locations. With Theory of Toolbox 2 it starts them as System Structures at Toolbox's price, once your colonies make the goods they need. |
 | Measured mod buildings | Build when best, Recommend only, Ignore | Build when best | Mod buildings get scored from probe-colony measurements. |
 | Trade contracts | Advisor, Auto, Off | Empire mode | Needs Theory of Toolbox. |
 | Research | Advisor, Auto, Off | Empire mode | On Auto, it starts the best tech whenever nothing is running (Research). Needs Vaults of Knowledge. |

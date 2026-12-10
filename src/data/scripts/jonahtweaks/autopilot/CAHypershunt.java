@@ -650,7 +650,8 @@ public class CAHypershunt {
         }
         List<Spot> spots = spots(shunts);
         if (spots.isEmpty()) return;
-        t.addPara("Receiver sites (built in person, %s taps):", 8f, hl, "" + taps());
+        // 0.3.63.0: Vaults of Knowledge 6 builds a receiver as a System Structure
+        t.addPara(CASystemStructures.present() ? "Receiver sites (built as System Structures, %s taps):" : "Receiver sites (built in person, %s taps):", 8f, hl, "" + taps());
         int shown = 0;
         for (Spot sp : spots) {
             if (shown++ >= 5) break;

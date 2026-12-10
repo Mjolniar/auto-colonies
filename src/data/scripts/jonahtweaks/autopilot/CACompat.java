@@ -92,12 +92,12 @@ public class CACompat {
 
     static final List<Entry> ENTRIES = new ArrayList<Entry>();
     static {
-        ENTRIES.add(new Entry("bmo", "Building Menu Overhaul", "2.1.0", NONE, NONE, NONE, NONE, () -> CAAotD.link()));
-        ENTRIES.add(new Entry("aotd_vok", "Ashes of the Domain: Vaults of Knowledge", "5.0.7",
+        ENTRIES.add(new Entry("bmo", "Building Menu Overhaul", "2.1.0|2.2.1", NONE, NONE, NONE, NONE, () -> CAAotD.link()));
+        ENTRIES.add(new Entry("aotd_vok", "Ashes of the Domain: Vaults of Knowledge", "5.0.7|6.0.1",
                 a("pluto_station", "nidavelir_complex", "aotd_coronal_control"), a("aotd_coronal_market_cond", "aotd_colony_development_cond"),
                 a("aotd_shrouded_nanoforge", "turing_engine"), a("purified_rare_metal", "domain_heavy_machinery"),
                 () -> CASynergies.link() && CAHypershunt.link() && CAMegastructures.link() && CAResearch.link() && CADevelopment.link()));
-        ENTRIES.add(new Entry("aotd_theory_of_toolbox", "Ashes of the Domain: Theory of Toolbox", "1.0.13", NONE, NONE, NONE, NONE, () -> CAContracts.link()));
+        ENTRIES.add(new Entry("aotd_theory_of_toolbox", "Ashes of the Domain: Theory of Toolbox", "1.0.13|2.0.1", NONE, NONE, NONE, NONE, () -> CAContracts.link()));
         // 0.3.0.0 (07 M9): the five mods CM is compiled against get their calls checked by CALinkScan (.scans): the CM classes
         // that import them, and the mod's packages. Nexerelin also puts rule commands under the game's package (Nex_*).
         ENTRIES.add(new Entry("terraformingmadeeasy", "Terraforming Made Easy", "2.10.6",
@@ -242,7 +242,9 @@ public class CACompat {
 
     /** 0.3.9.2 (J L7): equal once spaces, quotes and a leading "v" are gone; "2.1.7" or "11.7" is not "1.7". */
     static boolean sameVersion(String have, String tested) {
-        return bare(have).equalsIgnoreCase(bare(tested));
+        // 0.3.63.0: a mod with two supported major versions lists both, split by | ("5.0.7|6.0.1")
+        for (String t : String.valueOf(tested).split("\\|")) if (bare(have).equalsIgnoreCase(bare(t))) return true;
+        return false;
     }
 
     /** 0.3.9.2 (J L7): a version string with only letters, digits and dots, and no leading "v" before a digit. */
@@ -254,7 +256,7 @@ public class CACompat {
     public static String describe(Entry e) {
         switch (e.status) {
             case OK: return "OK";
-            case NEWER: return "written for " + e.tested + ". Every id and name found. Estimates count a little less";
+            case NEWER: return "written for " + e.tested.replace("|", " and ") + ". Every id and name found. Estimates count a little less";
             case PARTIAL: return "partly off. Missing: " + String.join(", ", e.missing) + ". The rest works";
             case OFF: return "off. Its code can't be read, likely renamed in an update";
             default: return "not installed";

@@ -1,5 +1,14 @@
 # Patch notes
 
+## 0.3.63.0 - 2026-12-09
+
+- Compatibility: Added support for Vaults of Knowledge 6.0.1, Theory of Toolbox 2.0.1 and Building Menu Overhaul 2.2.1. Vaults of Knowledge 5.0.7, Theory of Toolbox 1.0.13 and Building Menu Overhaul 2.1.0 still work.
+- Stable locations, Theory of Toolbox 2: Comm relays, nav buoys and sensor arrays are started as System Structures. Toolbox takes its price from your credits and the goods from your production.
+- Stable locations, Theory of Toolbox 2: A structure is started only when your colonies make its goods and Toolbox allows it in that system.
+- Stable locations, Theory of Toolbox 2: Terraforming Made Easy's Domain-era upgrade and the Hypershunt Receiver crew are not sent. A crew already on its way returns its materials.
+- Wonders and gates, Vaults of Knowledge 6: Fixed Grand Wonders turning off for the session once a Bifrost Control Center was working. Bifrost gates are System Structures there, and Auto Colonies starts none.
+- Hypershunt panel, Vaults of Knowledge 6: The receiver sites line names System Structures.
+
 ## 0.3.62.2 - 2026-12-09
 
 - Mod id: auto_colonies. Saves and LunaLib settings carry over.
