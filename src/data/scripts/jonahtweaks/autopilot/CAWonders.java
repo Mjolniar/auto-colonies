@@ -95,7 +95,7 @@ public class CAWonders {
 
     static ClassLoader cl() { return Global.getSettings().getScriptClassLoader(); }
 
-    static String name(String id) { try { return Global.getSettings().getIndustrySpec(id).getName(); } catch (Throwable t) { return id; } }
+    static String name(String id) { try { return CACompat.industry(id).getName(); } catch (Throwable t) { return id; } }
 
     /** Goods your colonies don't make at all, from a demand map: a build waits for them. */
     static List<String> unmade(Map<?, ?> goods) {
@@ -127,7 +127,7 @@ public class CAWonders {
     static List<CAPlan.Step> stepsFor(MarketAPI m) {
         CASettings s = CAData.settings();
         if (m == null || s.noWonders || !Global.getSettings().getModManager().isModEnabled(CAResearch.MOD) || !CASurplus.rich(s) || !CARich.wondersOpen(s)
-                || Global.getSettings().getIndustrySpec(BFC) == null) return Collections.emptyList();
+                || CACompat.industry(BFC) == null) return Collections.emptyList();
         MarketAPI host = bfcHost();
         if (host == null || !host.getId().equals(m.getId())) return Collections.emptyList();
         return Collections.singletonList(new CAPlan.Step(CAPlan.Kind.BUILD, BFC, name(BFC) + " (surplus credits: Bifrost network)"));
@@ -199,8 +199,8 @@ public class CAWonders {
      */
     @SuppressWarnings("unchecked")
     static void daedalus(CASettings s, List<String> lines, List<CAAction> offers, boolean act) throws Exception {
-        IndustrySpecAPI spec = Global.getSettings().getIndustrySpec(DAEDALUS);
-        if (spec == null || Global.getSettings().getIndustrySpec(SITE) == null) return;
+        IndustrySpecAPI spec = CACompat.industry(DAEDALUS);
+        if (spec == null || CACompat.industry(SITE) == null) return;
         Class<?> mgrC = CARefl.type(GW + "GrandWonderManager"), apiC = CARefl.type(GW + "GrandWonderAPI");
         Class<?> siteC = CARefl.type(TOT + "industries.AoTDConstructionSite");
         Object mgr = CARefl.invoke(CARefl.method(mgrC, "getInstance"), null);
@@ -232,7 +232,7 @@ public class CAWonders {
             if (site == null) {
                 if (!Boolean.TRUE.equals(CARefl.invoke(slots, null, m))) continue;   // no Grand Wonder slot left here
                 if (CABuild.buildsFull(m)) { lines.add(name(DAEDALUS) + " at " + m.getName() + " waits for the current construction"); return; }
-                IndustrySpecAPI sp = Global.getSettings().getIndustrySpec(SITE);
+                IndustrySpecAPI sp = CACompat.industry(SITE);
                 Industry probe = sp.getNewPluginInstance(m);
                 if (!probe.isAvailableToBuild()) continue;
                 if (!approved(m, probe.getBuildCost(), (Map<?, ?>) CARefl.invoke(demand, w), lines)) return;   // 0.3.28.0: ask first
@@ -449,7 +449,7 @@ public class CAWonders {
     /** The casino's upkeep at this colony as the game would charge it, or -1 without its building in the game's data. */
     static float casinoUpkeep(MarketAPI m) {
         IndustrySpecAPI spec = null;
-        try { spec = Global.getSettings().getIndustrySpec(CASINO_IND); } catch (Throwable ignored) { }
+        try { spec = CACompat.industry(CASINO_IND); } catch (Throwable ignored) { }
         return spec == null ? -1f : CAEngine.baseUpkeep(m, spec);
     }
 
@@ -675,7 +675,7 @@ public class CAWonders {
         for (MarketAPI m : Misc.getPlayerMarkets(false)) { Industry b = m.getIndustry(BFC); if (b != null && b.isFunctional()) control = m; }
         if (control == null) {
             MarketAPI host = bfcHost();
-            if (host != null && Global.getSettings().getIndustrySpec(BFC) != null) lines.add(name(BFC) + " planned at " + host.getName() + " (research unlocks it first)");
+            if (host != null && CACompat.industry(BFC) != null) lines.add(name(BFC) + " planned at " + host.getName() + " (research unlocks it first)");
             return;
         }
         Class<?> mgrC = CARefl.type(BIFROST);

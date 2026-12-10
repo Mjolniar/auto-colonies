@@ -151,7 +151,7 @@ public class CASettings {
      */
     public int devPlan = 0;
     public static final String[] DEV_PLAN_NAMES = {"By plan", "Off"};
-    public static final String[] PROJECT_ASK_NAMES = {"Ask first", "Off"};
+    public static final String[] PROJECT_ASK_NAMES = {"On", "Off"};   // 0.3.71.0: "Ask first" until then; a stored "Ask first" reads as On (index 0)
     public static final String[] MOVE_LINE_NAMES = {"Monthly summary", "Every move"};
     public boolean moveLinesEach() { return moveLines == 1; }
     /** 0.3.24.0: the Production line's colony net a month; 0 Off. */

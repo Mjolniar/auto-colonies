@@ -301,8 +301,9 @@ public final class CALunaSync {
                 + "A Bifrost gate only goes where the accessibility it adds pays for its upkeep. On Vaults of Knowledge 6 the Crystal Casino is built where its tourism pays for it, and the Gnajid Industrial Station after you approve it. Requires Vaults of Knowledge.");
         radio("devplan", "Development plan", "devPlan", CASettings.DEV_PLAN_NAMES, "A colony an expedition founds starts as a Centralized Urban Core when "
                 + "its plan has no farming or mining. Requires Vaults of Knowledge.");
-        radio("projects", "Special projects", "projectAsks", CASettings.PROJECT_ASK_NAMES, "A Black Site project is proposed once your colonies can supply it, and after you "
-                + "approve it, each stage starts when the last one is done. Shroud projects are left to you. Requires Vaults of Knowledge.");
+        radio("projects", "Special projects", "projectAsks", CASettings.PROJECT_ASK_NAMES, "A Black Site project that unlocks a technology starts once your colonies can supply it: "
+                + "on its own with Research on Auto, otherwise after you approve it. Each stage starts when the last one is done. Projects that make a ship, weapon or item "
+                + "are left to you. Requires Vaults of Knowledge.");
         radio("surplustf", "Surplus terraforming", "surplusTerraform", CASettings.SURPLUS_TF_NAMES, "Surplus remaining after the focus world is directed into terraforming. Requires Terraforming Made Easy.");
         bool("surplusres", "Surplus research", "noSurplusResearch", true, "Additional Research Facilities are funded from surplus while the speed gained justifies the cost. Requires "
                 + "Vaults of Knowledge.");

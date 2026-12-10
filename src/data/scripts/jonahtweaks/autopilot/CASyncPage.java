@@ -35,6 +35,14 @@ public class CASyncPage {
         CALog.endRow(t, b, CALog.beside(t, b, l, 12f, w, pageWidth));
     }
 
+    /** 0.3.71.0: one kind's feed buttons: one core, and up to five at once (n of them for +five). */
+    static void feedRow(TooltipMakerAPI L, String key, String kind, int one, int five, int have, int n, float fw, float pad) {
+        ButtonAPI a = button(L, feedLabel(key + "1", "1 " + kind + " (+" + one + ")", one), "feed:" + key + "1", have > 0, fw, pad);
+        ButtonAPI b = button(L, feedLabel(key + "5", n + " " + kind + " (+" + five + ")", five), "feed:" + key + "5", have > 1, fw, 0f);
+        b.getPosition().rightOfTop(a, 6f);
+        CALog.endRow(L, a);
+    }
+
     static String feedLabel(String id, String label, int pts) { return CASync.isArmed("feed:" + id) ? "Confirm: +" + pts + " bandwidth" : label; }
 
     /** 0.3.10.2: the page's width, set by render, for row's wrap (CAReset clears it). */
@@ -74,23 +82,26 @@ public class CASyncPage {
             L.addPara("The core has %s bandwidth. Your abilities use %s, and %s are free.", 6f, hl, "" + CASync.total(), "" + CASync.spent(), "" + Math.max(0, CASync.free()));
             float mult = CASync.costMult(), share = CASync.falloffNow();   // 0.3.10.4
             if (mult > 1f) L.addPara("Your mods hand out a lot of AI cores, so new purchases cost %s more.", 3f, hl, Math.round((mult - 1f) * 100f) + "%");
-            if (share < 1f) L.addPara("Cores you feed now give %s of their bandwidth.", 3f, hl, Math.round(share * 100f) + "%");
+            if (share < 1f) L.addPara("Alpha, Beta and Gamma cores you feed now give %s of their bandwidth.", 3f, hl, Math.round(share * 100f) + "%");
             int[] h = CASync.onHand();   // 0.3.7.2: the buttons are the core slots; no counts or explanations
             if (awake) {
                 int pa = CASync.gainNow(0, 0, 1), pb = CASync.gainNow(0, 1, 0), pg = CASync.gainNow(1, 0, 0);   // 0.3.10.4: falloff
                 float fw = (colW - 6f) / 2f;   // 0.3.15.2: two to a row, so they fit the column
-                ButtonAPI a = button(L, feedLabel("a1", "1 Alpha (+" + pa + ")", pa), "feed:a1", h[2] > 0, fw, 6f);
-                ButtonAPI b = button(L, feedLabel("b1", "1 Beta (+" + pb + ")", pb), "feed:b1", h[1] > 0, fw, 0f);
-                b.getPosition().rightOfTop(a, 6f);
-                CALog.endRow(L, a);
-                ButtonAPI g = button(L, feedLabel("g1", "1 Gamma (+" + pg + ")", pg), "feed:g1", h[0] > 0, fw, 4f);
+                // 0.3.71.0: one core or up to five of a kind. An Omega core is 50 bandwidth whatever was fed
+                int ho = CASync.omegaOnHand(), fo = CASync.fedOmega();
+                boolean omega = CAOmega.enabled() || ho > 0 || fo > 0;
+                int na = CASync.fiveOf(h[2]), nb = CASync.fiveOf(h[1]), ng = CASync.fiveOf(h[0]), no = CASync.fiveOf(ho);
+                feedRow(L, "a", "Alpha", pa, CASync.gainNow(0, 0, na), h[2], na, fw, 6f);
+                feedRow(L, "b", "Beta", pb, CASync.gainNow(0, nb, 0), h[1], nb, fw, 4f);
+                feedRow(L, "g", "Gamma", pg, CASync.gainNow(ng, 0, 0), h[0], ng, fw, 4f);
+                if (omega) feedRow(L, "o", "Omega", CASync.omegaGain(1), CASync.omegaGain(no), ho, no, fw, 4f);
                 int all = CASync.gainNow(h[0], h[1], h[2]);
-                ButtonAPI x = button(L, feedLabel("all", "All of them (+" + all + ")", all), "feed:all", all > 0, fw, 0f);
-                x.getPosition().rightOfTop(g, 6f);
-                CALog.endRow(L, g);
+                ButtonAPI x = button(L, feedLabel("all", (omega ? "All but Omega (+" : "All of them (+") + all + ")", all), "feed:all", all > 0, colW, 4f);
+                CALog.endRow(L, x);
                 L.addPara("On hand: %s Alpha, %s Beta, %s Gamma.", 4f, gray, hl, "" + h[2], "" + h[1], "" + h[0]);   // 0.3.7.5: cargo and Autopilot Storage
+                if (omega) L.addPara("Omega: %s on hand, %s fed.", 2f, gray, hl, "" + ho, "" + fo);
                 int[] f = CASync.fed();   // 0.3.14.0: the refund gives back exactly these
-                if (f[0] + f[1] + f[2] > 0) {
+                if (f[0] + f[1] + f[2] + fo > 0) {
                     L.addPara("It holds %s Alpha, %s Beta and %s Gamma you fed it.", 4f, gray, hl, "" + f[2], "" + f[1], "" + f[0]);
                     ButtonAPI back = button(L, CASync.isArmed("refund") ? "Click again to take them back" : "Give back fed cores", "refund", true, 240f, 4f);
                     CALog.endRow(L, back);
@@ -171,11 +182,13 @@ public class CASyncPage {
         int cols = columns(width);
         float tileW = (width - TILE_GAP * (cols - 1)) / cols;
         int used = CATierFive.picks().size();
-        for (int start = 0; start < CATierFive.IDS.length; start += cols) {
+        List<Integer> shown = CATierFive.shown();   // 0.3.71.0: the Omega printer shows with an Omega core mod
+        for (int start = 0; start < shown.size(); start += cols) {
             List<CustomPanelAPI> panels = new java.util.ArrayList<CustomPanelAPI>();
             UIComponentAPI first = null, prev = null;
             float rowH = 0f, h0 = t.getHeightSoFar();   // 0.3.15.2
-            for (int i = start; i < Math.min(CATierFive.IDS.length, start + cols); i++) {
+            for (int k = start; k < Math.min(shown.size(), start + cols); k++) {
+                int i = shown.get(k);
                 String id = CATierFive.IDS[i];
                 boolean picked = CATierFive.picked(id), on = CATierFive.online(id), built = CATierFive.built(id);
                 boolean can = picked ? CATierFive.canDrop(id) : built && used < CATierFive.MAX;   // 0.3.16.1: cancel while spinning up

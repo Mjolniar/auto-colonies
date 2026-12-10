@@ -762,7 +762,7 @@ public class CAItems {
 
     static boolean convertFuel(CAData d, CASettings s, List<MarketAPI> markets) {
         if (CAStores.count("ix_antimatter_stabilizer") < 1f) return false;
-        if (Global.getSettings().getIndustrySpec("ix_fuel_production") == null) return false;
+        if (CACompat.industry("ix_fuel_production") == null) return false;
         MarketAPI best = null; int bestSize = -1;
         for (MarketAPI m : markets) {
             Industry fuel = m.getIndustry("fuelprod");

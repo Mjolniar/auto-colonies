@@ -19,6 +19,8 @@ public class CASyncCatalog {
     public static final String GAMMA = "gamma_core", BETA = "beta_core", ALPHA = "alpha_core";
     public static final String PATH = "data/config/colony_autopilot_story.json";
 
+    /** 0.3.71.0: an Omega core fed to the core gives this much, whatever was fed before: no falloff, no Balance multiplier. */
+    public static final int OMEGA_PP = 50;
     public static int BASE_PP = 10, ALPHA_PP = 10, BETA_PP = 3, GAMMA_PP = 1;   // 0.3.7.4: the core's own 10, down from 20
     /**
      * One more managed colony (Approve or Auto) past the first; at most MAX_COLONIES bought (30 in all with the first).
@@ -296,15 +298,19 @@ public class CASyncCatalog {
     }
 
     /** "10 Alpha, 3 Beta" style text for a set of cores {gamma, beta, alpha}. */
-    public static String cores(int g, int b, int a) {
+    public static String cores(int g, int b, int a) { return cores(g, b, a, 0); }
+
+    /** 0.3.71.0: with Omega cores, named first. */
+    public static String cores(int g, int b, int a, int o) {
         List<String> p = new ArrayList<String>();
+        if (o > 0) p.add(o + " Omega");
         if (a > 0) p.add(a + " Alpha");
         if (b > 0) p.add(b + " Beta");
         if (g > 0) p.add(g + " Gamma");
         if (p.isEmpty()) return "no cores";
         StringBuilder s = new StringBuilder();
         for (int i = 0; i < p.size(); i++) s.append(i == 0 ? "" : i == p.size() - 1 ? " and " : ", ").append(p.get(i));
-        return s.append(a + b + g == 1 ? " core" : " cores").toString();
+        return s.append(a + b + g + o == 1 ? " core" : " cores").toString();
     }
 
     /** PP for a set of cores {gamma, beta, alpha}. */

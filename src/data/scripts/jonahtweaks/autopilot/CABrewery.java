@@ -101,15 +101,15 @@ public class CABrewery {
         String best = null; float bestV = 0f, bestGross = 0f;
         for (String r : recipes(s)) {
             String[] in = INPUTS.get(r);
-            if (in == null || Global.getSettings().getCommoditySpec("alcoholism_" + r + "_c") == null) continue;
-            float gross = Global.getSettings().getCommoditySpec("alcoholism_" + r + "_c").getBasePrice() * CAEngine.unitValue * s * VALUE_SHARE, v = gross;
+            if (in == null || CACompat.commodity("alcoholism_" + r + "_c") == null) continue;
+            float gross = CACompat.commodity("alcoholism_" + r + "_c").getBasePrice() * CAEngine.unitValue * s * VALUE_SHARE, v = gross;
             // the shortage only ranks the recipes here; CAEngine.demand below charges it (0.3.9.2, J L4: it was charged twice)
-            for (String c : in) { Integer d = deficit.get(c); if (d != null && d > 0) v -= Global.getSettings().getCommoditySpec(c).getBasePrice() * CATuning.SHORT_INPUT_PRICE * s; }
+            for (String c : in) { Integer d = deficit.get(c); if (d != null && d > 0) v -= CACompat.commodity(c).getBasePrice() * CATuning.SHORT_INPUT_PRICE * s; }
             if (best == null || v > bestV) { best = r; bestV = v; bestGross = gross; }
         }
         if (best == null || bestV <= 0f) return false;
         p.fx[0] += bestGross;   // 0.3.9.2 (J L4)
-        p.lines.add("Brews " + s + " " + Global.getSettings().getCommoditySpec("alcoholism_" + best + "_c").getName()
+        p.lines.add("Brews " + s + " " + CACompat.commodity("alcoholism_" + best + "_c").getName()
                 + " with the recipe in Autopilot Storage: about " + com.fs.starfarer.api.util.Misc.getDGSCredits(bestGross) + " per month");
         for (String c : INPUTS.get(best)) CAEngine.demand(p, c, s, deficit);
         return true;

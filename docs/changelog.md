@@ -1,5 +1,17 @@
 # Patch notes
 
+## 0.3.71.0 - 2026-12-10
+
+- Story mode: An Omega core fed to the Autarch gives 50 bandwidth. Falloff and Balance do not change it.
+- Story mode: Added buttons that feed up to 5 cores of a kind at once.
+- Story mode: Give back fed cores returns Omega cores too.
+- Tier V: Added the Omega printer. It makes one Omega Core every 180 days for 600,000 credits. It is a pick with Omega Core Everywhere or Astral Ascension Renewed.
+- Special projects: Black Site projects that make a ship, weapon or item are no longer proposed.
+- Special projects: Shroud projects that unlock a technology are taken.
+- Special projects: With Research on Auto a project starts without a proposal.
+- Settings: The Special projects option Ask first is named On.
+- Compatibility: Fixed two log warnings written without Theory of Toolbox or Terraforming Made Easy.
+
 ## 0.3.70.0 - 2026-12-10
 
 - Mod watch: Fixed warnings for buildings that make more than the probe colony measured by the colony's supply bonus (administrator, Domain forge, research).

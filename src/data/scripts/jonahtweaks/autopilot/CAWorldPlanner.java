@@ -192,6 +192,7 @@ public class CAWorldPlanner {
         if (liveRules != null) return liveRules;
         liveRules = new HashMap<String, String>();
         try {
+            if (!Global.getSettings().getModManager().isModEnabled("terraformingmadeeasy")) return liveRules;   // 0.3.71.0: no mod, no rules, no log line
             Class<?> c = Class.forName("terraformingmadeeasy.loading.specs.TerraformingProjectSpec", true, Global.getSettings().getScriptClassLoader());
             Collection<?> all = Global.getSettings().getAllSpecs(c);
             if (all != null) for (Object sp : all) {

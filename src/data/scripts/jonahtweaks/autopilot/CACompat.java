@@ -240,6 +240,16 @@ public class CACompat {
         try { return c.call(); } catch (Throwable t) { return null; }
     }
 
+    /** 0.3.71.0: an industry another mod adds, or null without that mod, whatever the game does with an id it doesn't know. */
+    static com.fs.starfarer.api.loading.IndustrySpecAPI industry(String id) {
+        try { return Global.getSettings().getIndustrySpec(id); } catch (Throwable t) { return null; }
+    }
+
+    /** 0.3.71.0: a commodity another mod adds, or null without that mod. */
+    static com.fs.starfarer.api.campaign.econ.CommoditySpecAPI commodity(String id) {
+        try { return Global.getSettings().getCommoditySpec(id); } catch (Throwable t) { return null; }
+    }
+
     /** 0.3.9.2 (J L7): equal once spaces, quotes and a leading "v" are gone; "2.1.7" or "11.7" is not "1.7". */
     static boolean sameVersion(String have, String tested) {
         // 0.3.63.0: a mod with two supported major versions lists both, split by | ("5.0.7|6.0.1")

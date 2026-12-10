@@ -99,7 +99,7 @@ public final class CAGarden {
      */
     static void watch() {
         LEAVING.clear();
-        if (Global.getSettings().getIndustrySpec(GARDEN) == null) return;
+        if (CACompat.industry(GARDEN) == null) return;
         try {
             Class<?> siteC = CARefl.type(CAWonders.TOT + "industries.AoTDConstructionSite");
             Object assigned = CARefl.method(siteC, "getAssignedWonder"), daysLeft = CARefl.method(siteC, "getDaysLeft");
@@ -135,8 +135,8 @@ public final class CAGarden {
      */
     @SuppressWarnings("unchecked")
     static void step(CASettings s, List<String> lines, List<CAAction> offers, boolean act) throws Exception {
-        IndustrySpecAPI spec = Global.getSettings().getIndustrySpec(GARDEN);
-        if (spec == null || Global.getSettings().getIndustrySpec(CAWonders.SITE) == null) return;
+        IndustrySpecAPI spec = CACompat.industry(GARDEN);
+        if (spec == null || CACompat.industry(CAWonders.SITE) == null) return;
         Class<?> mgrC = CARefl.type(CAWonders.GW + "GrandWonderManager"), apiC = CARefl.type(CAWonders.GW + "GrandWonderAPI");
         Class<?> siteC = CARefl.type(CAWonders.TOT + "industries.AoTDConstructionSite");
         Object mgr = CARefl.invoke(CARefl.method(mgrC, "getInstance"), null);
@@ -196,7 +196,7 @@ public final class CAGarden {
             return;
         }
         if (CABuild.buildsFull(m)) { lines.add(CAWonders.name(GARDEN) + " at " + m.getName() + " waits for the current construction"); return; }
-        IndustrySpecAPI sp = Global.getSettings().getIndustrySpec(CAWonders.SITE);
+        IndustrySpecAPI sp = CACompat.industry(CAWonders.SITE);
         Industry probe = sp.getNewPluginInstance(m);
         if (!probe.isAvailableToBuild()) return;
         if (!approved(m, probe.getBuildCost(), (Map<?, ?>) CARefl.invoke(demand, hostWonder), lines)) return;

@@ -56,8 +56,14 @@ public class CAContracts {
     static Object dCom, dReq, dCut, prod, demand, outside, exportCut, comOn, sdData, sdNet;
     static boolean linked = false, broken = false;
 
+    /** 0.3.71.0: Theory of Toolbox is in this game. False when the game can't be asked. */
+    static boolean modOn() {
+        try { return Global.getSettings().getModManager().isModEnabled(MOD); } catch (Throwable t) { return false; }
+    }
+
     static boolean link() {
         if (linked || broken) return linked;
+        if (!modOn()) return false;   // 0.3.71.0: without Theory of Toolbox there is nothing to link and nothing to log
         try {
             ClassLoader cl = Global.getSettings().getScriptClassLoader();
             Class<?> mgr = Class.forName(PKG + "scripts.trade.contracts.AoTDTradeContractManager", true, cl);

@@ -35,10 +35,10 @@ public final class CATierFive {
     private CATierFive() { }
 
     public static final String INSTANT = "instant5", FORGE = "forge5", ASCENDANT = "ascendant5", PRINTER = "printer5",
-            FORGING = "forging5", ARMADA = "armada5", IRON = "iron5", TRADE = "trade5", BASTION = "bastion5";
-    public static final String[] IDS = {INSTANT, FORGE, ASCENDANT, PRINTER, FORGING, ARMADA, IRON, TRADE, BASTION};
+            FORGING = "forging5", ARMADA = "armada5", IRON = "iron5", TRADE = "trade5", BASTION = "bastion5", OMEGA = "omega5";
+    public static final String[] IDS = {INSTANT, FORGE, ASCENDANT, PRINTER, FORGING, ARMADA, IRON, TRADE, BASTION, OMEGA};
     public static final String[] NAMES = {"Instant construction", "Domain forge", "Autarch ascendant", "Core printer", "Planet forging",
-            "Autarch armada", "Iron stability", "Trade nexus", "Bastion protocol"};
+            "Autarch armada", "Iron stability", "Trade nexus", "Bastion protocol", "Omega printer"};
     /** One sentence each, for the tiles. */
     public static final String[] DESC = {
             "Builds and upgrades at managed colonies finish the next day for 50% more.",
@@ -49,11 +49,33 @@ public final class CATierFive {
             "A fleet of 600 to 900 points patrols your systems, answers sieges and refits every 60 days for 60,000 credits a month.",
             "Managed colonies never drop below stability 8 and colony crises build at half speed, for 4,000 credits a colony each month.",
             "Managed colonies get 30% more accessibility for 5,000 credits a colony each month.",
-            "Managed colonies field 50% larger patrol fleets and double their ground defenses for 5,000 credits a colony each month."};
+            "Managed colonies field 50% larger patrol fleets and double their ground defenses for 5,000 credits a colony each month.",
+            "The Autarch makes one Omega Core every 180 days for 600,000 credits."};
     static final String[] ART = {"i:orbitalworks", "s:pristine_nanoforge", "c:alpha_core", "c:alpha_core", "s:soil_nanites",
-            "i:highcommand", "i:patrolhq", "i:megaport", "i:heavybatteries"};
+            "i:highcommand", "i:patrolhq", "i:megaport", "i:heavybatteries", "c:omega_core"};
     /** The picks built so far; the rest show as coming later. */
-    static final String[] BUILT = {INSTANT, PRINTER, IRON, FORGE, ARMADA, ASCENDANT, FORGING, TRADE, BASTION};
+    static final String[] BUILT = {INSTANT, PRINTER, IRON, FORGE, ARMADA, ASCENDANT, FORGING, TRADE, BASTION, OMEGA};
+    /** 0.3.71.0: Omega printer: one Omega Core every OMEGA_DAYS for OMEGA_COST, with an Omega core mod in the game (CAOmega.enabled). */
+    static final float OMEGA_DAYS = 180f, OMEGA_COST = 600000f;
+
+    /** Pure: the Omega printer is a pick only with an Omega core mod; every other pick always is. */
+    static boolean shown(String id, boolean omegaMod) { return !OMEGA.equals(id) || omegaMod; }
+
+    public static boolean shown(String id) {
+        boolean mod = false;
+        try { mod = CAOmega.enabled(); } catch (Throwable ignored) { }
+        return shown(id, mod);
+    }
+
+    /** The picks the page shows, as indexes into IDS. */
+    public static List<Integer> shown() {
+        List<Integer> out = new ArrayList<Integer>();
+        for (int i = 0; i < IDS.length; i++) if (shown(IDS[i])) out.add(i);
+        return out;
+    }
+
+    /** Pure: a core is due this many days after the last one. */
+    static boolean omegaDue(float daysSince) { return daysSince >= OMEGA_DAYS; }
     public static final int MAX = 3;
     public static final float LOCK_DAYS = 90f, SPINUP_DAYS = 30f;
     /** 0.3.60.0: costs cut (printer 250,000 a core every 60 days, iron 10,000, forge 25,000, armada 200,000, forging 1,500,000 a year, instant double). */
@@ -171,10 +193,12 @@ public final class CATierFive {
             CASync.stamp("t5:" + id, 0L);
             if (!early) CASync.stamp("t5drop:" + id, CASync.now());
             if (PRINTER.equals(id)) CASync.stamp("t5print", 0L);
+            if (OMEGA.equals(id)) CASync.stamp("t5omega", 0L);
             CALog.did("Autopilot: " + NAMES[i] + (early ? " cancelled before it came online." : " is off."), true);
             return null;
         }
         if (!built(id)) return NAMES[i] + " comes in a later version.";
+        if (!shown(id)) return "That isn't a Tier V pick.";
         if (picks().size() >= MAX) return "Three picks are already in use.";
         CASync.stamp("t5:" + id, CASync.now());
         CALog.did("Autopilot: " + NAMES[i] + " picked. It comes online in " + (int) SPINUP_DAYS + " days.", true);
@@ -237,6 +261,11 @@ public final class CATierFive {
         catch (Throwable t) { CADiagnostics.LOG.warn(CADiagnostics.TAG + "planet forging failed", t); }
         try { if (online(PRINTER)) printer(s); }
         catch (Throwable t) { CADiagnostics.LOG.warn(CADiagnostics.TAG + "core printer failed", t); }
+        try {
+            // 0.3.71.0: picked in a game that no longer has an Omega core mod: the pick is given back, so it doesn't hold one of the three
+            if (picked(OMEGA) && !shown(OMEGA)) { CASync.stamp("t5:" + OMEGA, 0L); CASync.stamp("t5omega", 0L); }
+            else if (online(OMEGA)) omegaPrinter(s);
+        } catch (Throwable t) { CADiagnostics.LOG.warn(CADiagnostics.TAG + "omega printer failed", t); }
     }
 
     /** Days since the pick was dropped, or the largest float when it never was. */
@@ -317,6 +346,21 @@ public final class CATierFive {
         else { Global.getSector().getPlayerFleet().getCargo().addCommodity(CASyncCatalog.ALPHA, 1); where = "your fleet's cargo"; }
         CASync.stamp("t5print", CASync.now());
         CALog.did("Autopilot: the Core printer made an Alpha Core for " + Misc.getDGSCredits(PRINT_COST) + ". It's in " + where + ".", true);
+    }
+
+    /** 0.3.71.0: Omega printer: one Omega Core every OMEGA_DAYS, paid above the credit reserve, into the capital's Autopilot Storage. */
+    static void omegaPrinter(CASettings s) {
+        long last = CASync.stamp("t5omega");
+        if (last == 0L) { CASync.stamp("t5omega", CASync.now()); return; }
+        if (!omegaDue(CASync.daysSince(last))) return;
+        if (CABuild.credits() - OMEGA_COST < s.reserve) return;   // waits for the money
+        CABudget.pay(s, null, OMEGA_COST, 0f, 0f);
+        MarketAPI cap = CACapital.capital();
+        String where;
+        if (cap != null && CAStores.holds(cap)) { CAStores.of(cap).addCommodity(CAOmega.CORE, 1); where = cap.getName() + "'s Autopilot Storage"; }
+        else { Global.getSector().getPlayerFleet().getCargo().addCommodity(CAOmega.CORE, 1); where = "your fleet's cargo"; }
+        CASync.stamp("t5omega", CASync.now());
+        CALog.did("Autopilot: the Omega printer made an Omega Core for " + Misc.getDGSCredits(OMEGA_COST) + ". It's in " + where + ".", true);
     }
 
     // ---------------- 0.3.16.0: Domain forge ----------------

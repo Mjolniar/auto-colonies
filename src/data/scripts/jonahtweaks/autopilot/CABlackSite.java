@@ -11,8 +11,9 @@ import java.util.*;
  * 0.3.28.0 (plan 2026-11-25, batch 5, part 2): Black Site special projects, ask first (Settings, Special projects). With a
  * working Black Site, no project running and colony net at the Production line, one discovered project that was never done
  * is proposed (Approvals, kind "project"): projects whose first stage has its credits, items and ships ready and whose goods
- * your colonies make, the ones with no short goods first, then the cheapest. Projects tagged dangerous (the Shroud ones and
- * the Shadowlance) are never proposed. Approving it starts the project and its first stage the way the Black Site's screen
+ * your colonies make, the ones with no short goods first, then the cheapest. 0.3.71.0: a project that makes a thing (a ship,
+ * a weapon, an item, goods, an AI core) is left to you; the ones that unlock a technology or give a lasting bonus are taken,
+ * the Shroud ones too, and with Research on Auto one starts without asking. Approving it starts the project and its first stage the way the Black Site's screen
  * does; after that Autopilot starts each next stage when the last one is done and its credits fit the budget, one stage at a
  * time. A stage you pause, or a project you stop, is left to you. Needs Vaults of Knowledge.
  */
@@ -39,9 +40,27 @@ public final class CABlackSite {
     /** Pure: what a new commitment can take of a good a month without leaving your colonies or other commitments short. */
     static int spare(int supply, int demand, int commitments) { return Math.max(0, supply - demand - commitments); }
 
-    /** Pure: a project Autopilot may propose. */
-    static boolean askable(Collection<String> tags, boolean discovered, boolean canDo, int completions, boolean startedBefore) {
-        return discovered && canDo && completions == 0 && !startedBefore && (tags == null || !tags.contains(DANGEROUS));
+    /** 0.3.71.0: the tags and reward types of a project that makes a thing (Vaults of Knowledge 6: 9 ships, the Shadowlance, the nanoforge). */
+    static final List<String> THING_TAGS = java.util.Arrays.asList("ship", "weapon"),
+            THING_REWARDS = java.util.Arrays.asList("SHIP", "WEAPON", "FIGHTER", "ITEM", "COMMODITY", "AICORE");
+
+    /**
+     * Pure (0.3.71.0): the project makes a thing, so it is left to you. Rewards that can't be read (null) count as a thing.
+     * The rest unlock a technology or give a lasting bonus (their reward is Vaults of Knowledge's own code, type CUSTOM).
+     */
+    static boolean makesThing(Collection<String> tags, Collection<String> rewardTypes) {
+        if (rewardTypes == null) return true;
+        if (tags != null) for (String t : THING_TAGS) if (tags.contains(t)) return true;
+        for (String r : rewardTypes) if (THING_REWARDS.contains(r)) return true;
+        return false;
+    }
+
+    /** Pure (0.3.71.0): with Research on Auto (CASettings.CONTRACT_NAMES index 1) a research project starts without asking. */
+    static boolean autoStart(int researchMode) { return researchMode == 1; }
+
+    /** Pure: a project Autopilot may propose or start. */
+    static boolean askable(Collection<String> tags, Collection<String> rewardTypes, boolean discovered, boolean canDo, int completions, boolean startedBefore) {
+        return discovered && canDo && completions == 0 && !startedBefore && !makesThing(tags, rewardTypes);
     }
 
     /** Pure: the better of two proposals: no short goods first, then the cheaper first stage. */
@@ -156,6 +175,17 @@ public final class CABlackSite {
         return out;
     }
 
+    /** 0.3.71.0: the types of the project's rewards (SHIP, WEAPON, ITEM, CUSTOM, ...), or null when they can't be read. */
+    @SuppressWarnings("unchecked")
+    static List<String> rewardTypes(Object p) {
+        try {
+            List<String> out = new ArrayList<String>();
+            Object l = CARefl.call(CARefl.call(p, "getProjectSpec"), "getRewards");
+            if (l instanceof List) for (Object r : (List<Object>) l) out.add(String.valueOf(CARefl.get(CARefl.field(r.getClass(), "type"), r)));
+            return out;
+        } catch (Throwable t) { return null; }
+    }
+
     /** The reward in words: ships, weapons, items and commodities by name. Custom rewards have no name here. */
     @SuppressWarnings("unchecked")
     static List<String> rewards(Object p) {
@@ -209,7 +239,7 @@ public final class CABlackSite {
             String id = projectId(p);
             if (CAApprovals.held("project:" + id, "project")) continue;   // 0.3.33.1: a project you rejected doesn't win the pick over the others
             Object tags = CARefl.call(spec, "getTags");
-            if (!askable(tags instanceof Collection ? (Collection<String>) tags : null, Boolean.TRUE.equals(CARefl.call(p, "wasEverDiscovered")),
+            if (!askable(tags instanceof Collection ? (Collection<String>) tags : null, rewardTypes(p), Boolean.TRUE.equals(CARefl.call(p, "wasEverDiscovered")),
                     Boolean.TRUE.equals(CARefl.call(p, "canDoProject")), ((Number) CARefl.call(p, "getCountOfCompletion")).intValue(), CAMark.at(STARTED + id) != null)) continue;
             Stage st = nextStage(p);
             if (st == null) {
@@ -229,7 +259,14 @@ public final class CABlackSite {
             if (CAApprovals.reserveGate(st.credits) != null || !CAItems.canMove(s, st.credits)) continue;
             if (best == null || better(shortGoods.size(), st.credits, bestShort.size(), bestStage.credits)) { best = p; bestStage = st; bestShort = shortGoods; }
         }
-        if (best != null) offer(best, bestStage, bestShort, site);
+        if (best == null) return;
+        if (autoStart(s.researchMode)) {   // 0.3.71.0: Research on Auto: it starts, the way research does
+            String id = projectId(best);
+            CAApprovals.dropLive("project:", null);
+            String err = start(id);
+            if (err != null && CALog.once("bsproj:auto:" + id + ":" + Global.getSector().getClock().getMonth()))
+                CADiagnostics.LOG.info(CADiagnostics.TAG + "special project " + projectName(best) + " not started: " + err);
+        } else offer(best, bestStage, bestShort, site);
     }
 
     static String goodsText(Map<String, Integer> goods) {

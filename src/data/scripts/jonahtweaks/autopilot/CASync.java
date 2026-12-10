@@ -209,8 +209,14 @@ public class CASync {
 
     public static int fedPoints() { return num("fedPP"); }
     public static int[] fed() { return new int[]{num("fedG"), num("fedB"), num("fedA")}; }
+    /** 0.3.71.0: Omega cores fed to the core. They are counted apart, so they never move the falloff of the other cores. */
+    public static int fedOmega() { return num("fedO"); }
+    /** Pure (0.3.71.0): the bandwidth n Omega cores give: OMEGA_PP each, always. */
+    public static int omegaGain(int n) { return Math.max(0, n) * CASyncCatalog.OMEGA_PP; }
+    /** Pure (0.3.71.0): how many a "five at once" button feeds: up to five of what's on hand (5 on its label with fewer than two). */
+    public static int fiveOf(int have) { return have >= 2 ? Math.min(5, have) : 5; }
     /** All PP: the core's own plus every core fed to it; 0 before it's ever installed. */
-    public static int total() { return installed() ? CASyncCatalog.BASE_PP + fedPoints() : 0; }
+    public static int total() { return installed() ? CASyncCatalog.BASE_PP + fedPoints() + omegaGain(fedOmega()) : 0; }
     public static int extraColonies() { return num("colonies"); }
     /** 0.3.8.0: colonies bought for the Autarch administrator past the one its package gives. */
     public static int extraSeats() { return num("seats"); }
@@ -517,6 +523,14 @@ public class CASync {
         return new int[]{a[0] + b[0], a[1] + b[1], a[2] + b[2]};
     }
 
+    /** 0.3.71.0: Omega cores in your cargo and Autopilot Storage. */
+    public static int omegaOnHand() {
+        int n = 0;
+        try { n += (int) cargo().getCommodityQuantity(CAOmega.CORE); } catch (Throwable ignored) { }
+        try { n += (int) CAStores.count(CAOmega.CORE); } catch (Throwable ignored) { }
+        return n;
+    }
+
     /** Feeds cores {gamma, beta, alpha}: from your cargo first, then Autopilot Storage. Null on success. */
     /**
      * 0.3.14.0: gives back every AI core fed to the core, the same kinds and counts, into your cargo. The bandwidth they gave
@@ -524,13 +538,14 @@ public class CASync {
      */
     public static String refundCores() {
         if (!on()) return "Story mode is off.";
-        int g = num("fedG"), b = num("fedB"), a = num("fedA");
-        if (g + b + a <= 0) return "No fed cores to give back.";
+        int g = num("fedG"), b = num("fedB"), a = num("fedA"), o = fedOmega();
+        if (g + b + a + o <= 0) return "No fed cores to give back.";
         int[] n = {g, b, a};
         for (int k = 0; k < 3; k++) if (n[k] > 0) cargo().addCommodity(CORES[k], n[k]);
-        num("fedPP", 0); num("fedRem", 0); num("fedG", 0); num("fedB", 0); num("fedA", 0);
+        if (o > 0) cargo().addCommodity(CAOmega.CORE, o);   // 0.3.71.0
+        num("fedPP", 0); num("fedRem", 0); num("fedG", 0); num("fedB", 0); num("fedA", 0); num("fedO", 0);
         afterChange();
-        CALog.did("Autopilot: gave back " + CASyncCatalog.cores(g, b, a) + ". " + total() + " bandwidth left.", true);
+        CALog.did("Autopilot: gave back " + CASyncCatalog.cores(g, b, a, o) + ". " + total() + " bandwidth left.", true);
         return null;
     }
 
@@ -556,6 +571,25 @@ public class CASync {
         num("fedRem", 0);   // 0.3.16.3: no shared remainder
         num("fedG", num("fedG") + g); num("fedB", num("fedB") + b); num("fedA", num("fedA") + a);
         CALog.quiet("Autopilot: integrated " + CASyncCatalog.cores(g, b, a) + ", +" + pts + " bandwidth (" + total() + " in all).");   // 0.3.7.4: no thank-you beat (0.3.8.9: the Story page shows the bandwidth)
+        return null;
+    }
+
+    /** 0.3.71.0: feeds n Omega cores, from your cargo first, then Autopilot Storage. Each gives OMEGA_PP. Null on success. */
+    public static String feedOmega(int n) {
+        if (dormant()) return "The Autopilot is dormant";
+        if (n <= 0) return "No cores to feed";
+        int have = omegaOnHand();
+        if (have < n) return "Not enough Omega cores (you have " + have + ")";
+        int left = n;
+        int c = Math.min(left, (int) cargo().getCommodityQuantity(CAOmega.CORE));
+        if (c > 0) { cargo().removeCommodity(CAOmega.CORE, c); left -= c; }
+        for (CAStores.Store st : CAStores.all()) {
+            if (left <= 0) break;
+            int k = Math.min(left, (int) st.cargo.getCommodityQuantity(CAOmega.CORE));
+            if (k > 0) { st.cargo.removeCommodity(CAOmega.CORE, k); left -= k; }
+        }
+        num("fedO", fedOmega() + n);
+        CALog.quiet("Autopilot: integrated " + CASyncCatalog.cores(0, 0, 0, n) + ", +" + omegaGain(n) + " bandwidth (" + total() + " in all).");
         return null;
     }
 
@@ -1440,7 +1474,13 @@ public class CASync {
             if (what.equals("a1")) err = feed(0, 0, 1);
             else if (what.equals("b1")) err = feed(0, 1, 0);
             else if (what.equals("g1")) err = feed(1, 0, 0);
-            else if (what.equals("all")) err = feed(h[0], h[1], h[2]);
+            else if (what.equals("all")) err = feed(h[0], h[1], h[2]);   // Omega cores are fed by their own buttons
+            // 0.3.71.0: up to five of a kind at once, and Omega cores
+            else if (what.equals("a5")) err = feed(0, 0, Math.min(5, h[2]));
+            else if (what.equals("b5")) err = feed(0, Math.min(5, h[1]), 0);
+            else if (what.equals("g5")) err = feed(Math.min(5, h[0]), 0, 0);
+            else if (what.equals("o1")) err = feedOmega(1);
+            else if (what.equals("o5")) err = feedOmega(Math.min(5, omegaOnHand()));
             if (err == null) notice = total() + " bandwidth.";
         }
         else if (rest.startsWith("t5:")) err = CATierFive.toggle(rest.substring(3));   // 0.3.15.0: Tier V picks
