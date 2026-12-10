@@ -1,5 +1,12 @@
 # Patch notes
 
+## 0.3.69.0 - 2026-12-09
+
+- Instant construction: Finishing a Terraforming Made Easy project costs half the project's price. It cost half the structure's price.
+- Instant construction: The log line names the project when a project is finished.
+- Mod watch: Fixed warnings for Omega Core Everywhere's doubled output read while a save loads.
+- Log: Enforcer fleet defeat lines no longer raise a repeat warning in starsector.log.
+
 ## 0.3.68.0 - 2026-12-09
 
 - Research: Fixed a tech that finished during the day being tried again the same day. 7 more Research Databanks were moved to the Research Facility for it. The databanks stayed there for the next projects.

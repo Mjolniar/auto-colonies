@@ -69,7 +69,15 @@ public class CAModWatch {
      * 0.3.0.0 (07 H6): last week's results from another save, cleared on load (CAReset.onLoad). 0.3.33.0: the logged lines
      * stay for the game session, so a load doesn't write the same lines again.
      */
-    public static void reset() { last.clear(); lastRun = -99f; }
+    public static void reset() { last.clear(); lastRun = -99f; omegaMissing.clear(); }
+
+    /** 0.3.69.0: buildings ("market id:industry id") whose Omega core x2 was missing on the last look this session. */
+    static final java.util.Set<String> omegaMissing = new java.util.HashSet<String>();
+
+    /** Pure (0.3.69.0): a missing x2 is a warning from the second look in a row that finds it missing. */
+    static String omegaLevel(boolean doubles, boolean seen, boolean again) {
+        return !doubles || seen ? "PASS" : again ? "WARN" : "INFO";
+    }
 
     public static void run() {
         last.clear();
@@ -256,8 +264,15 @@ public class CAModWatch {
                     if (q.getQuantity().getMultMods().containsKey("oce_supply") || q.getQuantity().getFlatMods().containsKey("oce_supply")) seen = true;
                 }
                 boolean doubles = makes && fx && ind.isFunctional() && CAOmega.doublesOutput(m, ind);   // not Patrol HQ or High Command: fleet size there
-                ch.add(!doubles || seen ? "PASS" : "WARN", "Omega core in " + m.getName() + "'s " + ind.getCurrentName()
-                        + (doubles ? (seen ? ": its x2 output is applied" : ": its x2 output isn't applied (Omega Core Everywhere's effect missing)") : ""));
+                // 0.3.69.0: Omega Core Everywhere takes its x2 off before a save is written and puts it back on its first pass
+                // after the load. One save's look ran during the load: 5 warnings, and none on the look 8 seconds later
+                String key = m.getId() + ":" + ind.getId();
+                boolean again = false;
+                if (!doubles || seen) omegaMissing.remove(key);
+                else again = !omegaMissing.add(key);
+                ch.add(omegaLevel(doubles, seen, again), "Omega core in " + m.getName() + "'s " + ind.getCurrentName()
+                        + (doubles ? (seen ? ": its x2 output is applied" : again ? ": its x2 output isn't applied (Omega Core Everywhere's effect missing)"
+                           : ": its x2 output isn't applied yet (Omega Core Everywhere applies it on its first pass after a load)") : ""));
             }
         } else {
             for (MarketAPI m : mine) {

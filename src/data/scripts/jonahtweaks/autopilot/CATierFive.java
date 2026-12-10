@@ -255,17 +255,31 @@ public final class CATierFive {
         } catch (Throwable t) { return false; }
     }
 
+    /**
+     * Pure (0.3.69.0): what Instant construction charges: half the price of what it finishes. For a Terraforming Made Easy
+     * structure with a project running that is the project (the price its start paid, CATerraform.projectCost), which TME
+     * shows as the structure upgrading. One save finished a 6,000,000 credit, 360 day project for half the structure's 500,000.
+     */
+    static float instantCost(float buildCost, boolean project, float projectCost) {
+        return Math.max(0f, project ? projectCost : buildCost) * INSTANT_MULT;
+    }
+
     /** Instant construction: a building or upgrading industry finishes now, for its price again, above the credit reserve. */
     static void instant(MarketAPI m, CASettings s) {
         for (Industry ind : new ArrayList<Industry>(m.getIndustries())) {
             if (!ind.isBuilding() || ind.isDisrupted()) continue;
             // 0.3.16.2: the population building can read as building (mods); finishing it did nothing and repeated every day
             if (ind.getSpec() != null && ind.getSpec().hasTag(Industries.TAG_POPULATION)) continue;
-            float cost = ind.getBuildCost() * INSTANT_MULT;   // 0.3.60.0: half the price again (was the whole price)
+            // 0.3.69.0: a TME structure with a project running: the project is what finishes, at half the project's price
+            boolean running = CATme.isDevelopment(ind) && CATme.ongoing(ind);
+            CATme.Proj proj = running ? CATme.project(ind) : null;
+            if (running && proj == null) continue;   // its project can't be read: left to run its days
+            float cost = instantCost(ind.getBuildCost(), proj != null, proj == null ? 0f : CATerraform.projectCost(m, proj));   // 0.3.60.0: half the price again (was the whole price)
             if (CABuild.credits() - cost < s.reserve) continue;
             CABudget.pay(s, m.getId(), cost, 0f, 0f);
             ind.finishBuildingOrUpgrading();
-            CALog.did(m.getName() + ": " + ind.getCurrentName() + " finished at once for " + Misc.getDGSCredits(cost) + " (Instant construction).", true);
+            CALog.did(m.getName() + ": " + ind.getCurrentName() + (proj != null ? "'s project (" + proj.name + ")" : "") + " finished at once for "
+                    + Misc.getDGSCredits(cost) + " (Instant construction).", true);
         }
     }
 
