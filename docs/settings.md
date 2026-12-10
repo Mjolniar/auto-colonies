@@ -159,6 +159,7 @@ With LunaLib, the settings are in its menu (F3 by default) under Auto Colonies. 
 | Among equal goals, first | Worst relations first, Strongest factions, Nearest neighbors, Priority list only | Worst relations first | Ambassadors and agents work on these factions first. Needs Industrial Evolution or Nexerelin. |
 | Stop raising relations at | Welcoming, Friendly, Cooperative, Never stop | Cooperative | Ambassadors and agents stop raising relations at this level. Needs Industrial Evolution or Nexerelin. |
 | Recruit agents | On, Off | On | It recruits agents (12,000 each, 60 days). Needs Nexerelin. |
+| Use your agents | On, Off | On | It gives orders to the agents you already have too, like the one a new game starts with. One you take back on the Empire panel stays yours. Needs Nexerelin. |
 | Agents to keep | Auto, 1, 2, 3, 4 | Auto | Auto keeps 2, or 3 with offense. Needs Nexerelin. |
 | Autonomy | Off, Recommend, Auto | Empire mode | Recommend names the colony that would help in a money emergency, and Auto only recommends too. Needs Nexerelin. |
 

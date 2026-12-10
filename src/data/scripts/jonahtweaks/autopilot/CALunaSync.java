@@ -355,6 +355,7 @@ public final class CALunaSync {
                 + "Nexerelin.");
         radio("ambstop", "Stop raising relations at", "ambassadorStopAt", CASettings.STOP_NAMES, "Relations are raised no further than this level. Requires Industrial Evolution or Nexerelin.");
         bool("spyhire", "Recruit agents", "spyNoHiring", true, "Agents are recruited automatically. Requires Nexerelin.");
+        bool("spyyours", "Use your agents", "spyLeaveYours", true, "Agents you already have are given orders too. Requires Nexerelin.");
         radio("spykeep", "Agents to keep", "spyKeep", new String[]{"Auto", "1", "2", "3", "4"}, "This many agents are maintained. Requires Nexerelin.");
         radio("autonomy", "Autonomy", "autonomyMode", CASettings.AUTONOMY_NAMES, "Recommend names the colony that would relieve a cash emergency, and Auto only recommends as well. Requires "
                 + "Nexerelin.");

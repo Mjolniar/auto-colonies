@@ -171,6 +171,8 @@ public class CASettings {
     // them off nothing stops a Pather cell. New saves start true and get Defense from the recommended settings
     public boolean spyChecked = true;
     public boolean spyNoHiring = false;
+    /** 0.3.65.0: "Use your agents" off: agents you hired yourself are left alone unless you hand one over (on by default). */
+    public boolean spyLeaveYours = false;
     public int spyKeep = 0;
     public static final String[] SPY_NAMES = {"Off", "Defense", "Defense and offense"};
     // whom the offense agent sabotages (0.2.37.0): null whoever attacks you, else Nexerelin's pick; "random" a random enemy; or a faction id

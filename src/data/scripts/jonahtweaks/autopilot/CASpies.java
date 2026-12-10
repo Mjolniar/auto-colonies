@@ -82,6 +82,7 @@ public class CASpies {
         if (s.spyMode == 0 || Misc.getPlayerMarkets(false).isEmpty()) return;
         CovertOpsManager mgr = CovertOpsManager.getManager();
         if (mgr == null) return;
+        adopt(d, s, mgr);   // 0.3.65.0
         List<AgentIntel> mine = managed(d, mgr);
         try { recall(d, s, mgr, mine); } catch (Throwable t) { CAStep.warn("agents", "recalling an agent failed", t); }
         arrive(d, mgr, mine);
@@ -155,6 +156,27 @@ public class CASpies {
         return out;
     }
 
+    /** Pure (0.3.65.0): Autopilot takes an agent on: "Use your agents" is on, it isn't Autopilot's yet, and you didn't take it back. */
+    static boolean adopts(boolean leaveYours, boolean autopilots, boolean takenBack) { return !leaveYours && !autopilots && !takenBack; }
+
+    /**
+     * 0.3.65.0: with "Use your agents" on, every agent you have is given orders: one you started with or hired yourself is
+     * taken on the day it is seen. One you took back on the empire panel stays yours. An agent in the middle of an
+     * operation finishes it first (busy agents get no orders).
+     */
+    static void adopt(CAData d, CASettings s, CovertOpsManager mgr) {
+        Set<String> alive = new HashSet<String>();
+        for (AgentIntel a : agents(mgr)) {
+            String id = a.getAgent().getId();
+            alive.add(id);
+            if (!adopts(s.spyLeaveYours, d.spyAgents().contains(id), d.spyYours().contains(id))) continue;
+            d.spyAgents().add(id);
+            CALog.forget("spy:yours");
+            CALog.did("Agents: " + name(a) + " (" + types(a) + ") taken on by Autopilot. Orders start when it is idle.");
+        }
+        d.spyYours().retainAll(alive);
+    }
+
     /** The agents Autopilot gives orders to (hired by it or handed over); drops the ids of dismissed ones. */
     static List<AgentIntel> managed(CAData d, CovertOpsManager mgr) {
         List<AgentIntel> out = new ArrayList<AgentIntel>();
@@ -181,11 +203,13 @@ public class CASpies {
             if (!a.getAgent().getId().equals(personId)) continue;
             if ("use".equals(action)) {
                 d.spyAgents().add(personId);
+                d.spyYours().remove(personId);   // 0.3.65.0
                 CALog.forget("spy:yours");
                 CALog.did("Agents: " + name(a) + " (" + types(a) + ") handed to Autopilot. Orders start when it is idle.");
             } else {
                 d.spyAgents().remove(personId);
                 d.spyRoles().remove(personId);
+                d.spyYours().add(personId);   // 0.3.65.0: "Use your agents" leaves it with you
                 CALog.quiet("Agent " + name(a) + " is yours again; Autopilot won't give it orders");   // 0.3.0.9: left alone, starsector.log only
             }
         }

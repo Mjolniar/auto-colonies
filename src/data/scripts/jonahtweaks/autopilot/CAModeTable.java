@@ -63,7 +63,7 @@ public final class CAModeTable {
             "perProjectCap", "upkeepCapAuto", "upkeepShare", "newUpkeepCap", "reserve", "terraformShare", "minStability", "pauseOnLoss",
             "feeLevel", "horizonMonths", "richPreset", "shipyardStop", "shipyardFee", "surplusFocusOnly", "noWonders", "stationLine",
             "inspectionMode", "allowRemovals", "storyPointRule", "storyPointMonthlyCap", "ambassadorFocus", "ambassadorStopAt",
-            "hazardPayColonyShare", "hazardPayEmpireShare", "settlementMinIncome", "researchItemMode", "spyNoHiring", "spyKeep",
+            "hazardPayColonyShare", "hazardPayEmpireShare", "settlementMinIncome", "researchItemMode", "spyNoHiring", "spyLeaveYours", "spyKeep",
             "noScreenButton", "voice", "screenLog", "showThinking", "logisticsShips", "logisticsSupplies", "partsToCapital", "capitalStart",
             "capitalNoGather", "moveLines", "projectAsks", "devPlan", "productionLine", "richCap", "noMarketModel", "noOverLimitFix", "noFleetLimit", "techFindsKeep", "logisticsAll", "expandLine", "expandScope", "expandGoal", "expandMethod", "expandMax", "abandonMode", "materialsMode", "stationRefit",
             "noExpandBuildout", "noExpandAdmins", "noWarRetake", "warAutoRivals", "warCoalitionOK", "warScorchedOK", "scorchedTargets",

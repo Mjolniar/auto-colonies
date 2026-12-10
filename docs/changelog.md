@@ -1,5 +1,11 @@
 # Patch notes
 
+## 0.3.65.0 - 2026-12-09
+
+- Agents: Autopilot gives orders to the agents you already have, including the one a new game starts with. An agent in the middle of an operation finishes it first.
+- Agents: An agent taken back on the Empire panel stays yours.
+- Settings: Added Use your agents (On, Off), under People and diplomacy and in LunaLib. On by default.
+
 ## 0.3.64.0 - 2026-12-09
 
 - Wonders and gates, Vaults of Knowledge 6: Bifrost gates are started as System Structures, around the planet of your biggest colony in the system. A gate is started only where it pays its 2,100,000 credit price over 36 months on top of its upkeep.

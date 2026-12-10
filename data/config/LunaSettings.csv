@@ -110,6 +110,7 @@ ca_adminopt,Assign administrators optimally,Boolean,true,,Each administrator is 
 ca_ambfocus,"Among equal goals, first",Radio,Worst relations first,"Worst relations first, Strongest factions, Nearest neighbors, Priority list only",Ambassadors and agents serve these factions first among equal goals. Requires Industrial Evolution or Nexerelin.,,,Advanced
 ca_ambstop,Stop raising relations at,Radio,Cooperative,"Welcoming, Friendly, Cooperative, Never stop",Relations are raised no further than this level. Requires Industrial Evolution or Nexerelin.,,,Advanced
 ca_spyhire,Recruit agents,Boolean,true,,Agents are recruited automatically. Requires Nexerelin.,,,Advanced
+ca_spyyours,Use your agents,Boolean,true,,Agents you already have are given orders too. Requires Nexerelin.,,,Advanced
 ca_spykeep,Agents to keep,Radio,Auto,"Auto, 1, 2, 3, 4",This many agents are maintained. Requires Nexerelin.,,,Advanced
 ca_autonomy,Autonomy,Radio,Recommend,"Off, Recommend, Auto","Recommend names the colony that would relieve a cash emergency, and Auto only recommends as well. Requires Nexerelin.",,,Advanced
 ,,,,,,,,

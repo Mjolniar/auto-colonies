@@ -129,6 +129,9 @@ public class CAData {
     // Nexerelin agents Autopilot hired (person ids); only these are given orders
     public Set<String> spyAgents;
     public Set<String> spyAgents() { if (spyAgents == null) spyAgents = new HashSet<String>(); return spyAgents; }
+    // 0.3.65.0: agents you took back (person ids): "Use your agents" doesn't take these on again
+    public Set<String> spyYours;
+    public Set<String> spyYours() { if (spyYours == null) spyYours = new HashSet<String>(); return spyYours; }
     // their roles (0.2.37.0: person id to security, relations or offense) and agents being recruited (role to when it began)
     public Map<String, String> spyRoles;
     public Map<String, Long> spyRecruits;

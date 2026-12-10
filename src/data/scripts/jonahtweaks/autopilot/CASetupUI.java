@@ -119,6 +119,7 @@ public class CASetupUI {
         s.spyMode = 1;          // Defense: one agent on security (Pather cells, rebellions, pirate bases), an idle one of yours or a recruit
         s.spyChecked = true;
         s.spyNoHiring = false;
+        s.spyLeaveYours = false;
         s.spyKeep = 0;
         s.autonomyMode = 1;     // Recommend: autonomy is your call; Autopilot only says which colony would help in a money emergency
         s.noScreenButton = false;
@@ -542,6 +543,7 @@ public class CASetupUI {
             }
             if (nex) {
                 row(t, "Recruit agents", onOff(!s.spyNoHiring), on, "spyhire", true);
+                row(t, "Use your agents", onOff(!s.spyLeaveYours), on, "spyyours", true);   // 0.3.65.0
                 row(t, "Agents to keep", s.spyKeep == 0 ? "Auto" : "" + s.spyKeep, "Auto", "spykeep", true);
                 if (s.spyMode == 2) row(t, "Offense target", spyTargetName(s.spyTarget), spyTargetName(null), "spytarget", true);
                 row(t, "Autonomy", CASettings.AUTONOMY_NAMES[clamp(s.autonomyMode, 3)], modeName("autonomyMode", CASettings.AUTONOMY_NAMES), "autonomy", true);
@@ -999,6 +1001,7 @@ public class CASetupUI {
         else if (k.equals("voice")) s.voice = s.voice == 0 ? 1 : 0;
         else if (k.equals("spy")) s.spyMode = (Math.max(0, Math.min(2, s.spyMode)) + 1) % 3;
         else if (k.equals("spyhire")) s.spyNoHiring = !s.spyNoHiring;
+        else if (k.equals("spyyours")) s.spyLeaveYours = !s.spyLeaveYours;
         else if (k.equals("autonomy")) s.autonomyMode = (Math.max(0, Math.min(2, s.autonomyMode)) + 1) % 3;
         else if (k.equals("spykeep")) s.spyKeep = (Math.max(0, Math.min(4, s.spyKeep)) + 1) % 5;
         else if (k.equals("spytarget")) s.spyTarget = nextSpyTarget(s.spyTarget);
