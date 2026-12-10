@@ -84,7 +84,8 @@ final class CAUndo {
 
     /** Counts an action line (CALog.did); one warning a session for a pattern seen WATCH_TIMES times within WATCH_DAYS. */
     /** 0.3.25.1: action lines that repeat by design (weekly deliveries, fleet limits), left out of the watch. */
-    static final String[] WATCH_SKIP = {"Storage logistics", "Fleet limit", "Hazard pay", "Month:", "Month at", "Money tier"};   // 0.3.27.1: monthly lines
+    static final String[] WATCH_SKIP = {"Storage logistics", "Fleet limit", "Hazard pay", "Month:", "Month at", "Money tier",   // 0.3.27.1: monthly lines
+            "Enforcers: patrols attack"};   // 0.3.66.0: one line for each enforcement fleet the game sends; a League blockade is three in a day
 
     static void watch(String line) {
         if (line == null || CALog.whatIf()) return;

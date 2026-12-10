@@ -1647,11 +1647,37 @@ public class CAExpansion {
         return CAData.Profile.BALANCED;
     }
 
+    /**
+     * 0.3.66.0: planet features that give a colony goods without a building (Vaults of Knowledge: a Logistics Boneyard and
+     * Crashed Ring Segments add to what the population makes). Condition id to commodity and units, in pairs. The +25%
+     * hazard of each is in the planet's hazard already.
+     */
+    static final Map<String, Object[]> FEATURES = new HashMap<String, Object[]>();
+    static {
+        FEATURES.put("aotd_logistic_boneyards", new Object[]{"metals", 4, "rare_metals", 2});
+        FEATURES.put("aotd_crashed_ring_segmnets", new Object[]{"metals", 3, "heavy_machinery", 3});
+    }
+
+    /** Pure: a feature's goods at these prices (units times price, summed); 0 for a condition that isn't one. */
+    static float featureGoods(String cond, java.util.function.ToDoubleFunction<String> price) {
+        Object[] f = FEATURES.get(cond);
+        if (f == null) return 0f;
+        float v = 0f;
+        for (int i = 0; i + 1 < f.length; i += 2) v += ((Integer) f[i + 1]) * (float) price.applyAsDouble((String) f[i]);
+        return v;
+    }
+
     /** Credits a month of the planet's deposits at VALUE_SIZE (food only on a habitable world or with a farming plan). */
     static float deposits(MarketAPI m, boolean food, List<String> names) {
         float v = 0f;
         for (MarketConditionAPI c : m.getConditions()) {
             String id = c.getId();
+            float goods = featureGoods(id, com0 -> basePrice(com0));   // 0.3.66.0
+            if (goods > 0f) {
+                v += goods * CAEngine.unitValue * DEPOSIT_SHARE;
+                if (names != null) names.add(CAConditions.name(id).toLowerCase(Locale.ROOT));
+                continue;
+            }
             String com = CAConditions.depositCommodity(id);
             if (com == null) continue;
             if ("food".equals(com) && !food) continue;

@@ -1,5 +1,11 @@
 # Patch notes
 
+## 0.3.66.0 - 2026-12-09
+
+- Compatibility: Checked against Nexerelin 0.12.3c, Omega Core Everywhere 1.3.2, Colonial Hypergrowth 1.2.2, Junk Yard Dogs 3.7.2, Reverse Engineered Private Arsenal 1.5.1 and Toolbox Economy Curves 1.1.3. The older versions still work.
+- Expansion: A site with Vaults of Knowledge's Logistics Boneyard or Crashed Ring Segments counts the goods the feature gives (metals and rare metals, or metals and heavy machinery).
+- Log: Enforcer attack lines no longer raise a repeat warning in starsector.log.
+
 ## 0.3.65.0 - 2026-12-09
 
 - Agents: Autopilot gives orders to the agents you already have, including the one a new game starts with. An agent in the middle of an operation finishes it first.

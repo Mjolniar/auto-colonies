@@ -107,7 +107,7 @@ public class CACompat {
         ENTRIES.add(new Entry("IndEvo", "Industrial Evolution", "5.1.a",
                 a("IndEvo_embassy", "IndEvo_PrivatePort", "IndEvo_AdAssem", "IndEvo_AdManuf", "IndEvo_ComForge", "IndEvo_AdInfra"), NONE, NONE, NONE, null)
                 .scans(a("CAIndEvo", "CACourier"), "indevo/"));
-        ENTRIES.add(new Entry("nexerelin", "Nexerelin", "0.12.3b", NONE, NONE, NONE, NONE, null)
+        ENTRIES.add(new Entry("nexerelin", "Nexerelin", "0.12.3b|0.12.3c", NONE, NONE, NONE, NONE, null)
                 .scans(a("CADefense", "CASpies", "CAWar", "CAAutonomy", "CAWarListener", "CADiplomacy", "CAConquest", "CAScorched", "CAExpansionNex",
                         "CAExpansion", "CAStance", "CAWarPolicy", "CAWarPage"),   // the 0.3.0 war and expansion classes too: scanning one that calls nothing costs nothing
                         "exerelin/", "com/fs/starfarer/api/impl/campaign/rulecmd/Nex_"));
@@ -126,14 +126,14 @@ public class CACompat {
                 a("vic_soil_nanites2"), a("vic_genetech"), null));
         ENTRIES.add(new Entry("roider", "Roider Union", "2.3.2", a("roider_dives", "roider_union_hq"), NONE, a(CAMods.CHARTER), NONE, null));
         // 0.2.38.0
-        ENTRIES.add(new Entry("omega_core_everywhere", "Omega Core Everywhere", "1.3.1", NONE, NONE, NONE, a(CAOmega.CORE), () -> CAOmega.linkOce()));
+        ENTRIES.add(new Entry("omega_core_everywhere", "Omega Core Everywhere", "1.3.1|1.3.2", NONE, NONE, NONE, a(CAOmega.CORE), () -> CAOmega.linkOce()));
         // 0.3.18.3: renamed Colonial Hypergrowth (same id and package). It registers its Omega admin plugin in its own onGameLoad,
         // which runs after Auto Colonies' under the new name, so the link is its plugin class (or the plugin once registered)
-        ENTRIES.add(new Entry("astral_ascension_renewed", "Colonial Hypergrowth", "1.2.1", NONE,
+        ENTRIES.add(new Entry("astral_ascension_renewed", "Colonial Hypergrowth", "1.2.1|1.2.2", NONE,
                 a("population_11", "aar_arcology_world", "aar_ecumenopolis", "aar_crowned_world"), NONE, a(CAOmega.CORE), () -> CAOmega.adminPlugin() != null || CAOmega.aarLoaded()));
         ENTRIES.add(new Entry("niko_scavengableindustries", "Niko's Scavengable Industries", "1.0.1",
                 a("NSI_blastCoreMining", "NSI_SpyBureau", "NSI_SpyOutpost", "NSI_cryosanctum", "NSI_outpostDefense", "NSI_ASBUplink", "NSI_expertDockworks"), NONE, NONE, NONE, null));
-        ENTRIES.add(new Entry("JYD", "Junk Yard Dogs", "3.7.1", a("JYD_forge", "JYD_scrap"), NONE, NONE, NONE, null));
+        ENTRIES.add(new Entry("JYD", "Junk Yard Dogs", "3.7.1|3.7.2", a("JYD_forge", "JYD_scrap"), NONE, NONE, NONE, null));
         ENTRIES.add(new Entry("CFT", "Carter's Freetraders", "3.3.3", a("CFT_biolab", "CFT_greyindustry"), NONE, NONE, NONE, null));
         ENTRIES.add(new Entry("vulpoids", "Vulpoids", "0.10.3", a("organfarms", "biofacility", "vulpoidagency"), NONE,
                 a("vulpoid_biofactory", "lobster_bioforge", "midas_nanoforge", "air_filter_core"), a("vulpoids"), null));
@@ -146,9 +146,9 @@ public class CACompat {
         ENTRIES.add(new Entry("Planetace_AstralAscension", "Astral Ascension", "1.2.8", NONE, NONE, NONE, NONE, null));
         // 0.2.45.0: Oddisz's colony mods (CAOddisz); the pack carries Cloning and the Private Arsenal under the same ids
         ENTRIES.add(new Entry(CAOddisz.CLONING_MOD, "Cloning", "0.2.1", CAOddisz.CLONING, NONE, NONE, NONE, null));
-        ENTRIES.add(new Entry(CAOddisz.ARSENAL_MOD, "Reverse Engineered Private Arsenal", "1.5.0", CAOddisz.HUB, NONE, NONE, NONE, null));
+        ENTRIES.add(new Entry(CAOddisz.ARSENAL_MOD, "Reverse Engineered Private Arsenal", "1.5.0|1.5.1", CAOddisz.HUB, NONE, NONE, NONE, null));
         ENTRIES.add(new Entry(CAOddisz.PACK, "Coalesced Little Mods", "0.4.0", CAOddisz.packIndustries(), NONE, NONE, NONE, null));
-        ENTRIES.add(new Entry(CAOddisz.CURVES_MOD, "Toolbox Economy Curves", "1.1.1", NONE, NONE, NONE, NONE, null));
+        ENTRIES.add(new Entry(CAOddisz.CURVES_MOD, "Toolbox Economy Curves", "1.1.1|1.1.3", NONE, NONE, NONE, NONE, null));
         ENTRIES.add(new Entry(CAOddisz.SOL_MOD, "Sol Renewed", "1.0.1", NONE, NONE, NONE, NONE, () -> CAOddisz.solLink()));
         // 0.3.2.1: Rogue Planets, by condition ids and its condition classes' names (CARogue)
         ENTRIES.add(new Entry(CARogue.MOD, "Rogue Planets", "1.0.0", NONE, CARogue.ids(), NONE, NONE, () -> CARogue.link()));
