@@ -1,5 +1,11 @@
 # Patch notes
 
+## 0.3.72.1 - 2026-12-10
+
+- Story page: Fixed an empty gap under the Bandwidth section.
+- Story page: Give back fed cores sits beside the All button.
+- Story page: The core counts are two lines, On hand and Fed.
+
 ## 0.3.72.0 - 2026-12-10
 
 - Tier V: Picks past the first three cost bandwidth: 100 for the fourth and 50 more for each one after it.

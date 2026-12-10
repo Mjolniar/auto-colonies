@@ -31,16 +31,28 @@ public class CASyncPage {
     /** A button with its text to the right. 0.3.9.10: the text wraps inside the page and the next row starts under it. */
     static void row(TooltipMakerAPI t, String label, String id, boolean on, float w, String text, Color tc, String... hl) {
         ButtonAPI b = button(t, label, id, on, w, 4f);
+        float h = t.getHeightSoFar();
         LabelAPI l = t.addPara(CALog.esc(text), 0f, tc, Misc.getHighlightColor(), hl);
-        CALog.endRow(t, b, CALog.beside(t, b, l, 12f, w, pageWidth));
+        float extra = CALog.beside(t, b, l, 12f, w, pageWidth);
+        t.setHeightSoFar(h + extra);   // 0.3.72.1: the text sits beside the button, so it adds only what it is taller by
+        CALog.endRow(t, b, extra);
+    }
+
+    /**
+     * 0.3.72.1: puts `second` on `first`'s row, to its right, and ends the row. The game counts the height of every element
+     * a column is given, so a row of two left its second button's height as empty space under the columns. The row counts once.
+     */
+    static void sameRow(TooltipMakerAPI t, UIComponentAPI first, UIComponentAPI second, float gap) {
+        second.getPosition().rightOfTop(first, gap);
+        t.setHeightSoFar(t.getHeightSoFar() - second.getPosition().getHeight());
+        CALog.endRow(t, first);
     }
 
     /** 0.3.71.0: one kind's feed buttons: one core, and up to five at once (n of them for +five). */
     static void feedRow(TooltipMakerAPI L, String key, String kind, int one, int five, int have, int n, float fw, float pad) {
         ButtonAPI a = button(L, feedLabel(key + "1", "1 " + kind + " (+" + one + ")", one), "feed:" + key + "1", have > 0, fw, pad);
         ButtonAPI b = button(L, feedLabel(key + "5", n + " " + kind + " (+" + five + ")", five), "feed:" + key + "5", have > 1, fw, 0f);
-        b.getPosition().rightOfTop(a, 6f);
-        CALog.endRow(L, a);
+        sameRow(L, a, b, 6f);
     }
 
     static String feedLabel(String id, String label, int pts) { return CASync.isArmed("feed:" + id) ? "Confirm: +" + pts + " bandwidth" : label; }
@@ -96,15 +108,18 @@ public class CASyncPage {
                 feedRow(L, "g", "Gamma", pg, CASync.gainNow(ng, 0, 0), h[0], ng, fw, 4f);
                 if (omega) feedRow(L, "o", "Omega", CASync.omegaGain(1), CASync.omegaGain(no), ho, no, fw, 4f);
                 int all = CASync.gainNow(h[0], h[1], h[2]);
-                ButtonAPI x = button(L, feedLabel("all", (omega ? "All but Omega (+" : "All of them (+") + all + ")", all), "feed:all", all > 0, colW, 4f);
-                CALog.endRow(L, x);
-                L.addPara("On hand: %s Alpha, %s Beta, %s Gamma.", 4f, gray, hl, "" + h[2], "" + h[1], "" + h[0]);   // 0.3.7.5: cargo and Autopilot Storage
-                if (omega) L.addPara("Omega: %s on hand, %s fed.", 2f, gray, hl, "" + ho, "" + fo);
                 int[] f = CASync.fed();   // 0.3.14.0: the refund gives back exactly these
-                if (f[0] + f[1] + f[2] + fo > 0) {
-                    L.addPara("It holds %s Alpha, %s Beta and %s Gamma you fed it.", 4f, gray, hl, "" + f[2], "" + f[1], "" + f[0]);
-                    ButtonAPI back = button(L, CASync.isArmed("refund") ? "Click again to take them back" : "Give back fed cores", "refund", true, 240f, 4f);
-                    CALog.endRow(L, back);
+                boolean anyFed = f[0] + f[1] + f[2] + fo > 0;
+                // 0.3.72.1: the grid's last row: every Alpha, Beta and Gamma at once, and the refund beside it
+                ButtonAPI x = button(L, feedLabel("all", (omega ? "All but Omega (+" : "All of them (+") + all + ")", all), "feed:all", all > 0, fw, 4f);
+                if (anyFed) sameRow(L, x, button(L, CASync.isArmed("refund") ? "Click again to take them back" : "Give back fed cores", "refund", true, fw, 0f), 6f);
+                // the counts, a line each in the same order (0.3.7.5: on hand is cargo and Autopilot Storage)
+                if (omega) {
+                    L.addPara("On hand: %s Omega, %s Alpha, %s Beta, %s Gamma.", 6f, gray, hl, "" + ho, "" + h[2], "" + h[1], "" + h[0]);
+                    if (anyFed) L.addPara("Fed: %s Omega, %s Alpha, %s Beta, %s Gamma.", 2f, gray, hl, "" + fo, "" + f[2], "" + f[1], "" + f[0]);
+                } else {
+                    L.addPara("On hand: %s Alpha, %s Beta, %s Gamma.", 6f, gray, hl, "" + h[2], "" + h[1], "" + h[0]);
+                    if (anyFed) L.addPara("Fed: %s Alpha, %s Beta, %s Gamma.", 2f, gray, hl, "" + f[2], "" + f[1], "" + f[0]);
                 }
             }
         }
@@ -122,8 +137,7 @@ public class CASyncPage {
             R.addPara("You hold %s colonies, and your colony limit is %s.", 3f, hl, "" + CAExpansion.colonies().size(), "" + CAStoryLimit.total());
             ButtonAPI plus = button(R, "+1 colony", "col+", CASync.free() >= CASync.colonyCost() && CASync.extraColonies() < CASyncCatalog.MAX_COLONIES, 120f, 4f);
             ButtonAPI minus = button(R, "-1 colony", "col-", CASync.extraColonies() > 0, 120f, 0f);
-            minus.getPosition().rightOfTop(plus, 6f);
-            CALog.endRow(R, plus);
+            sameRow(R, plus, minus, 6f);
         }
         // 0.3.8.0: the Autarch administrator's colonies
         if (CASync.has("autarchAdmin")) {
@@ -133,8 +147,7 @@ public class CASyncPage {
             ButtonAPI plus = button(R, "+1 colony", "seat+", CASync.free() >= CASync.seatCost() && CASync.seats() < CASync.managedCap()
                     && CASync.extraSeats() < CASyncCatalog.MAX_SEATS, 120f, 4f);
             ButtonAPI minus = button(R, "-1 colony", "seat-", CASync.extraSeats() > 0, 120f, 0f);
-            minus.getPosition().rightOfTop(plus, 6f);
-            CALog.endRow(R, plus);
+            sameRow(R, plus, minus, 6f);
         }
 
         }
