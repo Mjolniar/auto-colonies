@@ -215,6 +215,24 @@ public class CAModWatch {
 
     static String fmt(float f) { return String.format(Locale.ROOT, "%.2f", f); }
 
+    /** The building's supply bonus at its colony (administrator, AI core, improvement, Domain forge, research): the game adds it to each output. */
+    static int supplyBonus(Industry ind) {
+        try { return ind.getSupplyBonus().getModifiedInt(); } catch (Throwable t) { return 0; }
+    }
+
+    /**
+     * Pure (0.3.70.0): a building's real output against the probe colony's, like with like. The probe colony has no
+     * administrator, Domain forge or research bonus, so the colony's supply bonus comes off the real number first. One save
+     * warned on 12 outputs, each 3 over the probe with a +3 bonus. A probe reading between the two (it has part of the
+     * bonus) passes. The rest is the rule from before: 2 or more apart, and more than half off.
+     */
+    static boolean probeDiffers(int real, int measured, int bonus) {
+        int lo = Math.min(real, real - bonus), hi = Math.max(real, real - bonus);
+        if (measured >= lo && measured <= hi) return false;
+        int base = measured < lo ? lo : hi;
+        return Math.abs(base - measured) >= 2 && (measured == 0 || base > 1.5f * measured || base < 0.5f * measured);
+    }
+
     /** A clean, working measured building: the probe colony's output against what it really makes. */
     static void measuredVsReal(MarketAPI m, Industry ind, Checks ch) {
         try {
@@ -226,13 +244,15 @@ public class CAModWatch {
             }
             CASimulator.Effects e = CASimulator.measure(m, ind.getId());
             if (e.error != null) return;
+            int bonus = supplyBonus(ind);
             for (MutableCommodityQuantity q : ind.getAllSupply()) {
                 int real = q.getQuantity().getModifiedInt();
                 Integer meas = e.supply.get(q.getCommodityId());
                 int mv = meas == null ? 0 : meas;
                 if (real <= 0 && mv <= 0) continue;
-                if (Math.abs(real - mv) >= 2 && (mv == 0 || real > 1.5f * mv || real < 0.5f * mv))
-                    ch.add("WARN", ind.getCurrentName() + " at " + m.getName() + " makes " + real + " " + q.getCommodityId() + "; the probe colony measured " + mv);
+                if (probeDiffers(real, mv, bonus))
+                    ch.add("WARN", ind.getCurrentName() + " at " + m.getName() + " makes " + real + " " + q.getCommodityId()
+                            + (bonus != 0 ? " (" + (bonus > 0 ? "+" : "") + bonus + " of it the colony's supply bonus)" : "") + "; the probe colony measured " + mv);
             }
         } catch (Throwable t) { ch.add("INFO", "couldn't compare " + ind.getCurrentName() + " with its measurement: " + t); }
     }
@@ -432,8 +452,11 @@ public class CAModWatch {
             int real = 0;
             try { real = dd.getSupply("ships").getQuantity().getModifiedInt(); } catch (Throwable ignored) { }
             if (held(real)) continue;   // 0.3.68.0: one save read -9991 ships 8 seconds after the drydocks were finished at once
+            // 0.3.70.0: the colony's supply bonus is the game's layer on top, not Yunru's formula. Honshu made 5 against 1 with +3
+            int bonus = supplyBonus(dd);
             if (dd.getAICoreId() == null && !dd.isImproved() && dd.getAllDeficit().isEmpty())
-                ch.add(Math.abs(real - expect) <= 1 ? "PASS" : "WARN", "Secondary Drydocks at " + m.getName() + " makes " + real + " ships; Autopilot's formula says " + expect);
+                ch.add(Math.abs(real - bonus - expect) <= 1 ? "PASS" : "WARN", "Secondary Drydocks at " + m.getName() + " makes " + real + " ships"
+                        + (bonus != 0 ? " (" + (bonus > 0 ? "+" : "") + bonus + " of it the colony's supply bonus)" : "") + "; Autopilot's formula says " + expect);
         }
     }
 

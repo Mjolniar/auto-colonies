@@ -371,6 +371,7 @@ public class CAScreenButton implements EveryFrameScript {
 
     void report(CampaignUIAPI ui, InteractionDialogAPI dialog, Screen s) {
         if (reports >= 8 || (s != null && button != null && s.sawButton)) return;
+        if (s != null && s.grid == null && s.market == null) return;   // 0.3.70.0: no colony screen is open (the colony list, a market's cargo): nothing to report
         // 0.3.8.7: read() returns before this on any tab but the colonies tab and a docked market's screens
         com.fs.starfarer.api.campaign.CoreUITabId tab = ui.getCurrentCoreTab();
         StringBuilder b = new StringBuilder("colony screen button: core tab ").append(tab)

@@ -1,5 +1,11 @@
 # Patch notes
 
+## 0.3.70.0 - 2026-12-10
+
+- Mod watch: Fixed warnings for buildings that make more than the probe colony measured by the colony's supply bonus (administrator, Domain forge, research).
+- Mod watch: Fixed a warning for Yunru Industries' Secondary Drydocks at a colony with a supply bonus.
+- Log: The colony screen button no longer logs a line on the colony list and cargo screens.
+
 ## 0.3.69.0 - 2026-12-09
 
 - Instant construction: Finishing a Terraforming Made Easy project costs half the project's price. It cost half the structure's price.
