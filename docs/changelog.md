@@ -1,5 +1,13 @@
 # Patch notes
 
+## 0.3.73.1 - 2026-12-11
+
+- Stations: Fixed a conversion ending at the line's Orbital Station whatever the old station's tier, with Building Menu Overhaul enabled.
+- Stations: Fixed a converted station being locked as one you built, with a removal mark on the old station.
+- Stations: A station converted by 0.3.73.0 is unlocked and raised to its old tier on the line at no charge. Where the line's station can't be built at the colony, the old station is put back and the conversion's price is returned.
+- Stations: No conversion at a colony where the line's station can't be built (a mod's reputation or blueprint rule, research), and none for a station you locked.
+- Stations: Battlestation and Star Fortress plan steps are made with Building Menu Overhaul enabled.
+
 ## 0.3.73.0 - 2026-12-11
 
 - Stations: A station of another line is converted to the line you picked, at the same tier. 200,000 credits and 90 days, one colony at a time. The old station stays in service until the new one takes its place.

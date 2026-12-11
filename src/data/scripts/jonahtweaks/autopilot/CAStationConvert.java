@@ -23,6 +23,10 @@ import java.util.Set;
  * A conversion never starts or finishes while the colony is under siege or its station is in a battle, never below the
  * credit reserve, and waits while the station is being upgraded or is disrupted. Saved state: one CAMark stamp per running
  * conversion (MARK + market id).
+ * 0.3.73.1: the line's stations are read with CAStations.next (Building Menu Overhaul clears the upgrade links, and every
+ * conversion ended at the line's first station). The new station is Autopilot's (CAManual), so it isn't locked as one you
+ * built. A station you locked is left alone, and so is a colony where the line's station can't be built (a mod's
+ * reputation or blueprint rule, research). repair() mends what 0.3.73.0 did.
  */
 public final class CAStationConvert {
     private CAStationConvert() { }
@@ -64,7 +68,7 @@ public final class CAStationConvert {
             IndustrySpecAPI sp = CAPlan.spec(id);
             if (sp == null || CAPlan.stationTier(sp) <= 0 || out.contains(id)) break;
             out.add(id);
-            id = sp.getUpgrade();
+            id = CAStations.next(id);   // 0.3.73.1
         }
         return out;
     }
@@ -75,12 +79,77 @@ public final class CAStationConvert {
         return st;
     }
 
-    /** The line's station this one becomes, or null when the line has none at or under its tier. */
-    static String target(Industry st, List<String> chain) {
+    /** The line's station a station of this tier becomes, or null when the line has none at or under the tier. */
+    static String target(int tier, List<String> chain) {
         int[] tiers = new int[chain.size()];
         for (int i = 0; i < tiers.length; i++) tiers[i] = CAPlan.stationTier(CAPlan.spec(chain.get(i)));
-        int k = pick(tiers, CAPlan.stationTier(st.getSpec()));
+        int k = pick(tiers, tier);
         return k < 0 ? null : chain.get(k);
+    }
+
+    /** 0.3.73.1: the colony can build this station: the station's own rule (a spaceport, a mod's reputation or blueprint), research, the story's Stations. */
+    static boolean open(MarketAPI m, String id) {
+        try {
+            IndustrySpecAPI sp = CAPlan.spec(id);
+            if (sp == null || !CASync.mayBuild(id)) return false;
+            if (CAAotD.enabled() && !CAAotD.allows(id, m)) return false;
+            return sp.getNewPluginInstance(m).isAvailableToBuild();
+        } catch (Throwable t) { return false; }
+    }
+
+    static final String FIXED = "fix:stconv0373";
+    static final long DAY = 86400000L;
+
+    /** Pure: two stamps made in the same look at a colony (CAManual): within two days. */
+    static boolean together(long a, long b) { return Math.abs(a - b) <= 2L * DAY; }
+
+    /**
+     * 0.3.73.1, once per save. 0.3.73.0 ended every conversion at the line's first station whatever the tier (see next), and
+     * the new station was taken for one you built: locked, with a removal mark on the old one. Each such colony (its
+     * station locked and the old station's mark made in the same look) has the lock and the mark taken off and its station
+     * raised to the old one's tier on the line at no charge: the conversion was paid. Where the line's station can't be
+     * built there, the line is no longer your pick, or the old station was one you had locked, the old station is put back
+     * and the conversion's price returned. A colony under siege waits, and the repair with it.
+     */
+    static void repair(CAData d, CASettings s) {
+        if (CAMark.at(FIXED) != null) return;
+        String starter = starter(s);
+        List<String> chain = starter == null ? new ArrayList<String>() : chain(starter);
+        boolean waiting = false;
+        for (MarketAPI m : Misc.getPlayerMarkets(false)) {
+            try {
+                Industry st = station(m);
+                if (st == null) continue;
+                CAData.Colony c = d.colony(m.getId());
+                String auto = CAManual.AUTO + m.getId() + "|" + st.getId();
+                Long locked = CAMark.at(auto);
+                if (locked == null || !c.locks.contains(st.getId())) continue;
+                CATombstone.Mark old = null;
+                for (CATombstone.Mark t : d.tombstones()) {
+                    if (!m.getId().equals(t.market) || !CATombstone.YOU.equals(t.why) || st.getId().equals(t.id)) continue;
+                    if (CAPlan.stationTier(CAPlan.spec(t.id)) <= 0) continue;
+                    if (together(locked, t.until - Math.round(CATombstone.DAYS * (double) CATombstone.DAY_MS))) old = t;
+                }
+                if (old == null) continue;
+                if (st.isBuilding() || st.isDisrupted() || unsafe(m)) { waiting = true; continue; }
+                c.locks.remove(st.getId());
+                CAMark.clear(auto);
+                d.tombstones().remove(old);
+                CAManual.started(m, st.getId());
+                String from = st.getCurrentName(), was = CAWorldPlanner.industryName(old.id);
+                String to = chain.contains(st.getId()) && !c.locks.contains(old.id) ? target(CAPlan.stationTier(CAPlan.spec(old.id)), chain) : null;
+                if (to != null && open(m, to)) {
+                    if (!to.equals(st.getId()) && swap(m, st, to))
+                        CALog.did(m.getName() + ": " + from + " raised to " + CAWorldPlanner.industryName(to) + ", the tier of the " + was + " it replaced.");
+                } else if (swap(m, st, old.id)) {
+                    float back = startCost(CATierFive.online(CATierFive.INSTANT));
+                    CABudget.refund(s, m.getId(), back);
+                    CALog.did(m.getName() + ": " + was + " put back in place of " + from + ", " + Misc.getDGSCredits(back) + " returned.");
+                }
+                CACache.bump("station conversion repaired");
+            } catch (Throwable t) { CAStep.warn("station line conversion", "repair failed at " + m.getName(), t); }
+        }
+        if (!waiting) CAMark.set(FIXED, CAMark.now());
     }
 
     /** The colony is under siege, or its station is fighting. */
@@ -100,6 +169,8 @@ public final class CAStationConvert {
 
     /** Daily (CAAuto). One start or finish a day. */
     public static void run(CAData d, CASettings s) {
+        if (CALog.whatIf()) return;
+        repair(d, s);
         String starter = starter(s);
         List<String> marks = CAMark.keys(MARK);
         if (starter == null) {   // no line of yours: nothing runs. A paid conversion is dropped with the line it was for
@@ -121,8 +192,9 @@ public final class CAStationConvert {
             if (d.colony(m.getId()).mode != CAData.Mode.AUTO) continue;
             Industry st = station(m);
             if (st == null || chain.contains(st.getId()) || st.isBuilding() || st.isDisrupted()) continue;
-            String to = target(st, chain);
-            if (to == null) continue;
+            if (d.colony(m.getId()).locks.contains(st.getId())) continue;   // 0.3.73.1: a station you locked is yours
+            String to = target(CAPlan.stationTier(st.getSpec()), chain);
+            if (to == null || !open(m, to)) continue;   // 0.3.73.1
             String key = MARK + m.getId();
             Long at = CAMark.at(key);
             boolean others = !running.isEmpty() && !running.contains(m.getId());
@@ -157,12 +229,16 @@ public final class CAStationConvert {
         String old = st.getId(), core = st.getAICoreId();
         SpecialItemData item = st.getSpecialItem();
         boolean improved = st.isImproved();
+        if (CAPlan.spec(to) == null || to.equals(old)) return false;   // 0.3.73.1: a station the game doesn't have never takes the old one down
         try {
             st.setAICoreId(null);
             st.setSpecialItem(null);
             m.removeIndustry(old, null, false);
-            m.addIndustry(to);
-            Industry n = m.getIndustry(to);
+            Industry n = null;
+            try {
+                m.addIndustry(to);
+                n = m.getIndustry(to);
+            } catch (Throwable t) { CAStep.warn("station line conversion", "adding " + to + " failed at " + m.getName(), t); }   // 0.3.73.1: the old one goes back below
             if (n == null) {
                 m.addIndustry(old);
                 n = m.getIndustry(old);
@@ -172,6 +248,8 @@ public final class CAStationConvert {
             }
             dress(m, n, core, item, improved);
             m.reapplyIndustries();
+            CAManual.removed(m, old);   // 0.3.73.1: Autopilot replaced it: no removal mark on the old station,
+            CAManual.started(m, to);    // and the new one is Autopilot's, not one you built (which locked it)
             return true;
         } catch (Throwable t) {
             CAStep.warn("station line conversion", "swap failed at " + m.getName(), t);

@@ -60,9 +60,43 @@ public class CAStations {
             int t = CAPlan.stationTier(sp);
             if (t == tier) return id;
             if (t > tier) return null;   // already past it
-            id = sp.getUpgrade();
+            id = next(id);   // 0.3.73.1
         }
         return null;
+    }
+
+    /**
+     * 0.3.73.1: the station this one upgrades to. Building Menu Overhaul clears every building's upgrade link when a game
+     * loads (its own menu reads the downgrade links), so with it the walk above ended at the first station: no Battlestation
+     * or Star Fortress step, and a line that read as its Orbital Station alone. The link is then read back from the station
+     * whose downgrade is this one.
+     */
+    static String next(String id) {
+        IndustrySpecAPI sp = CAPlan.spec(id);
+        if (sp == null) return null;
+        String up = sp.getUpgrade();
+        if (up != null) return up;
+        String[] ids = CAPlan.upgradesFrom(id).toArray(new String[0]);
+        int[] tiers = new int[ids.length];
+        for (int i = 0; i < ids.length; i++) tiers[i] = CAPlan.stationTier(CAPlan.spec(ids[i]));
+        int k = childPick(ids, tiers, CAPlan.stationTier(sp));
+        return k < 0 ? null : ids[k];
+    }
+
+    /**
+     * Pure: of the buildings whose downgrade is a station of this tier, the station of the next tier up; of two alike the
+     * shorter id, then the first by id (Diable Avionics lists a second copy of each of its stations that can't be built).
+     */
+    static int childPick(String[] ids, int[] tiers, int tier) {
+        int best = -1;
+        for (int i = 0; i < ids.length; i++) {
+            if (tiers[i] <= tier) continue;
+            if (best < 0) { best = i; continue; }
+            if (tiers[i] != tiers[best]) { if (tiers[i] < tiers[best]) best = i; continue; }
+            if (ids[i].length() != ids[best].length()) { if (ids[i].length() < ids[best].length()) best = i; continue; }
+            if (ids[i].compareTo(ids[best]) < 0) best = i;
+        }
+        return best;
     }
 
     // ---------------- 0.3.6.3: station strength ----------------
