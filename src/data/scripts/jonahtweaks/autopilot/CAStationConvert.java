@@ -171,6 +171,7 @@ public final class CAStationConvert {
     public static void run(CAData d, CASettings s) {
         if (CALog.whatIf()) return;
         repair(d, s);
+        CAStations.adviseHeld(s);   // 0.3.76.0
         String starter = starter(s);
         List<String> marks = CAMark.keys(MARK);
         if (starter == null) {   // no line of yours: nothing runs. A paid conversion is dropped with the line it was for

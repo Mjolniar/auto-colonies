@@ -1,7 +1,10 @@
 package data.scripts.jonahtweaks.autopilot;
 
 import com.fs.starfarer.api.Global;
+import com.fs.starfarer.api.campaign.FactionAPI;
+import com.fs.starfarer.api.campaign.RepLevel;
 import com.fs.starfarer.api.campaign.econ.Industry;
+import com.fs.starfarer.api.util.Misc;
 import com.fs.starfarer.api.combat.ShipVariantAPI;
 import com.fs.starfarer.api.loading.WeaponSpecAPI;
 import org.json.JSONObject;
@@ -63,6 +66,56 @@ public class CAStations {
             id = next(id);   // 0.3.73.1
         }
         return null;
+    }
+
+    /**
+     * 0.3.76.0: station lines their own mod only lets you build at a planet once its faction is Welcoming or you have the
+     * blueprint: Diable Avionics (Diableavionics_orbitalStation.isAvailableToBuild) and Interstellar Imperium
+     * (II_OrbitalStation; without Nexerelin, or in its Corvus mode, that one needs the blueprint whatever the relations).
+     * Line, faction, "blueprint" for the second rule. A colony below that line was given a station of another line and
+     * nothing said why; the relations agent (CASpies.relations) now goes to that faction first, and one line names it.
+     */
+    static final String[][] GATES = {{"diable", "diableavionics", ""}, {"imperium", "interstellarimperium", "blueprint"}};
+    static final String HELD = "stline:held:";
+
+    /** Pure: the faction whose relations open this line's stations at planets, or null. */
+    static String gateFaction(String line, boolean blueprintOnly) {
+        for (String[] g : GATES) if (g[0].equals(line) && !(blueprintOnly && "blueprint".equals(g[2]))) return g[1];
+        return null;
+    }
+
+    /** Pure: the line is held by relations: a planet colony of yours, no blueprint, relations below Welcoming. */
+    static boolean held(boolean planetColony, boolean blueprint, boolean welcoming) { return planetColony && !blueprint && !welcoming; }
+
+    /** Pure: the one line that names it. */
+    static String heldLine(String faction) { return "Stations: " + faction + " stations need Welcoming relations with " + faction + " at planets."; }
+
+    /** Whether relations can't open the Imperium's stations: no Nexerelin, or its Corvus mode. */
+    static boolean blueprintOnly() {
+        try { return !Global.getSettings().getModManager().isModEnabled("nexerelin") || CASpies.corvus(); }
+        catch (Throwable t) { return true; }
+    }
+
+    /** The faction to reach Welcoming with before the station line in Settings can be built at your planets, or null. */
+    static String heldBy(CASettings s) {
+        try {
+            if (s == null || s.noStationPlan) return null;
+            String starter = CASettings.stationStarter(s.stationLine), fid = gateFaction(s.stationLine, blueprintOnly());
+            if (starter == null || fid == null || Global.getSector().getFaction(fid) == null) return null;
+            FactionAPI pf = Global.getSector().getPlayerFaction();
+            boolean planet = false;
+            for (MarketAPI m : Misc.getPlayerMarkets(false)) if (m.getPlanetEntity() != null) planet = true;
+            return held(planet, pf.knowsIndustry(starter), pf.getRelationshipLevel(fid).isAtWorst(RepLevel.WELCOMING)) ? fid : null;
+        } catch (Throwable t) { return null; }
+    }
+
+    /** Daily (CAStationConvert.run): the line once for each time the station line is held. */
+    static void adviseHeld(CASettings s) {
+        String fid = heldBy(s);
+        for (String k : CAMark.keys(HELD)) if (fid == null || !k.equals(HELD + fid)) CAMark.clear(k);
+        if (fid == null || CAMark.at(HELD + fid) != null) return;
+        CAMark.set(HELD + fid, CAMark.now());
+        CALog.advise(heldLine(Global.getSector().getFaction(fid).getDisplayName()));
     }
 
     /**

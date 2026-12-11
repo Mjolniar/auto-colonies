@@ -1,5 +1,10 @@
 # Patch notes
 
+## 0.3.76.0 - 2026-12-11
+
+- Agents: The relations agent goes first to the faction whose relations hold your station line, within its goal. Diable Avionics and Interstellar Imperium allow their stations at planets from Welcoming relations.
+- Stations: One log line names the faction and the relations needed while your station line can't be built at your planets.
+
 ## 0.3.75.0 - 2026-12-11
 
 - Alliances: A faction on Ally that meets Nexerelin's terms for an alliance gets a decision: form a new alliance, join its alliance, or invite it into yours. A rejection is held 180 days.

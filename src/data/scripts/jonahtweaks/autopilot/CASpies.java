@@ -69,6 +69,16 @@ public class CASpies {
 
     public static boolean enabled() { return Global.getSettings().getModManager().isModEnabled(MOD); }
 
+    /** 0.3.76.0: Nexerelin's Corvus mode (CAStations.blueprintOnly). */
+    static boolean corvus() { return exerelin.campaign.SectorManager.getCorvusMode(); }
+
+    /**
+     * Pure (0.3.76.0): the order for raising relations: the stance first (Ally, Friendly, Neutral, Auto), then the faction
+     * whose relations hold your station line (CAStations.heldBy), then the focus. Two Ally factions were served worst
+     * relations first, so Diable Avionics, the station line, got no mission in two years next to a faction at war.
+     */
+    static float pickScore(int rank, float focus, boolean holdsLine) { return 100000f * rank + (holdsLine ? 50000f : 0f) + focus; }
+
     /** Daily, from CAAuto. */
     public static void run(CAData d, CASettings s) {
         if (!s.spyChecked) {   // 0.2.42.2: saves set up before Defense was recommended had agents off, so Pather cells went unanswered
@@ -289,6 +299,7 @@ public class CASpies {
             }
         }
         FactionAPI best = null; float bestScore = -1e9f;
+        String line = CAStations.heldBy(s);   // 0.3.76.0
         for (String fid : strength.keySet()) {
             FactionAPI f = Global.getSector().getFaction(fid);
             if (f == null || f.isPlayerFaction()) continue;
@@ -301,7 +312,7 @@ public class CASpies {
             float rel = pf.getRelationship(fid);
             if (rel >= CAStance.raiseUntil(stance, stopAt) || !RaiseRelations.canModifyRelations(f, a)) continue;
             float score = s.ambassadorFocus == 1 ? strength.get(fid) : s.ambassadorFocus == 2 ? (near.containsKey(fid) ? near.get(fid) : 0f) : -rel * 100f;
-            score += 100000f * rank;   // Ally, then Friendly, then Neutral, then Auto
+            score = pickScore(rank, score, fid.equals(line));   // Ally, then Friendly, then Neutral, then Auto
             if (score > bestScore) { bestScore = score; best = f; }
         }
         if (best == null) return false;
@@ -317,7 +328,8 @@ public class CASpies {
         order(a, op, target, cost);
         CABudget.pay(s, null, cost, 0f, 0f);   // 0.3.0.0 (C12 fix): the cost leaves the credits here, once
         CALog.forget(key);
-        CALog.did("Agents: " + name(a) + " sent to " + target.getName() + " to raise relations with " + best.getDisplayName() + " (" + Misc.getDGSCredits(cost) + ").");
+        CALog.did("Agents: " + name(a) + " sent to " + target.getName() + " to raise relations with " + best.getDisplayName() + " (" + Misc.getDGSCredits(cost) + ")."
+                + (best.getId().equals(line) ? " Its stations need Welcoming relations at planets." : ""));
         return true;
     }
 
