@@ -5,6 +5,7 @@ import com.fs.starfarer.api.campaign.CargoAPI;
 import com.fs.starfarer.api.campaign.FleetDataAPI;
 import com.fs.starfarer.api.campaign.InteractionDialogAPI;
 import com.fs.starfarer.api.campaign.PlanetAPI;
+import com.fs.starfarer.api.campaign.SectorEntityToken;
 import com.fs.starfarer.api.campaign.StarSystemAPI;
 import com.fs.starfarer.api.campaign.econ.AbandonMarketPlugin;
 import com.fs.starfarer.api.campaign.econ.CommodityOnMarketAPI;
@@ -224,7 +225,10 @@ public final class CARelocate {
     }
 
     static AbandonMarketPlugin plugin(MarketAPI m) {
-        try { return Global.getSector().getGenericPlugins().pickPlugin(AbandonMarketPlugin.class, m); }
+        try {
+            AbandonMarketPlugin pg = Global.getSector().getGenericPlugins().pickPlugin(AbandonMarketPlugin.class, m);
+            return pg instanceof CAAbandon ? CAAbandon.inner(m) : pg;   // 0.3.74.0: the plugin under Autopilot's own, which only passes calls on
+        }
         catch (Throwable t) { return null; }
     }
 
@@ -319,9 +323,35 @@ public final class CARelocate {
         float net = abandonCost(pg, m) - Misc.computeTotalShutdownRefund(m);
         if (net > 0f && CABuild.credits() - net < s.reserve) return "it would go under the credit reserve";
         String name = m.getName();
-        // the evacuation: items and cores out of the buildings, then the storage tabs and ships, and an AI core administrator
+        CargoAPI cargo = crate();
+        evacuate(d, m, cargo);
+        // the game's cost less its refund, then the game's own steps (AbandonMarketPluginImpl.abandonConfirmed without its screen change)
+        if (net > 0f) CABudget.pay(s, null, net, 0f, 0f);
+        else CABudget.give(-net);
+        DecivTracker.removeColony(m, false);
+        ListenerUtil.reportPlayerAbandonedColony(m);
+        CAMark.set(LAST, CAMark.now());
+        lastLook = CATime.today();
+        float days = send(d, name, m.getPrimaryEntity(), to, cargo);
+        String money = net > 0f ? "Cost " + Misc.getDGSCredits(net) : net < 0f ? "Paid out " + Misc.getDGSCredits(-net) : "No cost";
+        CALog.did(name + ": Abandoned for a colony at " + planet + " (" + by + "). " + money + "."
+                + (days < 0f ? "" : " Its storage reaches " + to.getName() + " in " + Math.round(days) + " days."), true);
+        return null;
+    }
+
+    /** An empty hold for an evacuation, ships too. */
+    static CargoAPI crate() {
         CargoAPI cargo = Global.getFactory().createCargo(true);
         cargo.initMothballedShips("player");
+        return cargo;
+    }
+
+    /**
+     * The evacuation (0.3.74.0: also for a colony you abandon yourself, CAAbandon): AI cores and colony items out of the
+     * buildings, then Autopilot Storage, Storage and the other free-transfer tabs (ships too) and an AI core
+     * administrator, all into cargo. A hired administrator goes back to your pool.
+     */
+    static void evacuate(CAData d, MarketAPI m, CargoAPI cargo) {
         for (Industry ind : new ArrayList<Industry>(m.getIndustries())) CAStores.emptyInto(m, ind);
         take(CAStores.of(m), cargo);
         d.stores().remove(m.getId());
@@ -335,24 +365,17 @@ public final class CARelocate {
         if (admin != null && admin.isAICore() && admin.getAICoreId() != null) cargo.addCommodity(admin.getAICoreId(), 1);
         AdminData hired = CAItems.adminAt(m);
         if (hired != null) hired.setMarket(null);   // back to your pool
-        // the game's cost less its refund, then the game's own steps (AbandonMarketPluginImpl.abandonConfirmed without its screen change)
-        if (net > 0f) CABudget.pay(s, null, net, 0f, 0f);
-        else CABudget.give(-net);
-        DecivTracker.removeColony(m, false);
-        ListenerUtil.reportPlayerAbandonedColony(m);
-        CAMark.set(LAST, CAMark.now());
-        lastLook = CATime.today();
-        float days = CAStores.days(CAStores.ly(m.getPrimaryEntity(), to.getPrimaryEntity()));
+    }
+
+    /** Evacuated cargo on its way to Storage at `to` (CAData.evacs, delivered by daily()). The days it takes, or -1 with nothing to send. */
+    static float send(CAData d, String name, SectorEntityToken from, MarketAPI to, CargoAPI cargo) {
         boolean ships = cargo.getMothballedShips() != null && !cargo.getMothballedShips().getMembersListCopy().isEmpty();
-        if (!cargo.isEmpty() || ships) {
-            Evac e = new Evac();
-            e.from = name; e.to = to.getId(); e.sent = Global.getSector().getClock().getTimestamp(); e.days = days; e.cargo = cargo;
-            d.evacs().add(e);
-        }
-        String money = net > 0f ? "Cost " + Misc.getDGSCredits(net) : net < 0f ? "Paid out " + Misc.getDGSCredits(-net) : "No cost";
-        CALog.did(name + ": Abandoned for a colony at " + planet + " (" + by + "). " + money + "."
-                + (cargo.isEmpty() && !ships ? "" : " Its storage reaches " + to.getName() + " in " + Math.round(days) + " days."), true);
-        return null;
+        if (cargo.isEmpty() && !ships) return -1f;
+        float days = CAStores.days(CAStores.ly(from, to.getPrimaryEntity()));
+        Evac e = new Evac();
+        e.from = name; e.to = to.getId(); e.sent = Global.getSector().getClock().getTimestamp(); e.days = days; e.cargo = cargo;
+        d.evacs().add(e);
+        return days;
     }
 
     /** Where m's storage goes: the capital, else your biggest other colony. */

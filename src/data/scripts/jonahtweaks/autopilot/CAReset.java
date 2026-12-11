@@ -79,6 +79,7 @@ public class CAReset {
         if (on("assortment_of_things")) failed += run("settlement sites", () -> { CASettlement.cache = null; CASettlement.cachedAt = -999f; });
         // 0.3.6.3; 0.3.8.7: in every game (neither class uses Nexerelin; CAAuto runs CAStationAsk.daily in every game)
         failed += run("station line ask", () -> { CAStationAsk.reset(); CAStations.reset(); });
+        failed += run("abandon plugin", () -> { CAAbandon.asking = false; });   // 0.3.74.0
         failed += run("threat neighbors", () -> CAThreat.reset());   // 0.3.8.9: the day's hostile-neighbor parts held the last save's colonies
         if (on("nexerelin")) {
             failed += run("own defense fleet warnings", () -> CAOwnWar.reset());   // 0.3.13.0

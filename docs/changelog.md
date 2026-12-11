@@ -1,5 +1,11 @@
 # Patch notes
 
+## 0.3.74.0 - 2026-12-11
+
+- Abandoning: A colony you abandon yourself is evacuated first. The AI cores and colony items in its buildings, its Storage and other free storage tabs (ships too), its Autopilot Storage and an AI core administrator are sent to the capital's Storage, or your biggest colony's.
+- Abandoning: The game's Abandon prompt names the colony the storage goes to and the days it takes.
+- Abandoning: No change for a colony set to Off, or with no other colony to take the storage.
+
 ## 0.3.73.1 - 2026-12-11
 
 - Stations: Fixed a conversion ending at the line's Orbital Station whatever the old station's tier, with Building Menu Overhaul enabled.

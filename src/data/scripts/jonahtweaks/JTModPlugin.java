@@ -133,6 +133,8 @@ public class JTModPlugin extends BaseModPlugin {
             Global.getSector().addTransientScript(new data.scripts.jonahtweaks.autopilot.CABuildHints());
         } });
         step("colony menu option", new Runnable() { public void run() { data.scripts.jonahtweaks.autopilot.CAOptionProvider.register(); } });
+        // 0.3.74.0: a colony you abandon yourself is evacuated first
+        step("abandon evacuation", new Runnable() { public void run() { data.scripts.jonahtweaks.autopilot.CAAbandon.register(); } });
         step("intel panel", new Runnable() { public void run() { data.scripts.jonahtweaks.autopilot.CAIntel.ensure(); } });
         step("storage tabs", new Runnable() { public void run() { data.scripts.jonahtweaks.autopilot.CAItems.ensureStorageTabs(); } });
         step("diagnostics scan", new Runnable() { public void run() { data.scripts.jonahtweaks.autopilot.CADiagnostics.runScan(); } });
