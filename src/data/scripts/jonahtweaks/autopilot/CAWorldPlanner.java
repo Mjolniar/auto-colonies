@@ -65,6 +65,25 @@ public class CAWorldPlanner {
         return out;
     }
 
+    /**
+     * Pure (0.3.73.0): the first industry requirement the colony's buildings (have) don't meet: a needAll id it lacks, or the
+     * first id of a needOne group it has none of. Null when every group is met.
+     */
+    static String gap(List<String[]> groups, List<Boolean> isAll, Set<String> have) {
+        for (int i = 0; i < groups.size(); i++) {
+            String[] g = groups.get(i);
+            if (g == null || g.length == 0) continue;
+            if (i < isAll.size() && isAll.get(i)) {
+                for (String id : g) if (!have.contains(id)) return id;
+                continue;
+            }
+            boolean any = false;
+            for (String id : g) if (have.contains(id)) any = true;
+            if (!any) return g[0];
+        }
+        return null;
+    }
+
     static Set<String> idsOf(String text) {
         Set<String> s = new HashSet<String>();
         List<Boolean> all = new ArrayList<Boolean>();

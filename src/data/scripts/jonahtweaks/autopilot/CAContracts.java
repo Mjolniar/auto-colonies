@@ -442,6 +442,9 @@ public class CAContracts {
             } else if (CANeeds.reserved(com, need)) {   // 0.3.25.0
                 o.feasible = false;
                 o.why = "your " + CANeeds.askersOf(com) + " need that " + CAResearch.commodityName(com);
+            } else if (upgradingMaker(com) != null) {   // 0.3.73.0
+                o.feasible = false;
+                o.why = "a building that makes " + CAResearch.commodityName(com) + " is being upgraded at " + upgradingMaker(com);
             } else if (missHeld(CAMark.at(MISSED + com), CAMark.now())) {   // 0.3.62.0
                 o.feasible = false;
                 o.why = "a contract for " + CAResearch.commodityName(com) + " missed a delivery in the last " + Math.round(MISS_HOLD_DAYS) + " days";
@@ -600,6 +603,52 @@ public class CAContracts {
         if (need.isEmpty() || ind == null) return null;
         for (com.fs.starfarer.api.campaign.econ.MutableCommodityQuantity q : ind.getAllSupply())
             if (q.getQuantity().getModifiedInt() > 0 && need.contains(q.getCommodityId())) return q.getCommodityId();
+        return null;
+    }
+
+    // ---------------- 0.3.73.0: contracted goods and upgrades ----------------
+    // feeds() kept a building that makes a contracted good from being taken down. An upgrade to another kind of building
+    // wasn't looked at: Gibidigi's Light Industry became a High-tech Industry a month after an 8,849 Domestic Goods contract
+    // was signed, and the contract missed its next two deliveries.
+
+    /**
+     * Pure: the first contracted good (need) the building makes now (oldSup) that the upgraded one doesn't list, or with
+     * amounts (both measured the same way) makes less of. Null when none, or when either side is unknown.
+     */
+    static String dropped(Map<String, Integer> oldSup, Map<String, Integer> newSup, Set<String> need, boolean amounts) {
+        if (oldSup == null || newSup == null || need == null || need.isEmpty() || (!amounts && newSup.isEmpty())) return null;
+        for (Map.Entry<String, Integer> e : oldSup.entrySet()) {
+            int was = e.getValue() == null ? 0 : e.getValue();
+            if (was <= 0 || !need.contains(e.getKey())) continue;
+            Integer now = newSup.get(e.getKey());
+            if (now == null || now <= 0 || (amounts && now < was)) return e.getKey();
+        }
+        return null;
+    }
+
+    /** Pure: the pick's line for an upgrade that waits for a contract. */
+    static String holdLine(String good, String building) {
+        return "Trade contract: a contract you hold takes the " + good + " made here, and " + building + " makes less of it. The upgrade waits until the contract ends";
+    }
+
+    /** The line for an upgrade of ind that would make less of a good a held contract takes, or null. */
+    static String upgradeHold(com.fs.starfarer.api.campaign.econ.Industry ind, String toName, Map<String, Integer> oldSup, Map<String, Integer> newSup, boolean amounts) {
+        try {
+            if (ind == null || feeds(ind) == null) return null;
+            String com = dropped(oldSup, newSup, contracted(), amounts);
+            return com == null ? null : holdLine(CAResearch.commodityName(com), toName);
+        } catch (Throwable t) { return null; }
+    }
+
+    /** The colony where a building that makes the good is being upgraded (ToT's spare still counts its old output), or null. */
+    static String upgradingMaker(String com) {
+        try {
+            for (MarketAPI m : Misc.getPlayerMarkets(false)) for (com.fs.starfarer.api.campaign.econ.Industry ind : m.getIndustries()) {
+                if (!ind.isUpgrading()) continue;
+                com.fs.starfarer.api.campaign.econ.MutableCommodityQuantity q = ind.getSupply(com);
+                if (q != null && q.getQuantity().getModifiedInt() > 0) return m.getName();
+            }
+        } catch (Throwable ignored) { }
         return null;
     }
 

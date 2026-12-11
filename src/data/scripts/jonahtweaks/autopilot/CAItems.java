@@ -1139,6 +1139,9 @@ public class CAItems {
         float rank(int k) { return net[k] + (k == 0 && first ? RESEARCH_FIRST : 0f); }
     }
 
+    /** Pure (0.3.73.0): a building that would take core k: it pays there, into an empty building or over a lesser core. */
+    static boolean wantsCore(int cur, float net, int k) { return net > 0f && (cur < 0 || k < cur); }
+
     static String coreName(int k) {
         try { return Global.getSettings().getCommoditySpec(CORES[k]).getName(); } catch (Throwable t) { return CORES[k]; }
     }
@@ -1259,7 +1262,10 @@ public class CAItems {
                 bestFrom.ind.setAICoreId(coreId);
                 return false;
             }
-            MarketAPI holder = CAStores.nearestHolding(coreId, bestTo.m);
+            // 0.3.73.0: a colony with a building of its own this core pays in keeps its stored one while another colony holds one
+            Set<String> own = new HashSet<String>();
+            for (CoreSlot x : slots) if (x.m != bestTo.m && wantsCore(x.cur, x.net[bestK], bestK)) own.add(x.m.getId());
+            MarketAPI holder = CAStores.nearestHolding(coreId, bestTo.m, own);
             return holder != null && CAStores.ship(holder, bestTo.m, coreId, null, 1, why);
         }
         float fee = CABudget.fee(s, STANDARD_MOVE_FEE);

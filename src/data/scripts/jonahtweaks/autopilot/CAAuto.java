@@ -240,6 +240,7 @@ public class CAAuto {
             CAStep.run("settlement step", () -> { if (mods.isModEnabled(CASettlement.MOD) && CACompat.linked("CASettlement")) CASettlement.run(d, s); });
         }
         if (mods.isModEnabled(CAAugments.MOD)) {
+            CAStep.run("station line conversion", () -> CAStationConvert.run(d, s));   // 0.3.73.0
             CAStep.run("station augment step", () -> { if (mods.isModEnabled(CAAugments.MOD) && CACompat.linked("CAAugments")) CAAugments.run(d, s, now); });
         }
         if (mods.isModEnabled(CAContracts.MOD)) {

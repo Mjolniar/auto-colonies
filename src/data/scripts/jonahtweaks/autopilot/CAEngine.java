@@ -143,6 +143,8 @@ public class CAEngine {
         public boolean pollution;
         /** Low profile (0.2.43.0): why it never starts this (it crosses the Pather line), or null. */
         public String lowProfile;
+        /** 0.3.73.0: why this upgrade waits for a trade contract (it makes less of a good the contract takes), or null. */
+        public String contractHold;
         public boolean measured;   // a mod building scored from probe-colony measurements (CASimulator)
         /** The building's own output lines, recorded while its effects are read, so a management style can adjust them. */
         public Map<String, Integer> supplied = new LinkedHashMap<String, Integer>();
@@ -552,9 +554,15 @@ public class CAEngine {
                             if (to.error != null || from.error != null) continue;
                             p.measured = true;
                             CASimulator.apply(m, to, from, p, deficit);
+                            p.contractHold = CAContracts.upgradeHold(ind, upSpec.getName(), from.supply, to.supply, true);   // 0.3.73.0
                         } else effects(m, up, p, deficit);
                     } finally { scoring(null, null); }
                     p.recording = false;
+                    // 0.3.73.0: a good under contract that the building makes and the upgraded one doesn't list (the game's formulas)
+                    if (!p.measured && CAContracts.feeds(ind) != null) {
+                        Pick whole = effectsOf(m, up, deficit);
+                        p.contractHold = CAContracts.upgradeHold(ind, upSpec.getName(), CAMarket.supplyOf(ind), whole == null ? null : whole.supplied, false);
+                    }
                     if (upSpec.hasTag("station")) CAStations.fleetValue(up, p);   // 0.3.6.3: by its fleet's strength
                     trust(upSpec, p, p.measured);
                     CASynergies.score(syn, p);
@@ -645,6 +653,7 @@ public class CAEngine {
         p.score = value + planBonus + followThrough - p.buildCost - reserve;
         if (p.pollution) p.score = Math.min(p.score, -1f);   // shown, never started: worthwhile() needs a positive score
         if (p.lowProfile != null) { p.lines.add(0, p.lowProfile); p.score = Math.min(p.score, -1f); }   // the same for Low profile's Pather line
+        if (p.contractHold != null) { p.lines.add(0, p.contractHold); p.score = Math.min(p.score, -1f); }   // 0.3.73.0: nor one a trade contract waits on
         return true;   // every option is ranked and shown; Approve and Auto only act on a positive score (worthwhile())
     }
 
@@ -718,6 +727,7 @@ public class CAEngine {
         p.score = asStep - reserve;
         if (p.pollution) { p.score = Math.min(p.score, -1f); asStep = Math.min(asStep, -1f); }   // shown, never started: worthwhile() needs a positive score
         if (p.lowProfile != null) { p.lines.add(0, p.lowProfile); p.score = Math.min(p.score, -1f); asStep = Math.min(asStep, -1f); }   // the same for Low profile's Pather line
+        if (p.contractHold != null) { p.lines.add(0, p.contractHold); p.score = Math.min(p.score, -1f); asStep = Math.min(asStep, -1f); }   // 0.3.73.0: nor one a trade contract waits on
         // what the plan step scored, so one that pays nothing stops holding rank and an industry slot (CAPlan.worthless) and one
         // that pays again gets them back; not under research's what-if, where techs are marked researched
         // 0.3.8.8: nor from a shown evaluation (a panel's Refresh, the daily fill) at a colony the planner scores itself (Approve,

@@ -1,5 +1,15 @@
 # Patch notes
 
+## 0.3.73.0 - 2026-12-11
+
+- Stations: A station of another line is converted to the line you picked, at the same tier. 200,000 credits and 90 days, one colony at a time. The old station stays in service until the new one takes its place.
+- Stations: With Instant construction, a conversion finishes the day it starts for 100,000 credits more.
+- Stations: A conversion keeps the station's AI core, colony item and improvement. None starts or finishes during a siege or a station battle, or below the credit reserve.
+- Special worlds: The Unification Center is built once the colony has every industry its world's project needs.
+- Trade contracts: An upgrade that makes less of a good under contract waits until the contract ends.
+- Trade contracts: No new contract is taken for a good while a building that makes it is being upgraded.
+- AI cores: A core is shipped from a colony that has no use of its own for it, when one holds it.
+
 ## 0.3.72.3 - 2026-12-11
 
 - Credit reserve: Removed the 3,000,000 limit.

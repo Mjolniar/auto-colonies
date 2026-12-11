@@ -209,7 +209,8 @@ public final class CALunaSync {
 
         header("building", "Building");
         preset("p_station", "Stations", CAPresets.STATIONS, "Stations are constructed from size 4 and upgraded as colonies grow, with a Battlestation at 6, a Star Fortress "
-                + "at 8 and the capital one size sooner. Imperium requires Interstellar Imperium.");
+                + "at 8 and the capital one size sooner. Imperium requires Interstellar Imperium."
+                + " A line you pick yourself also converts stations of other lines to it at the same tier, for 200,000 credits and 90 days each.");
         preset("p_takedown", "Take down buildings", CAPresets.TAKE_DOWN, "Automatic destruction of inefficient industries maintains standard, replaces constructions with optimized "
                 + "standards. Colony standards ensured through repetitive and rigorous optimization.");
         preset("p_policy", "Colony policies", CAPresets.POLICIES, "Under Auto, hazard pay, free ports and edicts are applied wherever they are profitable. Under Don't touch, "

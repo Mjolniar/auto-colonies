@@ -1171,6 +1171,10 @@ public class CAPlan {
      */
     public static boolean held(MarketAPI m, Plan plan, Step step) {
         if (step == null || step.kind != Kind.BUILD || !UNIFICATION.equals(step.id) || plan == null) return false;
+        // 0.3.73.0: and for every industry its world's project checks, by TME's own rule. A producer another planner puts in
+        // front of the plan under the same id (an extra step) takes the place of the world's own step, and the loop below
+        // passes extra steps: Phoenus paid 750,000 for a Unification Center whose Waste World project needs a Refining
+        if (worldGap(m, plan) != null) return true;
         for (Step s : plan.steps) {
             if (s == step) return false;
             if (s.extra || s.done(m) || dead(m, s.id) || worthless(m, plan, s)) continue;   // 0.3.0.0 (B2): nor for a step that's worth nothing
@@ -1178,6 +1182,24 @@ public class CAPlan {
             return true;
         }
         return false;
+    }
+
+    /**
+     * 0.3.73.0: the first industry the plan's world project needs that the colony doesn't have, by TME's rule as loaded (the
+     * first building of a needOne group stands for the group), or null: none missing, no world plan, the world has formed,
+     * or the rule can't be read.
+     */
+    static String worldGap(MarketAPI m, Plan plan) {
+        if (m == null || plan == null || plan.world == null) return null;
+        try {
+            if (m.hasCondition(plan.world)) return null;
+            CAWorldPlanner.Row r = CAWorldPlanner.rows().get(plan.world);
+            if (r == null) return null;
+            java.util.Set<String> have = new java.util.HashSet<String>();
+            for (Industry i : m.getIndustries()) have.add(i.getId());
+            List<Boolean> all = new ArrayList<Boolean>();
+            return CAWorldPlanner.gap(CAWorldPlanner.groups(CAWorldPlanner.likedIndustries(r), all), all, have);
+        } catch (Throwable t) { return null; }
     }
 
     /**

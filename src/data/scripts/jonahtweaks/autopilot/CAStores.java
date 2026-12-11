@@ -338,14 +338,30 @@ public class CAStores {
     }
 
     /** The colony nearest to `to` whose Autopilot Storage holds this commodity or item, or null. */
-    public static MarketAPI nearestHolding(String id, MarketAPI to) {
-        MarketAPI best = null; float bestLy = Float.MAX_VALUE;
-        for (Store s : all()) {
-            if (count(s.cargo, id) < 1f) continue;
-            float d = ly(s.market, to);
-            if (d < bestLy) { bestLy = d; best = s.market; }
+    public static MarketAPI nearestHolding(String id, MarketAPI to) { return nearestHolding(id, to, null); }
+
+    /**
+     * 0.3.73.0: the same, with the colonies in `last` (market ids: they have a use of their own for it) picked only when no
+     * other colony holds one. An Alpha Core went from Gibidigi to Phoenus the day before another was shipped to Gibidigi.
+     */
+    public static MarketAPI nearestHolding(String id, MarketAPI to, Set<String> last) {
+        List<MarketAPI> holders = new ArrayList<MarketAPI>();
+        for (Store s : all()) if (count(s.cargo, id) >= 1f) holders.add(s.market);
+        float[] ly = new float[holders.size()];
+        boolean[] own = new boolean[holders.size()];
+        for (int i = 0; i < ly.length; i++) { ly[i] = ly(holders.get(i), to); own[i] = last != null && last.contains(holders.get(i).getId()); }
+        int k = holderPick(ly, own);
+        return k < 0 ? null : holders.get(k);
+    }
+
+    /** Pure (0.3.73.0): the nearest holder that isn't marked last, else the nearest of all; -1 with none. */
+    static int holderPick(float[] ly, boolean[] last) {
+        int best = -1, bestLast = -1;
+        for (int i = 0; i < ly.length; i++) {
+            if (last != null && i < last.length && last[i]) { if (bestLast < 0 || ly[i] < ly[bestLast]) bestLast = i; }
+            else if (best < 0 || ly[i] < ly[best]) best = i;
         }
-        return best;
+        return best >= 0 ? best : bestLast;
     }
 
     /** Takes an industry's AI core and item out into its own colony's Autopilot Storage (before it's removed). */
