@@ -1,5 +1,12 @@
 # Patch notes
 
+## 0.3.75.0 - 2026-12-11
+
+- Alliances: A faction on Ally that meets Nexerelin's terms for an alliance gets a decision: form a new alliance, join its alliance, or invite it into yours. A rejection is held 180 days.
+- Alliances: On your approval an envoy travels to the faction's nearest market. The terms are checked again on arrival, then the alliance is made through Nexerelin.
+- Alliances: The decision lists the factions the other side is at war with that you aren't.
+- Alliances: A switch between two alliances or a merger stays with you. Nothing is offered while your faction is under a commission.
+
 ## 0.3.74.0 - 2026-12-11
 
 - Abandoning: A colony you abandon yourself is evacuated first. The AI cores and colony items in its buildings, its Storage and other free storage tabs (ships too), its Autopilot Storage and an AI core administrator are sent to the capital's Storage, or your biggest colony's.

@@ -108,7 +108,7 @@ public class CACompat {
                 a("IndEvo_embassy", "IndEvo_PrivatePort", "IndEvo_AdAssem", "IndEvo_AdManuf", "IndEvo_ComForge", "IndEvo_AdInfra"), NONE, NONE, NONE, null)
                 .scans(a("CAIndEvo", "CACourier"), "indevo/"));
         ENTRIES.add(new Entry("nexerelin", "Nexerelin", "0.12.3b|0.12.3c", NONE, NONE, NONE, NONE, null)
-                .scans(a("CADefense", "CASpies", "CAWar", "CAAutonomy", "CAWarListener", "CADiplomacy", "CAConquest", "CAScorched", "CAExpansionNex",
+                .scans(a("CADefense", "CASpies", "CAWar", "CAAutonomy", "CAWarListener", "CADiplomacy", "CAAlliance", "CAConquest", "CAScorched", "CAExpansionNex",
                         "CAExpansion", "CAStance", "CAWarPolicy", "CAWarPage"),   // the 0.3.0 war and expansion classes too: scanning one that calls nothing costs nothing
                         "exerelin/", "com/fs/starfarer/api/impl/campaign/rulecmd/Nex_"));
         ENTRIES.add(new Entry("assortment_of_things", "Random Assortment of Things", "3.5.0", NONE, NONE, NONE, NONE, null)

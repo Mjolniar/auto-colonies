@@ -30,7 +30,7 @@ public class CAStance {
     public static final String[] NAMES = {"Ally", "Befriend", "Leave alone", "Strike back", "Hold down", "Conquer", "Obliterate"};
     /** Hover text on the War page's and the Factions page's first line: what each goal does. */
     public static final String[] MEANINGS = {
-            "Ally: relations raised first. Not attacked.",
+            "Ally: relations raised first, then an alliance. Not attacked.",
             "Befriend: relations raised to your stop line. Not attacked.",
             "Leave alone: relations raised while under 0. Not attacked.",
             "Strike back: hit after it attacks you.",

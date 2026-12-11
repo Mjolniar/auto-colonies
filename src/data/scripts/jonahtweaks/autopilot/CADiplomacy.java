@@ -39,6 +39,8 @@ public class CADiplomacy {
         int level = CAWarPolicy.clamp(s.warLevel);
         offers(d, s, level);
         alliances(s);
+        try { CAAlliance.run(d, s); }   // 0.3.75.0: an Ally faction that meets Nexerelin's terms: asked first, then an envoy
+        catch (Throwable t) { CAStep.warn("alliances", "the alliance step failed", t); }
         keepHostile(d, s, level);
     }
 
