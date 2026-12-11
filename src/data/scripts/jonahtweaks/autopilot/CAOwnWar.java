@@ -84,6 +84,35 @@ public final class CAOwnWar {
 
     // ---------------- what threatens a system (vanilla only) ----------------
 
+    /**
+     * 0.3.72.2: a faction hostile to you holds a colony in this system (hidden bases don't count), so its fleets there are at
+     * home. Their weight alone is not an attack on your colony: a 1,912-point defense fleet (764,800 credits) was bought for
+     * a size 3 station the day it was captured inside IX Battlegroup's own system. A raid or invasion aimed at the system
+     * still gets a defense fleet.
+     */
+    static boolean hostileHome(StarSystemAPI sys) {
+        try {
+            for (MarketAPI o : Global.getSector().getEconomy().getMarkets(sys))
+                if (hostileColony(o.isPlayerOwned() || (o.getFaction() != null && o.getFaction().isPlayerFaction()), o.isHidden(),
+                        o.getFaction() != null && o.getFaction().isHostileTo(Global.getSector().getPlayerFaction()))) return true;
+        } catch (Throwable ignored) { }
+        return false;
+    }
+
+    /** Pure: a colony that makes the system its faction's home against you. */
+    static boolean hostileColony(boolean yours, boolean hidden, boolean hostile) { return !yours && !hidden && hostile; }
+
+    /** Pure: the fleets' weight alone calls for a defense fleet: no raid aimed at the system, and no hostile colony whose fleets these are. */
+    static boolean weightAlone(float groupFP, boolean raid, boolean hostileHome) { return groupFP <= 0f && !raid && !hostileHome; }
+
+    /** Log file, once a session for a system: why the hostile fleets there got no defense fleet. */
+    static final Set<String> homeNoted = new HashSet<String>();
+
+    static void noteHome(MarketAPI m, float hostile) {
+        if (homeNoted.add(m.getStarSystem().getId())) CADiagnostics.LOG.info(CADiagnostics.TAG + m.getName() + ": no defense fleet for the " + (int) hostile
+                + " fleet points of hostiles in the system: a hostile faction holds a colony there");
+    }
+
     static float hostileFP(StarSystemAPI sys) {
         float fp = 0f;
         for (CampaignFleetAPI f : sys.getFleets()) if (CASiege.hostile(f)) fp += f.getFleetPoints();
@@ -310,6 +339,7 @@ public final class CAOwnWar {
             GenericRaidFGI g = raidGroup(sys);
             float gfp = g == null ? 0f : groupFP(g);
             boolean raid = raidIntel(sys);
+            if (gfp <= 0f && !raid && hostile > Math.max(150f, ours) && !weightAlone(gfp, raid, hostileHome(sys))) { noteHome(m, hostile); continue; }   // 0.3.72.2
             float n = need(gfp, raid, hostile, ours);
             String w = gfp > 0f ? "a " + (int) gfp + "-point raid group is coming for the system"
                     : raid ? "a hostile raid is targeting the system"
@@ -380,5 +410,5 @@ public final class CAOwnWar {
     }
 
     /** CAReset: the session's warnings. */
-    public static void reset() { warned.clear(); }
+    public static void reset() { warned.clear(); homeNoted.clear(); }
 }

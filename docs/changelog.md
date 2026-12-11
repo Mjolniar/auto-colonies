@@ -1,5 +1,11 @@
 # Patch notes
 
+## 0.3.72.2 - 2026-12-11
+
+- Special projects: Fixed Black Site projects not starting with their AI cores in Autopilot Storage. The cores a stage takes are moved into the Research Facility tab when the stage starts.
+- Special projects: Cores at another colony are shipped to the Research Facility's colony first, for the usual fee and travel time.
+- Defense fleets: Hostile fleets in a system where their faction holds a colony no longer call for a defense fleet on their own. A raid or invasion aimed at the system still does.
+
 ## 0.3.72.1 - 2026-12-10
 
 - Story page: Fixed an empty gap under the Bandwidth section.

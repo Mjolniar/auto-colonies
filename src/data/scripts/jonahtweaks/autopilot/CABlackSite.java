@@ -89,6 +89,7 @@ public final class CABlackSite {
         Object raw;
         String id, name;
         int index;
+        int items = MET;   // 0.3.72.2: MET, READY or WAIT
         float credits;
         final Map<String, Integer> goods = new LinkedHashMap<String, Integer>();
     }
@@ -112,6 +113,97 @@ public final class CABlackSite {
 
     /** The first stage VoK lets start now with its credits, items and ships ready, or null. */
     @SuppressWarnings("unchecked")
+    // ---------------- 0.3.72.2: a stage's AI cores ----------------
+    // Vaults of Knowledge takes a stage's other costs from your colonies' Research Facility tabs (BlackSiteProjectManager.marketId,
+    // "researchfacil"). Cores in Autopilot Storage were not counted, so a project with its cores on hand never started.
+
+    /**
+     * Stage.items and supply(): Vaults of Knowledge has everything (MET); the stage can start once the cores at the facility's
+     * colony are moved into the tab (READY); some are shipped first or are on their way (WAIT); your colonies don't hold them (NO).
+     */
+    static final int MET = 2, READY = 1, WAIT = 0, NO = -1;
+
+    /**
+     * Pure: one commodity a stage takes. {moved into the tab now from the facility colony's Autopilot Storage, shipped from
+     * other colonies, 1 when the stage can start after the move}, or null when your colonies don't hold enough. What is on
+     * its way counts, and nothing is moved in before all of it is at the facility's colony.
+     */
+    static int[] supplyPlan(int need, int inTabs, int here, int elsewhere, int coming) {
+        int shortBy = need - Math.max(0, inTabs);
+        if (shortBy <= 0) return new int[]{0, 0, 1};
+        if (here >= shortBy) return new int[]{shortBy, 0, 1};
+        int rest = shortBy - Math.max(0, here) - Math.max(0, coming);
+        if (rest <= 0) return new int[]{0, 0, 0};
+        return elsewhere >= rest ? new int[]{0, rest, 0} : null;
+    }
+
+    /** How many of a commodity your colonies' Research Facility tabs hold: what Vaults of Knowledge counts. */
+    static int inTabs(String id) {
+        float n = 0f;
+        for (MarketAPI m : Misc.getPlayerMarkets(false)) {
+            com.fs.starfarer.api.campaign.econ.SubmarketAPI sm = m.getSubmarket(CAResearch.SUBMARKET);
+            if (sm != null && sm.getCargo() != null) n += sm.getCargo().getCommodityQuantity(id);
+        }
+        return (int) n;
+    }
+
+    /**
+     * A stage's other costs. what 0: looks only. 1: moves the commodities at the facility's colony from its Autopilot Storage
+     * into the Research Facility tab. 2: also ships what other colonies' Autopilot Storage holds to that colony, for the fee
+     * and the days any shipment takes. Ships, weapons, fighters and colony items are yours to put in a Research Facility tab.
+     * Nothing moves unless every cost is covered.
+     */
+    @SuppressWarnings("unchecked")
+    static int supply(Object rawStage, int what, String why) throws Exception {
+        Object l = CARefl.call(CARefl.call(rawStage, "getSpec"), "getOtherCosts");
+        if (!(l instanceof List)) return READY;
+        com.fs.starfarer.api.campaign.econ.SubmarketAPI tab = CAResearch.facilityTab();
+        List<String> ids = new ArrayList<String>();
+        List<int[]> plans = new ArrayList<int[]>();
+        boolean ready = true;
+        for (Object o : (List<Object>) l) {
+            Object type = CARefl.call(o, "getCostType");
+            String id = String.valueOf(CARefl.call(o, "getId"));
+            int amount = ((Number) CARefl.call(o, "getAmount")).intValue();
+            if (amount <= 0) continue;
+            if (!"COMMODITY".equals(String.valueOf(type))) {
+                Object met = CARefl.invoke(CARefl.method(cls(CAProjects.MGR), "haveMetReqForItem", String.class, float.class, ((Enum<?>) type).getDeclaringClass()),
+                        null, id, (float) amount, type);
+                if (!Boolean.TRUE.equals(met)) return NO;
+                continue;
+            }
+            int in = inTabs(id);
+            if (in >= amount) continue;
+            if (tab == null || tab.getCargo() == null) return NO;
+            int here = (int) CAStores.count(CAStores.of(tab.getMarket()), id);
+            int[] p = supplyPlan(amount, in, here, (int) CAStores.count(id) - here, CAStores.inTransit(id, tab.getMarket().getId()));
+            if (p == null) return NO;
+            ids.add(id); plans.add(p);
+            ready &= p[2] == 1;
+        }
+        if (ready) {
+            if (what >= 1) for (int i = 0; i < ids.size(); i++) {
+                int n = plans.get(i)[0];
+                if (n <= 0) continue;
+                CAStores.of(tab.getMarket()).removeCommodity(ids.get(i), n);
+                tab.getCargo().addCommodity(ids.get(i), n);
+            }
+            return READY;
+        }
+        if (what >= 2) for (int i = 0; i < ids.size(); i++) shipTo(tab.getMarket(), ids.get(i), plans.get(i)[1], why);
+        return WAIT;
+    }
+
+    /** Ships n of a commodity to the facility's colony from the other colonies' Autopilot Storage, the nearest first. */
+    static void shipTo(MarketAPI to, String id, int n, String why) {
+        for (CAStores.Store st : CAStores.nearest(to)) {
+            if (n <= 0) break;
+            if (st.market == null || st.market.getId().equals(to.getId())) continue;
+            int k = Math.min(n, (int) CAStores.count(st.cargo, id));
+            if (k > 0 && CAStores.ship(st.market, to, id, null, k, why)) n -= k;
+        }
+    }
+
     static Stage nextStage(Object p) throws Exception {
         Object canAttempt = CARefl.method(cls(PROJECT), "canAttemptStage", String.class);
         int i = 0;
@@ -119,10 +211,17 @@ public final class CABlackSite {
             i++;
             if (done(st)) continue;
             String sid = stageId(st);
-            if (!Boolean.TRUE.equals(CARefl.invoke(canAttempt, p, sid)) || !Boolean.TRUE.equals(CARefl.call(st, "haveMetCriteriaToStartOrResumeStage"))) continue;
+            if (!Boolean.TRUE.equals(CARefl.invoke(canAttempt, p, sid))) continue;
             Object spec = CARefl.call(st, "getSpec");
+            int items = MET;
+            if (!Boolean.TRUE.equals(CARefl.call(st, "haveMetCriteriaToStartOrResumeStage"))) {
+                // 0.3.72.2: you have the credits and Autopilot Storage has the cores: they can be moved in
+                if (CABuild.credits() < ((Number) CARefl.call(spec, "getCreditCosts")).floatValue()) continue;
+                items = supply(st, 0, null);
+                if (items == NO) continue;
+            }
             Stage s = new Stage();
-            s.raw = st; s.id = sid; s.index = i;
+            s.raw = st; s.id = sid; s.index = i; s.items = items;
             s.name = String.valueOf(CARefl.call(spec, "getName"));
             s.credits = Boolean.TRUE.equals(CARefl.call(st, "isPaidForStage")) ? 0f : ((Number) CARefl.call(spec, "getCreditCosts")).floatValue();
             int months = monthsOf(((Number) CARefl.call(st, "getDaysLeft")).floatValue());
@@ -243,9 +342,14 @@ public final class CABlackSite {
                     Boolean.TRUE.equals(CARefl.call(p, "canDoProject")), ((Number) CARefl.call(p, "getCountOfCompletion")).intValue(), CAMark.at(STARTED + id) != null)) continue;
             Stage st = nextStage(p);
             if (st == null) {
-                if (CALog.once("bsproj:wait:" + id)) CADiagnostics.LOG.info(CADiagnostics.TAG + "special project " + projectName(p) + " not proposed: no stage can start (credits, items or ships)");
+                if (CALog.once("bsproj:wait:" + id)) {
+                    List<String> other = otherCosts(p);
+                    CADiagnostics.LOG.info(CADiagnostics.TAG + "special project " + projectName(p) + " waits: no stage can start. Its stages take credits"
+                            + (other.isEmpty() ? "" : " and " + CAContracts.join(other) + ", from a Research Facility tab or Autopilot Storage"));
+                }
                 continue;
             }
+            if (st.items == WAIT && !autoStart(s.researchMode)) continue;   // 0.3.72.2: proposed once its cores are at the facility's colony
             List<String> unmade = new ArrayList<String>(), shortGoods = new ArrayList<String>();
             for (Map.Entry<String, Integer> e : st.goods.entrySet()) {
                 CANeeds.Good g = CANeeds.get().get(e.getKey());
@@ -285,7 +389,7 @@ public final class CABlackSite {
         d.add("Stage " + st.index + " costs " + Misc.getDGSCredits(st.credits) + " now" + (st.goods.isEmpty() ? "." : ", then " + goodsText(st.goods) + " a month from your exports until it's done."));
         if (later > 0f) d.add("The other stages cost " + Misc.getDGSCredits(later) + " in all, paid as each one starts, and each one starts once the last is done.");
         List<String> other = otherCosts(p);   // 0.3.33.1: Vaults of Knowledge takes these from your colonies' storage as each stage starts
-        if (!other.isEmpty()) d.add("The stages also take " + CAContracts.join(other) + " from your colonies' storage, each part as its stage starts.");
+        if (!other.isEmpty()) d.add("The stages also take " + CAContracts.join(other) + " from your Research Facility tab or Autopilot Storage, each part as its stage starts.");
         List<String> r = rewards(p);
         if (!r.isEmpty()) d.add("When it's done you get " + CAContracts.join(r) + ".");
         if (!shortGoods.isEmpty()) d.add(CAContracts.join(shortGoods) + (shortGoods.size() == 1 ? " is" : " are") + " short at your colonies, so it'll go slower until there's more of it.");
@@ -305,6 +409,8 @@ public final class CABlackSite {
             if (p == null) return "That project is gone";
             Stage st = nextStage(p);
             if (st == null) return "No stage can start now: credits, items or ships are missing";
+            // 0.3.72.2: its cores go into the Research Facility tab; from another colony they are shipped first
+            if (st.items != MET && supply(st.raw, 2, "special project " + projectName(p)) != READY) return "Its AI cores are on their way to the Research Facility";
             CARefl.invoke(CARefl.method(cls(CAProjects.MGR), "setCurrentlyOnGoingProject", cls(PROJECT)), mgr, p);
             CAMark.set(STARTED + id, CAMark.now());
             startStage(CAData.settings(), mgr, p, id, st, site);
@@ -350,7 +456,9 @@ public final class CABlackSite {
             }
         }
         Stage st = nextStage(p);
-        if (st == null || CAApprovals.reserveGate(st.credits) != null || !CAItems.canMove(s, st.credits)) {
+        boolean wait = st == null || CAApprovals.reserveGate(st.credits) != null || !CAItems.canMove(s, st.credits);
+        if (!wait && st.items != MET) wait = supply(st.raw, 2, "special project " + projectName(p)) != READY;   // 0.3.72.2
+        if (wait) {
             if (CALog.once("bsproj:next:" + id + ":" + Global.getSector().getClock().getMonth()))
                 CADiagnostics.LOG.info(CADiagnostics.TAG + "special project " + projectName(p) + ": the next stage waits for its credits, items or ships");
             return;

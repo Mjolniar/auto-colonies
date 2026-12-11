@@ -126,7 +126,11 @@ public class CADefense {
             float n = 0f; String w = null;
             if (groupFP > 0f) { n = groupNeed(Math.max(groupFP, hostile), ours, MIN_FP); w = "a " + (int) groupFP + "-point raid group is coming for the system"; }
             else if (raid) { n = Math.max(MIN_FP * 2f, hostile * 1.25f - ours); w = "a hostile raid or invasion is targeting the system"; }
-            else if (hostile > Math.max(150f, ours)) { n = hostile * 1.25f - ours; w = (int) hostile + " fleet points of hostiles in the system against about " + (int) ours + " of defense"; }
+            else if (hostile > Math.max(150f, ours)) {
+                // 0.3.72.2: not for the fleets a hostile faction keeps in a system where it holds a colony
+                if (!CAOwnWar.weightAlone(groupFP, raid, CAOwnWar.hostileHome(sys))) { CAOwnWar.noteHome(m, hostile); continue; }
+                n = hostile * 1.25f - ours; w = (int) hostile + " fleet points of hostiles in the system against about " + (int) ours + " of defense";
+            }
             if (n > need) { need = n; target = m; why = w; }
         }
         if (target == null) return;
