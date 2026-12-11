@@ -321,14 +321,26 @@ public class CASync {
     /** The convenience fee's multiplier: STORY_FEE_MULT in story mode, 1 otherwise. */
     public static float feeMult() { return on() ? CASyncCatalog.STORY_FEE_MULT : 1f; }
 
-    /** Pure (0.3.10.3): the price of the next one when `bought` are bought: the first at base, each after it step more. */
-    static int stepCost(int base, int step, int bought) { return base + step * Math.max(0, bought); }
+    /** A managed colony's bandwidth. 0.3.77.0: the same for each (0.3.10.3 to 0.3.76.0: each cost 3 more than the last). */
+    public static int colonyCost() { return scaled(CASyncCatalog.COLONY_PP, costMult()); }   // 0.3.10.4: with the mods
 
-    /** 0.3.10.3: the next managed colony's bandwidth. */
-    public static int colonyCost() { return scaled(stepCost(CASyncCatalog.COLONY_PP, CASyncCatalog.COLONY_STEP, extraColonies()), costMult()); }   // 0.3.10.4: with the mods
+    /** An Autarch seat's bandwidth. 0.3.77.0: the same for each (it was 5 more than the last). */
+    public static int seatCost() { return scaled(CASyncCatalog.SEAT_PP, costMult()); }   // 0.3.10.4: with the mods
 
-    /** 0.3.10.3: the next Autarch seat's bandwidth. */
-    public static int seatCost() { return scaled(stepCost(CASyncCatalog.SEAT_PP, CASyncCatalog.SEAT_STEP, extraSeats()), costMult()); }   // 0.3.10.4: with the mods
+    /** Pure (0.3.77.0): what stays paid once each costs the same: at most today's price for each one held. */
+    static int flatPaid(int paid, int bought, int price) { return Math.min(Math.max(0, paid), Math.max(0, bought) * Math.max(0, price)); }
+
+    /** 0.3.77.0: what a save paid above today's price for the colonies and seats it holds comes back, once. */
+    static void flatPrices() {
+        if (flag("flat0377")) return;
+        flag("flat0377", true);
+        int c = extraColonies(), st = extraSeats(), was = 0, now = 0;
+        if (c > 0) { int p = colonyPaid(), f = flatPaid(p, c, colonyCost()); num("colPaid", f); was += p; now += f; }
+        if (st > 0) { int p = seatPaid(), f = flatPaid(p, st, seatCost()); num("seatPaid", f); was += p; now += f; }
+        if (was <= now) return;
+        try { CALog.quiet("Autopilot: " + (was - now) + " bandwidth back. Managed colonies and Autarch colonies each cost the same now."); }
+        catch (Throwable ignored) { }
+    }
 
     /**
      * 0.3.10.3: the bandwidth the bought colonies and seats use, as paid. A save from before 0.3.10.3 keeps the flat price it
@@ -344,9 +356,9 @@ public class CASync {
 
     static int seatPaid() { return paid("seatPaid", extraSeats(), CASyncCatalog.SEAT_PP); }
 
-    /** Pure (0.3.10.3): what is left paid after the last of `bought` goes: less what it costs now, never under 0, 0 with none left. */
-    static int afterDrop(int paid, int bought, int base, int step) {
-        return bought - 1 <= 0 ? 0 : Math.max(0, paid - stepCost(base, step, bought - 1));
+    /** Pure: what is left paid after one of `bought` goes: less its share of what was paid, 0 with none left (0.3.77.0: its share; it was the stepped price). */
+    static int afterDrop(int paid, int bought) {
+        return bought - 1 <= 0 ? 0 : Math.max(0, paid - Math.round((float) paid / bought));
     }
 
     /** 0.3.10.3: one bought colony less, with its bandwidth back. */
@@ -355,7 +367,7 @@ public class CASync {
         if (n <= 0) return;
         int p = colonyPaid();
         num("colonies", n - 1);
-        num("colPaid", afterDrop(p, n, CASyncCatalog.COLONY_PP, CASyncCatalog.COLONY_STEP));
+        num("colPaid", afterDrop(p, n));
     }
 
     /** 0.3.10.3: one bought Autarch seat less, with its bandwidth back. */
@@ -364,7 +376,7 @@ public class CASync {
         if (n <= 0) return;
         int p = seatPaid();
         num("seats", n - 1);
-        num("seatPaid", afterDrop(p, n, CASyncCatalog.SEAT_PP, CASyncCatalog.SEAT_STEP));
+        num("seatPaid", afterDrop(p, n));
     }
 
     public static List<String> ticked() { return list("ticks"); }
@@ -373,6 +385,7 @@ public class CASync {
 
     /** Bandwidth the bought packages and colonies use (a package none of whose mods is on doesn't count). 0.3.7.4: packages. */
     public static int spent() {
+        flatPrices();   // 0.3.77.0
         int n = colonyPaid() + seatPaid();   // 0.3.8.0: Autarch seats; 0.3.10.3: as paid, each costs more than the last
         n += CATierFive.spentOnPicks();   // 0.3.72.0: Tier V picks past the three free ones
         for (String id : ticked()) {

@@ -1,5 +1,10 @@
 # Patch notes
 
+## 0.3.77.0 - 2026-12-11
+
+- Story mode: Changed each managed colony to 2 bandwidth and each colony added to the Autarch administrator to 10. Each one bought cost 3 and 5 more than the last.
+- Story mode: Bandwidth a save paid above those prices is returned when it loads.
+
 ## 0.3.76.0 - 2026-12-11
 
 - Agents: The relations agent goes first to the faction whose relations hold your station line, within its goal. Diable Avionics and Interstellar Imperium allow their stations at planets from Welcoming relations.
