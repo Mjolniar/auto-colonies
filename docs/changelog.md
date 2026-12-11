@@ -1,5 +1,10 @@
 # Patch notes
 
+## 0.3.72.3 - 2026-12-11
+
+- Credit reserve: Removed the 3,000,000 limit.
+- Credit reserve: Added -5M and +5M buttons.
+
 ## 0.3.72.2 - 2026-12-11
 
 - Special projects: Fixed Black Site projects not starting with their AI cores in Autopilot Storage. The cores a stage takes are moved into the Research Facility tab when the stage starts.

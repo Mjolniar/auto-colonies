@@ -117,10 +117,10 @@ public final class CAQuickSettings {
         return out;
     }
 
-    /** The credit reserve: four step buttons, then its value. */
+    /** The credit reserve: its step buttons, then its value. 0.3.72.3: -5M and +5M, for a reserve of any size. */
     static void reserve(TooltipMakerAPI t, CASettings s) {
         Color base = Misc.getBasePlayerColor(), dark = Misc.getDarkPlayerColor();
-        String[][] steps = {{"-500k", "--"}, {"-50k", "-"}, {"+50k", "+"}, {"+500k", "++"}};
+        String[][] steps = {{"-5M", "---"}, {"-500k", "--"}, {"-50k", "-"}, {"+50k", "+"}, {"+500k", "++"}, {"+5M", "+++"}};
         ButtonAPI first = null, prev = null;
         for (String[] st : steps) {
             ButtonAPI b = t.addButton(st[0], CASetupUI.PREFIX + "reserve:" + st[1], base, dark, Alignment.MID, CutStyle.TL_BR, 64f, BTN_H, first == null ? GAP : 0f);

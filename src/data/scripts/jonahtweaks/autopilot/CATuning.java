@@ -243,8 +243,11 @@ public final class CATuning {
     /** 0.3.17.9: the fleet limit in a calm system (CAFleetLimit.calm): your own patrols and spent defense fleets count down to it too. */
     public static final int FLEET_LIMIT_CALM = 20;
     public static final float FLEET_LIMIT_NEAR = 1500f;
-    /** 0.3.15.4: the most the Credit reserve can be (a 5,000,000 reserve over a player's credits stopped every build). */
-    public static final float RESERVE_MAX = 3000000f;
+    /**
+     * The most the Credit reserve can be. 0.3.15.4: 3,000,000 (a 5,000,000 reserve over a player's credits stopped every build).
+     * 0.3.72.3: the reserve is the player's to set, so this is only the largest number the settings field takes.
+     */
+    public static final float RESERVE_MAX = 2000000000f;
     /**
      * 0.3.13.0: Auto Colonies' own defense fleets without Nexerelin (CAOwnWar): the price per fleet point (Nexerelin's default
      * fleet request price), days a fleet defends before it goes home, and the fleet points your colonies can field at once
