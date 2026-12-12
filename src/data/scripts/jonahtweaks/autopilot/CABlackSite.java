@@ -27,7 +27,7 @@ public final class CABlackSite {
 
     static boolean broken = false;
 
-    static void reset() { broken = false; }
+    static void reset() { broken = false; needDay = Integer.MIN_VALUE; NEED_STEPS.clear(); }
 
     // ---------------- pure ----------------
 
@@ -74,6 +74,105 @@ public final class CABlackSite {
     static Class<?> cls(String name) throws Exception { return CARefl.type(name); }
 
     static Object mgr() throws Exception { return CARefl.invoke(CARefl.method(cls(CAProjects.MGR), "getInstance"), null); }
+
+    /** Pure (0.3.78.0): a selected project nobody started: Autopilot has no mark on it, and no stage is running, done, paid for or under way. */
+    static boolean unstarted(boolean marked, int attempted, boolean anyDone, boolean anyPaid, boolean anyProgress) {
+        return !marked && attempted == 0 && !anyDone && !anyPaid && !anyProgress;
+    }
+
+    static boolean unstarted(Object p) throws Exception {
+        Object att = CARefl.call(p, "getCurrentlyAttemptedStages");
+        boolean anyDone = false, paid = false, progress = false;
+        for (Object st : stages(p)) {
+            anyDone |= done(st);
+            paid |= Boolean.TRUE.equals(CARefl.call(st, "isPaidForStage"));
+            progress |= ((Number) CARefl.call(st, "getProgress")).floatValue() > 0f;
+        }
+        return unstarted(CAMark.at(STARTED + projectId(p)) != null, att instanceof Collection ? ((Collection<?>) att).size() : 0, anyDone, paid, progress);
+    }
+
+    // ---------------- 0.3.78.0: a building a project needs before it can start ----------------
+
+    /** Project, building: Vaults of Knowledge starts Exotic-Mass Repolarisation only with a Fuel Refinery under your control (CompoundSpecialProject.canDoProject). */
+    static final String[][] NEEDS = {{"aotd_compound_project", "aotd_fuel_refinery"}};
+    static int needDay = Integer.MIN_VALUE;
+    static final Map<String, List<CAPlan.Step>> NEED_STEPS = new HashMap<String, List<CAPlan.Step>>();
+
+    /** Pure: the colony that gets the building: one with the building it upgrades from, then one with a free industry slot, then the biggest, then by name. */
+    static int host(boolean[] hasBase, boolean[] freeSlot, int[] size, String[] name) {
+        int best = -1;
+        for (int i = 0; i < size.length; i++) {
+            if (best < 0) { best = i; continue; }
+            if (hasBase[i] != hasBase[best]) { if (hasBase[i]) best = i; continue; }
+            if (freeSlot[i] != freeSlot[best]) { if (freeSlot[i]) best = i; continue; }
+            if (size[i] != size[best]) { if (size[i] > size[best]) best = i; continue; }
+            if (name[i].compareTo(name[best]) < 0) best = i;
+        }
+        return best;
+    }
+
+    /** The colony's step for a building a discovered project needs and you don't have (CAPlan.build). Worked out once a day. */
+    static List<CAPlan.Step> stepsFor(MarketAPI m) {
+        if (m == null || broken) return Collections.emptyList();
+        int today = CATime.today();
+        if (today != needDay) {
+            needDay = today;
+            NEED_STEPS.clear();
+            try { needs(); }
+            catch (Throwable t) { NEED_STEPS.clear(); CADiagnostics.LOG.warn(CADiagnostics.TAG + "special project buildings not planned today", t); }
+        }
+        List<CAPlan.Step> l = NEED_STEPS.get(m.getId());
+        return l == null ? Collections.<CAPlan.Step>emptyList() : l;
+    }
+
+    static void needs() throws Exception {
+        if (CAData.settings().projectAsks != 0 || !Global.getSettings().getModManager().isModEnabled(CAHypershunt.MOD)) return;
+        Object mgr = mgr();
+        if (mgr == null) return;
+        List<MarketAPI> mine = new ArrayList<MarketAPI>();
+        for (MarketAPI m : Misc.getPlayerMarkets(false)) if (CAStores.holds(m) && CAData.get().colony(m.getId()).mode != CAData.Mode.OFF) mine.add(m);
+        if (mine.isEmpty()) return;
+        for (String[] need : NEEDS) {
+            com.fs.starfarer.api.loading.IndustrySpecAPI sp = CAPlan.spec(need[1]);
+            Object p = CARefl.invoke(CARefl.method(cls(CAProjects.MGR), "getProject", String.class), mgr, need[0]);
+            if (sp == null || p == null || !Boolean.TRUE.equals(CARefl.call(p, "wasEverDiscovered"))
+                    || ((Number) CARefl.call(p, "getCountOfCompletion")).intValue() > 0) continue;
+            boolean have = false;
+            for (MarketAPI m : Misc.getPlayerMarkets(false)) if (m.hasIndustry(need[1])) have = true;
+            if (have) continue;
+            String base = sp.getDowngrade();
+            int n = mine.size();
+            boolean[] hasBase = new boolean[n], free = new boolean[n];
+            int[] size = new int[n];
+            String[] name = new String[n];
+            for (int i = 0; i < n; i++) {
+                MarketAPI m = mine.get(i);
+                hasBase[i] = base != null && m.hasIndustry(base);
+                free[i] = CABuild.freeSlots(m) > 0;
+                size[i] = m.getSize();
+                name[i] = String.valueOf(m.getName());
+            }
+            MarketAPI h = mine.get(host(hasBase, free, size, name));
+            List<CAPlan.Step> l = NEED_STEPS.get(h.getId());
+            if (l == null) { l = new ArrayList<CAPlan.Step>(); NEED_STEPS.put(h.getId(), l); }
+            l.add(new CAPlan.Step(CAPlan.Kind.BUILD, need[1], CAWorldPlanner.industryName(need[1]) + " (the " + projectName(p) + " project needs one)"));
+        }
+    }
+
+    /** 0.3.78.0: a commodity in a colony's normal Storage. The cores sat there and no stage counted them. */
+    static int stored(MarketAPI m, String id) {
+        try { com.fs.starfarer.api.campaign.CargoAPI c = Misc.getStorageCargo(m); return c == null ? 0 : (int) c.getCommodityQuantity(id); }
+        catch (Throwable t) { return 0; }
+    }
+
+    static int storedElsewhere(MarketAPI not, String id) {
+        int n = 0;
+        for (MarketAPI m : Misc.getPlayerMarkets(false)) if (m != not) n += stored(m, id);
+        return n;
+    }
+
+    /** Pure: {from Autopilot Storage, from normal Storage} for n taken, Autopilot Storage first. */
+    static int[] split(int n, int autopilot) { int a = Math.max(0, Math.min(n, autopilot)); return new int[]{a, Math.max(0, n - a)}; }
 
     /** A colony with a working Black Site, or null. */
     static MarketAPI blackSite() {
@@ -175,8 +274,9 @@ public final class CABlackSite {
             int in = inTabs(id);
             if (in >= amount) continue;
             if (tab == null || tab.getCargo() == null) return NO;
-            int here = (int) CAStores.count(CAStores.of(tab.getMarket()), id);
-            int[] p = supplyPlan(amount, in, here, (int) CAStores.count(id) - here, CAStores.inTransit(id, tab.getMarket().getId()));
+            int own = (int) CAStores.count(CAStores.of(tab.getMarket()), id);
+            int here = own + stored(tab.getMarket(), id);   // 0.3.78.0: normal Storage too, here and at the other colonies
+            int[] p = supplyPlan(amount, in, here, (int) CAStores.count(id) - own + storedElsewhere(tab.getMarket(), id), CAStores.inTransit(id, tab.getMarket().getId()));
             if (p == null) return NO;
             ids.add(id); plans.add(p);
             ready &= p[2] == 1;
@@ -185,7 +285,9 @@ public final class CABlackSite {
             if (what >= 1) for (int i = 0; i < ids.size(); i++) {
                 int n = plans.get(i)[0];
                 if (n <= 0) continue;
-                CAStores.of(tab.getMarket()).removeCommodity(ids.get(i), n);
+                int[] from = split(n, (int) CAStores.count(CAStores.of(tab.getMarket()), ids.get(i)));
+                if (from[0] > 0) CAStores.of(tab.getMarket()).removeCommodity(ids.get(i), from[0]);
+                if (from[1] > 0) Misc.getStorageCargo(tab.getMarket()).removeCommodity(ids.get(i), from[1]);
                 tab.getCargo().addCommodity(ids.get(i), n);
             }
             return READY;
@@ -201,6 +303,12 @@ public final class CABlackSite {
             if (st.market == null || st.market.getId().equals(to.getId())) continue;
             int k = Math.min(n, (int) CAStores.count(st.cargo, id));
             if (k > 0 && CAStores.ship(st.market, to, id, null, k, why)) n -= k;
+        }
+        for (MarketAPI m : CAStores.byDistance(Misc.getPlayerMarkets(false), to)) {   // 0.3.78.0: then their normal Storage
+            if (n <= 0) break;
+            if (m == to || m.getPrimaryEntity() == null) continue;
+            int k = Math.min(n, stored(m, id));
+            if (k > 0 && CAStores.ship(Misc.getStorageCargo(m), m.getPrimaryEntity(), m.getId(), m.getName() + "'s Storage", to, id, null, k, why)) n -= k;
         }
     }
 
@@ -325,7 +433,10 @@ public final class CABlackSite {
         Object mgr = mgr();
         if (mgr == null) return;
         Object cur = CARefl.call(mgr, "getCurrentlyOnGoingProject");
-        if (cur != null) { CAApprovals.dropLive("project:", null); next(s, mgr, cur, site); return; }
+        // 0.3.78.0: a project picked on the Black Site's screen whose first stage never started ran nothing and held every
+        // other project (AI Algorithm Analysis, selected for two years). It is picked up like one that was never selected
+        boolean takeOver = cur != null && unstarted(cur);
+        if (cur != null && !takeOver) { CAApprovals.dropLive("project:", null); next(s, mgr, cur, site); return; }
         if (!CANeeds.lineMet(s) || CANeeds.get() == null) return;
         Object best = null;
         Stage bestStage = null;
@@ -361,7 +472,7 @@ public final class CABlackSite {
                 continue;
             }
             if (CAApprovals.reserveGate(st.credits) != null || !CAItems.canMove(s, st.credits)) continue;
-            if (best == null || better(shortGoods.size(), st.credits, bestShort.size(), bestStage.credits)) { best = p; bestStage = st; bestShort = shortGoods; }
+            if (best == null || p == cur || (best != cur && better(shortGoods.size(), st.credits, bestShort.size(), bestStage.credits))) { best = p; bestStage = st; bestShort = shortGoods; }   // 0.3.78.0: the one selected there first
         }
         if (best == null) return;
         if (autoStart(s.researchMode)) {   // 0.3.71.0: Research on Auto: it starts, the way research does
@@ -404,7 +515,8 @@ public final class CABlackSite {
             Object mgr = mgr();
             MarketAPI site = blackSite();
             if (mgr == null || site == null) return "There's no working Black Site";
-            if (CARefl.call(mgr, "getCurrentlyOnGoingProject") != null) return "A project is already running at the Black Site";
+            Object cur = CARefl.call(mgr, "getCurrentlyOnGoingProject");
+            if (cur != null && !unstarted(cur)) return "A project is already running at the Black Site";   // 0.3.78.0
             Object p = CARefl.invoke(CARefl.method(cls(CAProjects.MGR), "getProject", String.class), mgr, id);
             if (p == null) return "That project is gone";
             Stage st = nextStage(p);

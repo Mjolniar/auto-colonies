@@ -182,7 +182,7 @@ public class CAResearch {
          * Auto may start it: it costs databanks, AI cores (from Autopilot Storage) and colony items it may spend (spendable),
          * nothing else. 0.3.9.1 (H C1, C2): databanksOnly() removed (no caller); comment matches the code.
          */
-        boolean autoOk() { for (String k : items.keySet()) if (!DATABANK.equals(k) && !CORE_VALUE.containsKey(k) && !spendable(k)) return false; return true; }
+        boolean autoOk() { for (String k : items.keySet()) if (!DATABANK.equals(k) && !CORE_VALUE.containsKey(k) && !spendable(k) && !goods(k)) return false; return true; }
         int databanks() { Integer n = items.get(DATABANK); return n == null ? 0 : n; }
         /** What its AI cores are worth, counted as part of its cost. */
         float coreCost() { float v = 0f; for (Map.Entry<String, Integer> e : items.entrySet()) { Float c = CORE_VALUE.get(e.getKey()); if (c != null) v += c * e.getValue(); } return v; }
@@ -270,6 +270,12 @@ public class CAResearch {
 
     /** A colony item (any special item that isn't an AI core), as opposed to a commodity. */
     static boolean colonyItem(String id) { return !CORE_VALUE.containsKey(id) && !isCommodity(id); }
+
+    /** 0.3.78.0: goods a tech costs (Industrial Evolution's Rare Parts): Auto spends them like databanks. They read as colony items, so Auto left seven techs to you. */
+    static boolean goods(String id) { return isCommodity(id) && !DATABANK.equals(id) && !CORE_VALUE.containsKey(id); }
+
+    /** 0.3.78.0: taken from normal Storage too: databanks and spendable items as before, and now AI cores and goods. */
+    static boolean fromStorage(String id) { return DATABANK.equals(id) || spendable(id) || CORE_VALUE.containsKey(id) || goods(id); }
 
     static boolean spendable(String id) { return (spendItems && SPENDABLE.contains(id)) || (itemMode > 0 && colonyItem(id)); }
 
@@ -959,7 +965,7 @@ public class CAResearch {
             String id = e.getKey();
             float have = ((Number) CARefl.invoke(itemCount, mgr, id)).floatValue() + CAStores.count(id) + CAStores.inTransit(id, null)
                     + (DATABANK.equals(id) ? colonyDatabanks() + fleetDatabanks() : spendable(id) ? colonyCount(id)
-                    + (itemMode == 2 && colonyItem(id) ? installedCount(id) : 0f) : 0f);
+                    + (itemMode == 2 && colonyItem(id) ? installedCount(id) : 0f) : fromStorage(id) ? colonyCount(id) : 0f);   // 0.3.78.0: cores and goods in normal Storage
             if (have < e.getValue()) return false;
         }
         return true;
@@ -1095,7 +1101,7 @@ public class CAResearch {
             if (need <= 0) continue;
             // at the facility's colony: straight in
             need -= planFrom(parts, id, need, count(local, id), local, null, null, null, null);
-            if (need > 0 && (DATABANK.equals(id) || spendable(id))) need -= planFrom(parts, id, need, count(localStorage, id), localStorage, null, null, null, null);
+            if (need > 0 && fromStorage(id)) need -= planFrom(parts, id, need, count(localStorage, id), localStorage, null, null, null, null);
             if (need > 0 && itemMode == 2 && colonyItem(id)) need -= planFrom(parts, id, need, buildingCount(id, f), tab, null, null, null, f);
             if (need > 0 && DATABANK.equals(id) && fleetHere) need -= planFrom(parts, id, need, count(fleet.getCargo(), id), fleet.getCargo(), null, null, null, null);
             if (need <= 0) continue;
@@ -1110,7 +1116,7 @@ public class CAResearch {
                 if (sto.market == f) continue;
                 need -= planFrom(parts, id, need, count(sto.cargo, id), sto.cargo, sto.market.getPrimaryEntity(), sto.market.getId(), sto.market.getName() + "'s Autopilot Storage", null);
             }
-            if (need > 0 && (DATABANK.equals(id) || spendable(id))) for (MarketAPI m : CAStores.byDistance(Misc.getPlayerMarkets(false), f)) {
+            if (need > 0 && fromStorage(id)) for (MarketAPI m : CAStores.byDistance(Misc.getPlayerMarkets(false), f)) {
                 if (need <= 0) break;
                 if (m == f) continue;
                 CargoAPI c = Misc.getStorageCargo(m);

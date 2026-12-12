@@ -1,5 +1,13 @@
 # Patch notes
 
+## 0.3.78.0 - 2026-12-11
+
+- Black Site: A project selected at the Black Site whose first stage never started is taken over. With Research on Auto it starts. Otherwise it is offered as a decision.
+- Black Site: Project stages take AI cores from normal Storage too, at the facility's colony or shipped from other colonies. Autopilot Storage is used first.
+- Black Site: A Fuel Refinery is planned at one colony while Exotic-Mass Repolarisation is discovered, not done, and you have none.
+- Research: Techs take AI cores from normal Storage too.
+- Research: Auto starts techs that cost goods such as Rare Parts, from Autopilot Storage and normal Storage.
+
 ## 0.3.77.0 - 2026-12-11
 
 - Story mode: Changed each managed colony to 2 bandwidth and each colony added to the Autarch administrator to 10. Each one bought cost 3 and 5 more than the last.
