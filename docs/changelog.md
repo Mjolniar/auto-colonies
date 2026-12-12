@@ -1,5 +1,11 @@
 # Patch notes
 
+## 0.3.78.1 - 2026-12-11
+
+- Fleet limit: Your Nexerelin defense fleets in a system are kept to 4, plus enough to beat a threat's fleet points by a quarter. The rest fly back to their colony.
+- War fleets: A defense ordered for a high threat, a coming crisis or a standing guard is at most 900 fleet points, 1,350 while spending freely. It was a fifth of your fleet request capacity.
+- War fleets: A defense ordered against hostiles in the system is sized to beat them by a quarter.
+
 ## 0.3.78.0 - 2026-12-11
 
 - Black Site: A project selected at the Black Site whose first stage never started is taken over. With Research on Auto it starts. Otherwise it is offered as a decision.

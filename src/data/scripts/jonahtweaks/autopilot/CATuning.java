@@ -226,7 +226,7 @@ public final class CATuning {
     /** Share of Nexerelin's fleet request capacity kept for emergencies: normally, and while spending freely (CAWar, 0.2.35.0). */
     public static final float WAR_RESERVE = 0.4f, WAR_RICH_RESERVE = 0.1f;
     /** While spending freely, war fleets are this much bigger and this many start a day (CAWar). */
-    public static final float WAR_RICH_SIZE = 1.5f;
+    public static final float WAR_RICH_SIZE = 1.5f, WAR_GUARD_MAX_FP = 900f;
     public static final int WAR_RICH_PER_DAY = 3;
     /** Smallest fleet CAWar requests, in fleet points. */
     public static final float WAR_MIN_FP = 100f;

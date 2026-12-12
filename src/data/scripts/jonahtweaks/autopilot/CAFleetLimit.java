@@ -243,6 +243,29 @@ public final class CAFleetLimit {
             for (String st : PATROL_STATS) m.getStats().getDynamic().getMod(st).unmodifyFlat(PATROL_MOD);
     }
 
+    // ---------------- 0.3.78.1: your Nexerelin defense fleets ----------------
+    // A defense request is split by Nexerelin into fleets of about 150 fleet points that stay at the colony 150 days. They
+    // are war fleets, so nothing above sent them home: a 4,320-point order left 22 fleets at Enigma III for eight months.
+
+    static final String DEFENSE_TYPE = "nex_defenseFleet";
+    static final int DEFENSE_KEEP = 4;
+    static final float DEFENSE_FLEET_FP = 150f;
+
+    /** Pure: the defense fleets a system keeps: DEFENSE_KEEP, plus enough to beat the threat's fleet points by a quarter. */
+    static int defenseKept(float threatFP) {
+        return DEFENSE_KEEP + (threatFP > 0f ? (int) Math.ceil(threatFP * 1.25f / DEFENSE_FLEET_FP) : 0);
+    }
+
+    /** Pure: one of your faction's Nexerelin defense fleets that may go home: not a station, not in a fight. */
+    static boolean ownDefense(boolean own, String type, boolean battle, boolean station) {
+        return own && !station && !battle && DEFENSE_TYPE.equals(type);
+    }
+
+    static boolean ownDefense(CampaignFleetAPI f) {
+        return ownDefense(f.getFaction() != null && Factions.PLAYER.equals(f.getFaction().getId()), f.getMemoryWithoutUpdate().getString("$fleetType"),
+                f.getBattle() != null, f.isStationMode());
+    }
+
     static boolean sentHome(CampaignFleetAPI f) { return f.getMemoryWithoutUpdate().getBoolean(SENT); }
 
     /**
@@ -275,13 +298,15 @@ public final class CAFleetLimit {
         int allowed = Math.round(keep[0]), had = capPatrols(sys, allowed);
         int lim = limit(calm);
         Map<CampaignFleetAPI, MarketAPI> routed = new HashMap<CampaignFleetAPI, MarketAPI>();
+        Map<CampaignFleetAPI, RouteManager.RouteData> byFleet = new HashMap<CampaignFleetAPI, RouteManager.RouteData>();   // 0.3.78.1
         for (RouteManager.RouteData r : RouteManager.getInstance().getRoutesInLocation(sys))
-            if (r.getActiveFleet() != null) routed.put(r.getActiveFleet(), r.getMarket());
+            if (r.getActiveFleet() != null) { routed.put(r.getActiveFleet(), r.getMarket()); byFleet.put(r.getActiveFleet(), r); }
         final boolean here = player != null && player.getContainingLocation() == sys;
         List<CampaignFleetAPI> first = new ArrayList<CampaignFleetAPI>(), second = new ArrayList<CampaignFleetAPI>(), third = new ArrayList<CampaignFleetAPI>(),
-                patrols = new ArrayList<CampaignFleetAPI>();
+                patrols = new ArrayList<CampaignFleetAPI>(), guards = new ArrayList<CampaignFleetAPI>();
         for (CampaignFleetAPI f : sys.getFleets()) {
             if (f.isPlayerFleet() || sentHome(f)) continue;
+            if (ownDefense(f)) { guards.add(f); continue; }   // 0.3.78.1
             int r = rank(f, routed.keySet());
             if (r == 1) first.add(f); else if (r == 2) second.add(f);
             else if (ownRank(f, routed.keySet(), true) == 3 && f.getMemoryWithoutUpdate().getBoolean("$isPatrol") && routed.containsKey(f)) patrols.add(f);   // 0.3.18.2
@@ -296,6 +321,7 @@ public final class CAFleetLimit {
         Collections.sort(second, far);
         Collections.sort(third, far);
         Collections.sort(patrols, far);
+        Collections.sort(guards, far);
         float[] w = WEEK.get(sys.getId());
         if (w == null) { w = new float[]{0f, 0f, 0f, 0f, 0f, now}; WEEK.put(sys.getId(), w); }
         // 0.3.18.2: your patrols past what the threat needs go home, whatever the system's count
@@ -304,6 +330,17 @@ public final class CAFleetLimit {
             CampaignFleetAPI f = patrols.get(i);
             if (!home(f, sourceOf(f, routed, sys), here && Misc.getDistance(f, player) < NEAR)) w[4]++;
             w[2]++;
+        }
+        // 0.3.78.1: your Nexerelin defense fleets past what the threat needs go home, whatever the system's count. One that
+        // flies back is taken off its route first, so the defense's own orders don't turn it around
+        int extraGuards = Math.max(0, guards.size() - defenseKept(threat));
+        for (int i = 0; i < extraGuards; i++) {
+            CampaignFleetAPI f = guards.get(i);
+            boolean near = here && Misc.getDistance(f, player) < NEAR;
+            MarketAPI to = sourceOf(f, routed, sys);
+            if (near && to != null && byFleet.get(f) != null) RouteManager.getInstance().removeRoute(byFleet.get(f));
+            if (!home(f, to, near)) w[4]++;
+            w[3]++;
         }
         List<CampaignFleetAPI> rest = new ArrayList<CampaignFleetAPI>(patrols.subList(extraPatrols, patrols.size()));
         int extra = over(count(sys), lim);

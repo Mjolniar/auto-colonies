@@ -96,6 +96,14 @@ public class CADefense {
         return hostileFP(sys) > Math.max(150f, CAItems.defenseFP(m) + CASiege.friendlyFP(sys));   // 0.3.9.0: CASiege's, the same test
     }
 
+    /** 0.3.78.1: the defense a real threat at the colony's system needs (CAOwnWar.need); 0 with none. */
+    static float needAt(MarketAPI m) {
+        StarSystemAPI sys = m == null ? null : m.getStarSystem();
+        if (sys == null) return 0f;
+        GenericRaidFGI g = raidGroup(sys);
+        return CAOwnWar.need(g == null ? 0f : groupFP(g), raidIntel(sys), hostileFP(sys), CAItems.defenseFP(m) + CASiege.friendlyFP(sys));
+    }
+
     /** A defense fleet of yours is on its way to or at the colony's system. 0.3.0.9: yours only (requested by you, or of your faction). */
     static boolean defenseUnderWay(MarketAPI m) {
         for (IntelInfoPlugin i : Global.getSector().getIntelManager().getIntel(DefenseFleetIntel.class)) {

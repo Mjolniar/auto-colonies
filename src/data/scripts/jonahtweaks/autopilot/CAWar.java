@@ -737,12 +737,19 @@ public class CAWar {
     static boolean reliefRecent(CAData d, MarketAPI m) { return daysSince(d, CAWarPolicy.RELIEF + ":" + m.getId()) < RELIEF_DAYS; }
 
     /**
+     * Pure (0.3.78.1): the size of a defense ordered before anything is there (threat high, a crisis coming, a standing
+     * guard): a fifth of the fleet request capacity, at most WAR_GUARD_MAX_FP. It was the fifth alone: 4,320 and 5,140
+     * points at a capacity over 21,000, which Nexerelin split into 20 to 30 fleets at one colony.
+     */
+    static float guardWant(float capacity) { return Math.max(MIN_FP * 1.5f, Math.min(0.2f * capacity, CATuning.WAR_GUARD_MAX_FP)); }
+
+    /**
      * 2. Proactive defense (Defend): threat high or a crisis coming, before anything arrives. 0.3.0.0 (03 F10): paid as an
      * emergency only for a real attack on the system; otherwise as guard (military rung, budget), once per system every 45 days.
      */
     static void proactive(Pass p, List<MarketAPI> managed) {
         Set<MarketAPI> crisis = CACrisis.targets();
-        float want = Math.max(MIN_FP * 1.5f, 0.2f * p.mgr.getFleetRequestCapacity());
+        float want = guardWant(p.mgr.getFleetRequestCapacity());
         for (MarketAPI m : managed) {
             if (p.left <= 0) break;
             StarSystemAPI sys = m.getStarSystem();
@@ -752,7 +759,7 @@ public class CAWar {
             if (!real && daysSince(p.d, key) < CAWarPolicy.DEFENSE_COOLDOWN_DAYS) continue;
             if (!real && CAFleetLimit.full(sys)) continue;   // 0.3.16.5: a full system gets only emergencies
             String why = real ? "hostiles at the system" : crisis.contains(m) ? "crisis coming" : "threat high";
-            String w = send(p.d, p.s, p.mgr, CAWarPolicy.DEFENSE, real ? CAWarPolicy.EMERGENCY : CAWarPolicy.GUARD, m, want, p.rich, why, key);
+            String w = send(p.d, p.s, p.mgr, CAWarPolicy.DEFENSE, real ? CAWarPolicy.EMERGENCY : CAWarPolicy.GUARD, m, real ? Math.max(want, CADefense.needAt(m)) : want, p.rich, why, key);   // 0.3.78.1
             if (w == null) p.went();
             else p.waiting.add("defense at " + m.getName() + " (" + waitText(w) + ")");
         }
@@ -901,7 +908,7 @@ public class CAWar {
     /** 10. Rich only: a standing defense fleet at every colony without one, biggest first, once per system every 45 days. */
     static void standingGuard(Pass p, List<MarketAPI> managed) {
         if (!p.rich || p.left <= 0) { CARich.wantFleets(0f); return; }   // 0.3.0.0 (C3 fix): no guard due for the Military rung to hold
-        float want = Math.max(MIN_FP * 1.5f, 0.2f * p.mgr.getFleetRequestCapacity());
+        float want = guardWant(p.mgr.getFleetRequestCapacity());
         float due = 0f;   // 0.3.0.0 (C3 fix): price and fee of the first guard that waits for credits (CARich.wantFleets)
         List<MarketAPI> byBig = new ArrayList<MarketAPI>(managed);
         Collections.sort(byBig, new Comparator<MarketAPI>() {
