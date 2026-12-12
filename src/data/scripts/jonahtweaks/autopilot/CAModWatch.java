@@ -298,8 +298,9 @@ public class CAModWatch {
             for (MarketAPI m : mine) {
                 if (!CAOmega.governs(m)) continue;
                 int max = Misc.getMaxMarketSize(m);
-                ch.add(max >= 15 || m.hasCondition("aotd_archeo_site") ? "PASS" : "WARN", m.getName() + " (size " + m.getSize() + "): Omega core administrator. "
-                        + "Size limit " + max + (max >= 15 ? "" : ". Colonial Hypergrowth promises 15"));
+                boolean fixed = CAHypershunt.is(m);   // 0.3.79.2: a Coronal Hypershunt colony's size is the megastructure's (one read -2)
+                ch.add(max >= 15 || fixed || m.hasCondition("aotd_archeo_site") ? "PASS" : "WARN", m.getName() + " (size " + m.getSize() + "): Omega core administrator. "
+                        + (fixed ? "Size set by the Coronal Hypershunt" : "Size limit " + max + (max >= 15 ? "" : ". Colonial Hypergrowth promises 15")));
                 if (CAItems.inspected().contains(m)) ch.add("WARN", "a Hegemony inspection is coming for " + m.getName() + "'s Omega administrator");
             }
             if (Global.getSettings().getModManager().isModEnabled("Planetace_AstralAscension"))

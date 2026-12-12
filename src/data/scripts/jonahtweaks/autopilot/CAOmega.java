@@ -34,6 +34,28 @@ import java.util.*;
  * the mod ids, condition ids and the administrator plugin come through the game's own API.
  */
 public class CAOmega {
+    /**
+     * 0.3.79.2: buildings that rebuild their output lines on every refresh (Roider Union 2.3.2's DivesController clears its
+     * supply in unapply), so Omega Core Everywhere's x2 never stays on them. One save had Omega cores in three Roider Dives
+     * and a Union HQ, each at double upkeep with no doubled output.
+     */
+    static final Set<String> NO_X2 = new HashSet<String>(Arrays.asList("roider_dives", "roider_union_hq"));
+
+    /** 0.3.79.2: an Omega core in one of NO_X2 at an Auto colony goes to its Autopilot Storage, one a day; the next day's step places it. */
+    static boolean takeBack(CAData d, List<MarketAPI> markets) {
+        for (MarketAPI m : markets) {
+            CAData.Colony c = d.colony(m.getId());
+            for (Industry ind : m.getIndustries()) {
+                if (!NO_X2.contains(ind.getId()) || !CORE.equals(ind.getAICoreId()) || c.locks.contains(ind.getId())) continue;
+                ind.setAICoreId(null);
+                CAStores.of(m).addCommodity(CORE, 1f);
+                CALog.did(m.getName() + ": Omega core moved from " + ind.getCurrentName() + " to Autopilot Storage. Omega Core Everywhere's x2 output doesn't hold there.");
+                return true;
+            }
+        }
+        return false;
+    }
+
     public static final String CORE = "omega_core";
     static final String OCE = "omega_core_everywhere", AAR = "astral_ascension_renewed";
 
@@ -123,6 +145,7 @@ public class CAOmega {
     static float[] buildingFx(MarketAPI m, Industry ind, Map<String, Integer> deficit, String[] why) {
         float[] fx = new float[7];
         String id = ind.getId();
+        if (NO_X2.contains(id)) return null;   // 0.3.79.2
         float gross = Math.max(0f, m.getGrossIncome());
         if (id.equals("population") || id.equals("aotd_capital_complex")) {
             if (m.getSize() >= Misc.getMaxMarketSize(m)) return null;
@@ -178,6 +201,8 @@ public class CAOmega {
             if ("alpha_core".equals(cur) || "beta_core".equals(cur)) up /= 0.75f;
             fx[0] -= up * 2f - ind.getUpkeep().getModifiedValue();
             why[0] = "output x2 from half the inputs, upkeep x2";
+            // 0.3.79.2: Omega Core Everywhere doubles a Variable Assembler's batches; its output lines are rebuilt on every refresh
+            if (id.equals("IndEvo_AdAssem") || id.equals("IndEvo_AdManuf")) why[0] = "batches x2, upkeep x2";
         }
         return fx;
     }
@@ -226,6 +251,7 @@ public class CAOmega {
     static boolean run(CAData d, CASettings s, List<MarketAPI> markets) {
         if (!enabled()) return false;
         warnInspections(markets);
+        if (buildingEffects() && takeBack(d, markets)) return true;   // 0.3.79.2
         if (CAStores.count(CORE) < 1f) return false;
         String none = CAItems.noInspections();
         Set<MarketAPI> frozen = CAItems.inspected();

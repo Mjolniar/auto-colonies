@@ -50,7 +50,15 @@ public class CACalibrate {
             d.calUpN().clear();
             d.calVersion = 4;
         }
+        if (d.calVersion < 5) {   // 0.3.79.2: 5, output read without the colony's supply bonus, so the old output factors go
+            d.calOut().clear();
+            d.calOutN().clear();
+            d.calVersion = 5;
+        }
     }
+
+    /** Pure, 0.3.79.2: a supply line's units without the colony's supply bonus, which the game adds to every line the building makes. */
+    static int netUnits(int modified, int bonus) { return modified <= 0 ? 0 : Math.max(0, modified - Math.max(0, bonus)); }
 
     /** Weekly: reads every clean building at every colony. */
     public static void run(float now) {
@@ -74,12 +82,18 @@ public class CACalibrate {
                     if (pred > 100f && act > 0f) sample(d.calUp(), d.calUpN(), id, act / pred);
                     if (!CAEngine.estimated(id)) continue;
                     if (CARatHub.has(id)) continue;   // 0.3.10.0: its live output follows expeditions coming and going; the model is the steady state
+                    if ("roider_union_hq".equals(id)) continue;   // 0.3.79.2: its estimate is the step up from Roider Dives, not the whole building
                     CAEngine.Pick p = new CAEngine.Pick();
                     p.id = id; p.name = id; p.recording = true;
                     if (!CAEngine.estimate(m, id, p, deficit)) continue;
                     int predU = 0, actU = 0;
                     for (Integer u : p.supplied.values()) predU += Math.max(0, u);
-                    for (MutableCommodityQuantity q : ind.getAllSupply()) actU += Math.max(0, q.getQuantity().getModifiedInt());
+                    // 0.3.79.2: like with like: the estimate has no supply bonus (administrator, research, Domain forge), and a line
+                    // it leaves out (a Secondary Drydocks line that adds nothing next to a forge) isn't counted
+                    int bonus = 0;
+                    try { bonus = ind.getSupplyBonus().getModifiedInt(); } catch (Throwable ignored) { }
+                    for (MutableCommodityQuantity q : ind.getAllSupply())
+                        if (p.supplied.containsKey(q.getCommodityId())) actU += netUnits(q.getQuantity().getModifiedInt(), bonus);
                     if (predU > 0 && actU > 0) sample(d.calOut(), d.calOutN(), id, actU / (float) predU);
                 } catch (Throwable t) {
                     CAStep.warn("calibration", "calibration reading failed for " + ind.getId() + " at " + m.getName(), t);   // 0.3.0.0 (07 M8): one trace, then a short line weekly

@@ -1,5 +1,12 @@
 # Patch notes
 
+## 0.3.79.2 - 2026-12-12
+
+- Calibration: Fixed estimate corrections counting the colony's supply bonus as building output. Roider Dives and Secondary Drydocks read about double. Output corrections start over.
+- Calibration: Union HQ is not calibrated. Lines an estimate leaves out are not counted.
+- Omega cores: Roider Dives and Union HQ get no Omega core. Omega Core Everywhere's x2 output does not hold on them. Omega cores already in them move to Autopilot Storage and are placed elsewhere.
+- Mod watch: Fixed false warnings for Omega cores in Variable Assemblers and for an Omega administrator at a Coronal Hypershunt colony.
+
 ## 0.3.79.1 - 2026-12-11
 
 - Stations: Fixed a loop where a Stella Castellum was converted to the chosen station line's star fortress, upgraded to a Stella Castellum and converted again. Station line conversion skips a station whose tier is above the line's highest station.
