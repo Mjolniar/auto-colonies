@@ -79,6 +79,18 @@ public final class CAStationConvert {
         return st;
     }
 
+    /**
+     * Pure, 0.3.79.1: a conversion never lowers a station's tier. A Stella Castellum or Star Citadel (tier 4) stays where
+     * the line stops at a star fortress: converting it gave CAStationTier4 a tier 3 station to upgrade again, a loop of
+     * 2,550,000 credits a round.
+     */
+    static boolean lowers(int fromTier, int toTier) { return toTier < fromTier; }
+
+    static boolean lowers(Industry st, List<String> chain) {
+        String to = target(CAPlan.stationTier(st.getSpec()), chain);
+        return to != null && lowers(CAPlan.stationTier(st.getSpec()), CAPlan.stationTier(CAPlan.spec(to)));
+    }
+
     /** The line's station a station of this tier becomes, or null when the line has none at or under the tier. */
     static String target(int tier, List<String> chain) {
         int[] tiers = new int[chain.size()];
@@ -187,6 +199,7 @@ public final class CAStationConvert {
             MarketAPI m = Global.getSector().getEconomy().getMarket(k.substring(MARK.length()));
             Industry st = m == null || !m.isPlayerOwned() ? null : station(m);
             if (st == null || chain.contains(st.getId())) CAMark.clear(k);   // the colony or its station is gone, or it's on the line now
+            else if (lowers(st, chain)) { CAMark.clear(k); CABudget.refund(s, m.getId(), COST); }   // 0.3.79.1: a paid one that would lower the tier is called off, its price returned
             else running.add(m.getId());
         }
         for (MarketAPI m : Misc.getPlayerMarkets(false)) {
@@ -196,6 +209,7 @@ public final class CAStationConvert {
             if (d.colony(m.getId()).locks.contains(st.getId())) continue;   // 0.3.73.1: a station you locked is yours
             String to = target(CAPlan.stationTier(st.getSpec()), chain);
             if (to == null || !open(m, to)) continue;   // 0.3.73.1
+            if (lowers(st, chain)) continue;   // 0.3.79.1
             String key = MARK + m.getId();
             Long at = CAMark.at(key);
             boolean others = !running.isEmpty() && !running.contains(m.getId());

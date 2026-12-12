@@ -170,7 +170,10 @@ public class CAMegastructures {
 
     // ---------------- Nidavelir ----------------
 
-    /** Nexus Core manpower: one more point while its inputs are fully supplied, fewer while short. */
+    /**
+     * Nexus Core manpower: one more point a day while its inputs are fully supplied, one fewer a day while short.
+     * 0.3.79.1: one point (was the whole computed shortfall, which put it at 0 for 30 days about once a month).
+     */
     static Map<String, Integer> nidTarget(Mega g, Map<String, Integer> now, CAData.Colony c) throws Exception {
         Map<String, Integer> t = new LinkedHashMap<String, Integer>();
         CAHypershunt.Section nx = g.sections.get(NEXUS);
@@ -184,7 +187,7 @@ public class CAMegastructures {
             if (com != null && com.getDeficitQuantity() > 0) worst = Math.max(worst, (int) Math.ceil(com.getDeficitQuantity() / (float) perPoint[i]));
         }
         int want;
-        if (worst > 0) want = cur - worst;
+        if (worst > 0) want = cur - 1;
         else if (c.megaHold != 0L && Global.getSector().getClock().getElapsedDaysSince(c.megaHold) < 30f) want = cur;   // 0.3.0.0 (A1 fix): a real stamp is negative; 0 is never
         else want = cur + 1;
         t.put("nexus", Math.max(0, Math.min(Math.min(MAX_NEXUS, pool), want)));

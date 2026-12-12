@@ -1,5 +1,10 @@
 # Patch notes
 
+## 0.3.79.1 - 2026-12-11
+
+- Stations: Fixed a loop where a Stella Castellum was converted to the chosen station line's star fortress, upgraded to a Stella Castellum and converted again. Station line conversion skips a station whose tier is above the line's highest station.
+- Nidavelir Complex: Fixed Nexus Core manpower dropping to 0 about once a month. A shortage lowers it one point a day.
+
 ## 0.3.79.0 - 2026-12-11
 
 - Station refits: Removed. Auto Colonies makes no weapon, wing or hullmod changes on stations.
