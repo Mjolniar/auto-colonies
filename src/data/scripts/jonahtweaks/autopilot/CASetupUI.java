@@ -112,7 +112,6 @@ public class CASetupUI {
         s.disableRepa = false;
         s.settlementMode = 2;   // Auto: founds RAT's settlement only once a site clears the income threshold
         s.objectiveMode = 0;    // Auto: comm relays, nav buoys and sensor arrays at stable locations (0.2.40.0)
-        s.augmentMode = 0;
         s.contractMode = 1;     // Auto: only contracts with 15% to spare that beat exporting
         s.researchMode = 1;     // Auto: databank-only techs, ranked by what they unlock
         s.hypershuntMode = 0;
@@ -587,7 +586,6 @@ public class CASetupUI {
                 row(t, "Special project supply", CASettings.PROJECT_SUPPLY_NAMES[clamp(s.projectSupplyMode, 3)], modeName("projectSupplyMode", CASettings.PROJECT_SUPPLY_NAMES), "projsupply", true);
                 row(t, "Megastructures", CASettings.AUGMENT_NAMES[clamp(s.hypershuntMode, 3)], CASettings.AUGMENT_NAMES[0], "hs", true);
             }
-            if (mod(CAPresets.SA)) row(t, "Station augments", CASettings.AUGMENT_NAMES[clamp(s.augmentMode, 3)], CASettings.AUGMENT_NAMES[0], "aug", true);
             if (mod(CAPresets.RAT)) {
                 row(t, "RAT settlement", CASettings.SETTLE_NAMES[clamp(s.settlementMode, 4)], modeName("settlementMode", CASettings.SETTLE_NAMES), "settle", true);
                 row(t, "Found when a site earns", Misc.getDGSCredits(s.settlementMinIncome), "20,000", "settleinc", false);
@@ -991,7 +989,6 @@ public class CASetupUI {
         else if (k.equals("freeport")) s.freePortMode = s.freePortMode == 0 ? 1 : 0;
         else if (k.equals("settle")) s.settlementMode = (Math.max(0, Math.min(3, s.settlementMode)) + 1) % 4;
         else if (k.equals("measured")) s.measuredMode = (Math.max(0, Math.min(2, s.measuredMode)) + 1) % 3;
-        else if (k.equals("aug")) s.augmentMode = (Math.max(0, Math.min(2, s.augmentMode)) + 1) % 3;
         else if (k.equals("contract")) s.contractMode = (Math.max(0, Math.min(2, s.contractMode)) + 1) % 3;
         else if (k.equals("hs")) s.hypershuntMode = (Math.max(0, Math.min(2, s.hypershuntMode)) + 1) % 3;
         else if (k.equals("research")) s.researchMode = (Math.max(0, Math.min(2, s.researchMode)) + 1) % 3;

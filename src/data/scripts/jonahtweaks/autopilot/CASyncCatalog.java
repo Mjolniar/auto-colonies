@@ -132,7 +132,6 @@ public class CASyncCatalog {
         add("wonders", 5, "aotd_vok", null);
         add("contracts", 5, "aotd_theory_of_toolbox", null);
         add("indevo", 5, "IndEvo", null);
-        add("augments", 5, "niko_stationAugments", null);
         add("settlement", 5, "assortment_of_things", null);
         add("ruins", 5, "uaf", null);   // 0.3.10.7: United Aurora Federation's ruin restoration (CARuins)
         // Story perks
@@ -144,7 +143,6 @@ public class CASyncCatalog {
         add("rapidResearch", 6, "aotd_vok", null);   // 0.3.9.9: Vaults of Knowledge research in 2/3 of the time (CARapidResearch)
         add("historianCore", 6, "uaf", "autarchAdmin");   // 0.3.10.7: the Historian core (CAHistorian)
         add("rapidRepair", 6, null, null);   // 0.3.11.1: disruption runs down twice as fast (CARapidRepair)
-        add("stationFit", 6, null, null);   // 0.3.11.7: star fortresses and up (CAStationFit). 0.3.13.0: Auto Outfitting optional
     }
 
     /** The Story perks group: past the game's rules, so they run only in story mode. */
@@ -198,7 +196,7 @@ public class CASyncCatalog {
         pack("staff", 1, 6, null, "Cores and staff", "cores", "admins", "storyPoints");
         pack("economy", 1, 5, null, "Economy", "spending", "floors", "contracts");
         pack("security", 1, 6, null, "Security", "enforcers", "defense", "agents", "diplomacy", "autonomy");
-        pack("projects", 1, 6, null, "Mod projects", "terraform", "research", "indevo", "augments", "settlement", "ruins");
+        pack("projects", 1, 6, null, "Mod projects", "terraform", "research", "indevo", "settlement", "ruins");
         pack("growth", 2, 9, "modes", "Growth", "buildout", "surplus", "halfFees");
         pack("industry", 2, 8, null, "Industry", "military", "shipyard", "omega");
         pack("frontier", 2, 8, null, "Expansion", "expansion", "colonyFleets");
@@ -212,7 +210,6 @@ public class CASyncCatalog {
         pack("autarch", 3, 10, "staff", "Autarch administrator", "autarchAdmin");
         pack("historian", 3, 20, "autarch", "Historian core", "historianCore");   // 0.3.10.7: Tier IV, United Aurora Federation
         pack("fastResearch", 3, 20, null, "Rapid research", "rapidResearch");
-        pack("outfitting", 3, 25, null, "Station outfitting", "stationFit");   // 0.3.11.7: Tier IV. 0.3.13.0: shown without Auto Outfitting too
         pack("repairs", 3, 30, null, "Rapid repairs", "rapidRepair");   // 0.3.11.1: Tier IV   // 0.3.9.9: Tier IV, shown only with Vaults of Knowledge   // 0.3.7.9; 0.3.8.0: Tier IV, its cost is the first colony
         desc("modes", "Advisor suggests what to build next, Approve proposes builds and waits for your OK, and Auto builds without asking you first.");
         desc("upkeep", "It cuts unprofitable industry, keeps up orbital stations, sets colony policy and preps for crises.");
@@ -232,8 +229,6 @@ public class CASyncCatalog {
         numberDescs();
         desc("terraforming", "It halves terraforming time at managed colonies.");
         desc("repairs", "Disrupted buildings at your colonies recover in half the time.");
-        desc("outfitting", "Your star fortresses and tier 4 stations get the best weapons you know, fitted by Auto Outfitting if you have it "
-                + "and by the game's own autofit if you don't. You pay for the weapons it adds.");
         desc("historian", "One Autarch AI Core variant with Galactic Historian governs an Auto colony with ruins, so they get restored.");
         desc("fastResearch", "It makes Vaults of Knowledge research take half as long, and each project needs about 2/3 of its databanks (at least one). AI cores and colony items cost the same.");
     }

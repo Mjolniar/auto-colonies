@@ -59,7 +59,7 @@ With LunaLib, the settings are in its menu (F3 by default) under Auto Colonies. 
 | Setting | Options | Default | What it does |
 |---|---|---|---|
 | Low profile | On, Off | Off | Colony crises come slower, but you'll earn less. It won't put AI cores in colonies above size 3, and it stays away from Pather interest, free ports, raids and sabotage ([Low profile](low-profile.md)). Profile sets it too. |
-| Extras | Auto, Recommend only, Off | Auto | It covers stable locations, measured mod buildings, trade contracts, research, special project supply, megastructures, station augments, RAT settlement, IndEvo automation and Antimatter Stabilizers. |
+| Extras | Auto, Recommend only, Off | Auto | It covers stable locations, measured mod buildings, trade contracts, research, special project supply, megastructures, RAT settlement, IndEvo automation and Antimatter Stabilizers. |
 | New colonies | Off, Ask first, Auto | Empire mode | It founds new colonies with idle money. On Ask first a pop-up shows the three best planets with what each costs to found and terraform, and you pick one or put it off for 90 days or a year (New colonies). |
 | Surplus investment | Off, Over 1M, Over 3M, Over 5M, Over 10M | Empire mode | Anything you've got over this goes into one focus world (Money). |
 | What to buy | Balanced, Fleet, Expansion, Economy, Save | Balanced | It's what idle money buys first (Money ladder). |
@@ -212,8 +212,6 @@ With LunaLib, the settings are in its menu (F3 by default) under Auto Colonies. 
 | Research | Advisor, Auto, Off | Empire mode | On Auto, it starts the best tech whenever nothing is running (Research). Needs Vaults of Knowledge. |
 | Special project supply | Auto, Warn only, Off | Empire mode | It builds a producer for special project goods that no colony makes. Needs Vaults of Knowledge. |
 | Megastructures | Follow colony mode, Recommend only, Off | Follow colony mode | It covers Coronal Hypershunt range and restoration. Needs Vaults of Knowledge. |
-| Station augments | Follow colony mode, Recommend only, Off | Follow colony mode | Needs Station Augments. |
-| Station refits | Once a year, Every 2 years, Every 180 days, Off | Once a year | How often a station's weapons and augments can get changed after its first fit. A new or upgraded station always gets fitted, and Off leaves them alone after that. |
 | RAT settlement | Advisor, Approve, Auto, Off | Empire mode | Needs Random Assortment of Things. |
 | Found when a site earns | 5,000 to 10,000,000 | 20,000 | It founds a settlement where a site earns at least this much a month. Needs Random Assortment of Things. |
 | IndEvo specialties | On, Off | On | It switches a colony's Mining and Refining to the specialty that's worth the most, when the switch pays for itself within 3 years. Needs Industrial Evolution. |

@@ -49,8 +49,6 @@ public class CAReset {
         failed += run("calibration", () -> CACalibrate.last = Float.NaN);
         failed += run("storage logistics", () -> { CALogistics.lastRun = Float.NaN; CALogistics.partsRun = Float.NaN; });   // 0.3.2.0: the weekly parts move too
         failed += run("reverse engineering feed", () -> CARepa.lastRun = Float.NaN);   // 0.3.11.5
-        failed += run("station outfitting", () -> { CAStationFit.FITS.clear(); CAStationFit.PENDING.clear();
-            CAStationFit.BY_AUGMENTS.clear(); CAStationFit.lastPlanDay = -99f; CAStationFit.cancelJob(); });   // 0.3.19.1: the sliced plan   // 0.3.18.9: fits per augment set, plan pacing   // 0.3.11.7, 0.3.15.5 pending plans
         failed += run("survival corruption share", () -> { CASurvival.shareReport = null; CASurvival.share = 1f; });   // 0.3.0.4
         failed += run("market model", () -> { CAMarket.invalidate(); CAMarket.cacheDay = -99f; CAMarket.lastWeek = Float.NaN;
             CAMarket.SUPPLY.clear(); CAMarket.supplyAt = Long.MIN_VALUE; CAMarket.supplyEpoch = Integer.MIN_VALUE; });   // 0.3.11.8
@@ -63,7 +61,6 @@ public class CAReset {
         failed += run("story mode", () -> { CASync.queued = null; CASync.armed = null; CASync.notice = null; CASync.modeNote = null; });
         failed += run("removal", () -> CARemoval.onGameLoad());
         failed += run("page widths", () -> { CASyncPage.pageWidth = 0f; CASetupUI.pageWidth = 0f; });   // 0.3.10.2   // 0.3.9.4: the session's state from the save's flag (JTModPlugin.onGameLoad runs it first too)
-        if (on("niko_stationAugments")) failed += run("station augments", () -> { CAAugments.nextRun.clear(); CAAugments.lastSig.clear(); CAAugments.drawn.clear(); });   // 0.3.9.2 (J L9): the page's plans
         // caches and cooldowns that held the other save's data (07 H6)
         failed += run("research ranking", () -> {
             CAResearch.BUILD_VALUES.clear(); CAResearch.buildValuedAt = -99f; CAResearch.buildValuedFor = null;   // 0.3.11.8

@@ -56,7 +56,7 @@ public final class CAModeTable {
 
     static final String[] COLONY = {"useAICores", "coreRisk", "alphaMode", "researchCoresByValue", "adminHiring", "adminOptimal",
             "hazardPayMode", "freePortMode", "noStationPlan", "noPrune", "endgameNoReplace", "capitalNoRoom", "surplusTerraform",
-            "noSurplusResearch", "measuredMode", "augmentMode", "hypershuntMode", "disableAmbassadors", "disableVPC", "disableForgeVPC",
+            "noSurplusResearch", "measuredMode", "hypershuntMode", "disableAmbassadors", "disableVPC", "disableForgeVPC",
             "disableEdicts", "disableShipping", "disableSpecialties", "disableStabilizers", "disableDefenseFleets", "disableRepa"};
 
     static final String[] SAME = {"budgetAuto", "budgetPercentMode", "budgetPercent", "savingsShare", "budgetFixed", "projectCapFixed",
@@ -65,7 +65,7 @@ public final class CAModeTable {
             "inspectionMode", "allowRemovals", "storyPointRule", "storyPointMonthlyCap", "ambassadorFocus", "ambassadorStopAt",
             "hazardPayColonyShare", "hazardPayEmpireShare", "settlementMinIncome", "researchItemMode", "spyNoHiring", "spyLeaveYours", "spyKeep",
             "noScreenButton", "voice", "screenLog", "showThinking", "logisticsShips", "logisticsSupplies", "partsToCapital", "capitalStart",
-            "capitalNoGather", "moveLines", "projectAsks", "devPlan", "productionLine", "richCap", "noMarketModel", "noOverLimitFix", "noFleetLimit", "techFindsKeep", "logisticsAll", "expandLine", "expandScope", "expandGoal", "expandMethod", "expandMax", "abandonMode", "materialsMode", "stationRefit",
+            "capitalNoGather", "moveLines", "projectAsks", "devPlan", "productionLine", "richCap", "noMarketModel", "noOverLimitFix", "noFleetLimit", "techFindsKeep", "logisticsAll", "expandLine", "expandScope", "expandGoal", "expandMethod", "expandMax", "abandonMode", "materialsMode",
             "noExpandBuildout", "noExpandAdmins", "noWarRetake", "warAutoRivals", "warCoalitionOK", "warScorchedOK", "scorchedTargets",
             "conqTakeDown", "conqPolicies",   // 0.3.34.0 (GitHub #2)
             "noWorkforces",   // 0.3.40.0

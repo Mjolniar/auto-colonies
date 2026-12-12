@@ -181,7 +181,6 @@ public class CAApprovalDialog implements InteractionDialogPlugin {
             case "autonomy": return "city_from_above";
             case "expand": case "settle": return "vacuum_colony";
             case "hypershunt": case "restore": case "megastructure": return "terran_orbit";
-            case "augments": return "orbital";
             case "shipyard": case "stock": return "industrial_megafacility";
             default: return "orbital_construction";
         }

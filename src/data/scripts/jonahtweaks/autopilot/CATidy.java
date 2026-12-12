@@ -150,7 +150,6 @@ public final class CATidy {
         n += dropKeys(d.surplusBuilt, gone, ":");
         n += dropKeys(d.surplusResearch, gone);
         n += dropKeys(d.siegeSystem == null ? null : d.siegeSystem.keySet(), gone, ":");   // 0.3.0.0 (B5): CASiege also keeps "<marketId>:near" stamps there
-        n += dropKeys(d.augRefit == null ? null : d.augRefit.keySet(), gone);
         n += dropKeys(d.upgradeTargets == null ? null : d.upgradeTargets.keySet(), gone, "|");
         if (d.enablers != null) n += dropKeys(d.enablers.keySet(), gone, ":");
         if (d.enablerAt != null) n += dropKeys(d.enablerAt.keySet(), gone, ":");

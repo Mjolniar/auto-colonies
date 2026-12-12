@@ -52,6 +52,15 @@ public final class CAXStream {
         omit(x, () -> CASettings.class, "haFleetCap");      // moved to Easy Sector in 0.2.37.0
         omit(x, () -> CASettings.class, "nexAttackGap");    // moved to Easy Sector in 0.2.37.0
         omit(x, () -> CASettings.class, "richIncomeRef");   // the old pause's reference, unused since 0.2.34.1
+        // 0.3.79.0: station refitting is gone (station fits, Station Augments automation)
+        omit(x, () -> CASettings.class, "augmentMode");
+        omit(x, () -> CASettings.class, "stationRefit");
+        omit(x, () -> CAData.Colony.class, "augAuto");
+        omit(x, () -> CAData.Colony.class, "augSkip");
+        omit(x, () -> CAData.Colony.class, "augDefense");
+        omit(x, () -> CAData.class, "augRefit");
+        omit(x, () -> CAData.class, "stationFits");
+        omit(x, () -> CAData.class, "stationLayouts");
     }
 
     /** One alias; a class that fails to load costs only its own alias (its saves keep the full name). */

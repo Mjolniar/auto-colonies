@@ -981,7 +981,6 @@ public class CASync {
             new Rule("disableVPC", "indevo", v(0), 1),
             new Rule("disableForgeVPC", "indevo", v(0), 1),
             new Rule("disableShipping", "indevo", v(0), 1),
-            new Rule("augmentMode", "augments", v(0), 1),
             new Rule("settlementMode", "settlement", v(1, 2), 0),
     };
 
@@ -1039,7 +1038,6 @@ public class CASync {
             case "disableVPC": return b(s.disableVPC);
             case "disableForgeVPC": return b(s.disableForgeVPC);
             case "disableShipping": return b(s.disableShipping);
-            case "augmentMode": return s.augmentMode;
             case "settlementMode": return s.settlementMode;
             default: return -1;
         }
@@ -1100,7 +1098,6 @@ public class CASync {
             case "disableVPC": s.disableVPC = v == 1; break;
             case "disableForgeVPC": s.disableForgeVPC = v == 1; break;
             case "disableShipping": s.disableShipping = v == 1; break;
-            case "augmentMode": s.augmentMode = v; break;
             case "settlementMode": s.settlementMode = v; break;
             default: break;
         }
@@ -1249,7 +1246,6 @@ public class CASync {
         ROWS.put("vpc", new String[]{"disableVPC"});
         ROWS.put("forge", new String[]{"disableForgeVPC"});
         ROWS.put("ship", new String[]{"disableShipping"});
-        ROWS.put("aug", new String[]{"augmentMode"});
         ROWS.put("settle", new String[]{"settlementMode"});
         ROWS.put("p_cores", new String[]{"useAICores"});
         ROWS.put("p_admins", new String[]{"adminHiring", "adminOptimal"});
@@ -1258,7 +1254,7 @@ public class CASync {
         ROWS.put("p_story", new String[]{"storyPointRule"});
         ROWS.put("p_newcol", new String[]{"expandMode", "stationMode"});
         ROWS.put("p_prod", new String[]{"productionMode"});
-        ROWS.put("p_extras", new String[]{"objectiveMode", "contractMode", "researchMode", "projectSupplyMode", "hypershuntMode", "augmentMode",
+        ROWS.put("p_extras", new String[]{"objectiveMode", "contractMode", "researchMode", "projectSupplyMode", "hypershuntMode",
                 "settlementMode", "disableSpecialties", "disableVPC", "disableShipping"});
         for (int r : new int[]{1, 3, 4, 5, 6, 7}) ROWS.put("rung_" + r, new String[]{"rung" + r});
     }
@@ -1429,8 +1425,6 @@ public class CASync {
         try { CARapidTerra.daily(); } catch (Throwable t) { CADiagnostics.LOG.warn(CADiagnostics.TAG + "rapid terraforming failed", t); }
         try { CARapidRepair.daily(); } catch (Throwable t) { CADiagnostics.LOG.warn(CADiagnostics.TAG + "rapid repairs failed", t); }   // 0.3.11.1
         CAPerf.part("rapid terraforming and repairs");
-        try { CAStationFit.daily(); } catch (Throwable t) { CADiagnostics.LOG.warn(CADiagnostics.TAG + "station outfitting failed", t); }   // 0.3.11.7
-        CAPerf.part("station fits");
         if (!has("buildout")) stopBuildouts();
     }
 

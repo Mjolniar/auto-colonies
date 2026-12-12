@@ -166,7 +166,6 @@ public class CAIntel extends BaseIntelPlugin {
         if (mm.isModEnabled(CASpies.MOD)) l.add("agents");
         if (mm.isModEnabled(CAAutonomy.MOD)) l.add("autonomy");   // always: its Grant and Take back buttons work in any mode
         // 0.3.0.0 (WS-F2): war has its own page now (pages, CAWarPage)
-        if (mm.isModEnabled(CAAugments.MOD) && s.augmentMode != 2) l.add("augments");
         if (mm.isModEnabled(CAContracts.MOD) && s.contractMode != 2) l.add("contracts");
         if (anyMega && mm.isModEnabled(CAHypershunt.MOD) && s.hypershuntMode != 2) l.add("mega");
         if (anyShunt && mm.isModEnabled(CAHypershunt.MOD) && s.hypershuntMode != 2) l.add("shunt");
@@ -187,9 +186,6 @@ public class CAIntel extends BaseIntelPlugin {
             CASpies.render(t, data, s);
         } else if (id.equals("autonomy") && mm.isModEnabled(CAAutonomy.MOD)) {
             CAAutonomy.render(t, data, s);
-        } else if (id.equals("augments") && mm.isModEnabled(CAAugments.MOD)) {
-            CATheme.heading(t, "Station augments", 0f);
-            CAAugments.renderEmpire(t, data, s);
         } else if (id.equals("contracts") && mm.isModEnabled(CAContracts.MOD)) {
             CATheme.heading(t, "Trade contracts (AotD)", 0f);
             CAContracts.render(t, data, s);
@@ -594,12 +590,6 @@ public class CAIntel extends BaseIntelPlugin {
                 // 0.3.8.6: only a failure goes to the log; the action's own did line says what was done
                 try { String msg = CAHypershunt.handle(m, a[1], a[3]); if (!CAHypershunt.done(msg)) CALog.advise(m.getName() + ": " + msg); }
                 catch (Throwable t) { CADiagnostics.LOG.warn(CADiagnostics.TAG + "hypershunt action failed", t); CALog.advise(m.getName() + ": Hypershunt: action failed. See starsector.log.", true); }
-            }
-        } else if (buttonId instanceof String[] && "aug".equals(((String[]) buttonId)[0])) {
-            MarketAPI m = CAAuto.market(((String[]) buttonId)[2]);
-            if (m != null && Global.getSettings().getModManager().isModEnabled(CAAugments.MOD)) {
-                try { String err = CAAugments.applyNow(m); if (err != null) CALog.advise(m.getName() + ": Station augments: " + err); }
-                catch (Throwable t) { CADiagnostics.LOG.warn(CADiagnostics.TAG + "station augment action failed", t); CALog.advise(m.getName() + ": Station augments: action failed. See starsector.log.", true); }
             }
         } else if (buttonId instanceof String[] && "expand".equals(((String[]) buttonId)[0])) {
             String[] a = (String[]) buttonId;   // 0.3.0.0 (WS-D): Auto-expansion's buttons {"expand", action, id}

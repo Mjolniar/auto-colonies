@@ -12,7 +12,7 @@ package data.scripts.jonahtweaks.autopilot;
  *                                                                         (not matched); an Automatic per-project cap follows the
  *                                                                         value (projectCap(CASettings)); pauseOnLoss is left alone
  *  Extras         Auto*, Recommend only, Off                              objectiveMode, measuredMode, contractMode (ToT), researchMode,
- *                                                                         projectSupplyMode, hypershuntMode (VoK), augmentMode (SA),
+ *                                                                         projectSupplyMode, hypershuntMode (VoK),
  *                                                                         settlementMode (RAT), disableSpecialties, disableVPC,
  *                                                                         disableShipping (IndEvo), disableStabilizers (ET IX)
  *  New colonies   Off*, Ask first, Auto                                   expandMode, stationMode (TASC; tascMode() is the one in effect)
@@ -62,7 +62,7 @@ public class CAPresets {
 
     static final String[] EXTRAS_NAMES = {"Auto", "Recommend only", "Off"};
     static final int[] X_OBJECTIVE = {0, 1, 2}, X_MEASURED = {0, 1, 2}, X_CONTRACT = {1, 0, 2}, X_RESEARCH = {1, 0, 2},
-            X_PROJECT = {0, 1, 2}, X_SHUNT = {0, 1, 2}, X_AUGMENT = {0, 1, 2}, X_SETTLE = {2, 0, 3};
+            X_PROJECT = {0, 1, 2}, X_SHUNT = {0, 1, 2}, X_SETTLE = {2, 0, 3};
     static final boolean[] X_DISABLE = {false, true, true};
 
     static final String[] NEW_COLONY_NAMES = {"Off", "Ask first", "Auto"};
@@ -127,7 +127,7 @@ public class CAPresets {
         if (SPENDING.equals(row)) return new String[]{"budgetAuto", "budgetPercentMode", "budgetPercent", "savingsShare", "upkeepCapAuto",
                 "upkeepCapChecked", "upkeepShare", "surplusTerraform"};
         if (EXTRAS.equals(row)) return new String[]{"objectiveMode", "measuredMode", "contractMode", "researchMode", "projectSupplyMode",
-                "hypershuntMode", "augmentMode", "settlementMode", "disableSpecialties", "disableVPC", "disableShipping", "disableStabilizers"};
+                "hypershuntMode", "settlementMode", "disableSpecialties", "disableVPC", "disableShipping", "disableStabilizers"};
         if (NEW_COLONIES.equals(row)) return new String[]{"expandMode", "stationMode"};
         if (TAKE_DOWN.equals(row)) return new String[]{"noPrune", "endgameNoReplace", "capitalNoRoom", "allowRemovals"};
         if (AI_CORES.equals(row)) return new String[]{"useAICores", "coreRisk", "inspectionMode"};
@@ -155,7 +155,6 @@ public class CAPresets {
             s.researchMode = X_RESEARCH[value];
             s.projectSupplyMode = X_PROJECT[value];
             s.hypershuntMode = X_SHUNT[value];
-            s.augmentMode = X_AUGMENT[value];
             s.settlementMode = X_SETTLE[value];
             s.disableSpecialties = s.disableVPC = s.disableShipping = s.disableStabilizers = X_DISABLE[value];
         } else if (NEW_COLONIES.equals(row)) {
@@ -321,7 +320,6 @@ public class CAPresets {
                 if (s.objectiveMode != X_OBJECTIVE[v] || s.measuredMode != X_MEASURED[v]) continue;
                 if (tot && s.contractMode != X_CONTRACT[v]) continue;
                 if (vok && (s.researchMode != X_RESEARCH[v] || s.projectSupplyMode != X_PROJECT[v] || s.hypershuntMode != X_SHUNT[v])) continue;
-                if (sa && s.augmentMode != X_AUGMENT[v]) continue;
                 if (rat && s.settlementMode != X_SETTLE[v]) continue;
                 if (ie && (s.disableSpecialties != X_DISABLE[v] || s.disableVPC != X_DISABLE[v] || s.disableShipping != X_DISABLE[v])) continue;
                 if (ix && s.disableStabilizers != X_DISABLE[v]) continue;

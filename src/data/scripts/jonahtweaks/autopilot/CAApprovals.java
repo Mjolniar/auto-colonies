@@ -155,7 +155,6 @@ public final class CAApprovals {
         else if ("shipyard".equals(k)) out.add("These hulls will be added to your custom production orders.");
         else if ("stock".equals(k)) out.add("The goods will be bought and delivered to " + it.place + "'s local resources.");
         else if ("military".equals(k)) out.add(it.place + "'s military base will be upgraded.");
-        else if ("augments".equals(k)) out.add("These station augments will be installed. Installing them is free and can be undone.");
         else if ("hypershunt".equals(k)) out.add("The Coronal Hypershunt's range will change.");
         else if ("megastructure".equals(k)) out.add("The recommended settings will be applied.");
         else if ("tasc".equals(k)) out.add("This Terraforming & Station Construction project will start at " + it.place + ".");

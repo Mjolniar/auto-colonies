@@ -1120,7 +1120,7 @@ public class CAItems {
             }
         }
         // Station Augments' AI Fighter Uplink makes this core the captain of every fighter a carrier station launches
-        if ("station".equals(st) && Global.getSettings().getModManager().isModEnabled(CAAugments.MOD) && CAAugments.knows("SA_aiFighterUplink")) {
+        if ("station".equals(st) && Global.getSettings().getModManager().isModEnabled(CAAugments.MOD) && CAAugments.has(m, "SA_aiFighterUplink")) {
             try { fx[4] += CAAugmentModel.uplinkCoreFx(CAStationKit.of(m), k); } catch (Throwable ignored) { }
         }
         float v = 0f;

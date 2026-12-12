@@ -45,9 +45,6 @@ public class CAData {
         public long lastHazardPay = 0L, lastFreePort = 0L;
         public boolean threatHigh = false;
         public long threatSince = 0L;
-        // Station Augments: ids Autopilot installed here, and ids you removed that it won't add back (0.3.9.3: for 180 days, CAAugments.expireSkips)
-        public Set<String> augAuto, augSkip;
-        public boolean augDefense;   // Autopilot last set its augments for defense while the threat was high
         // Coronal Hypershunt (AotD): the range Autopilot last set, and whether you set it yourself since
         public Integer hsRange;
         public boolean hsManual;
@@ -67,9 +64,6 @@ public class CAData {
         public int lossStreak, lossMonth;
 
         public Map<String, Integer> megaSet() { if (megaSet == null) megaSet = new HashMap<String, Integer>(); return megaSet; }
-
-        public Set<String> augAuto() { if (augAuto == null) augAuto = new HashSet<String>(); return augAuto; }
-        public Set<String> augSkip() { if (augSkip == null) augSkip = new HashSet<String>(); return augSkip; }
     }
 
     public Map<String, Colony> colonies = new HashMap<String, Colony>();
@@ -145,9 +139,6 @@ public class CAData {
     public Map<String, Long> autonomous() { if (autonomous == null) autonomous = new HashMap<String, Long>(); return autonomous; }
     // war fleets (CAWar): markets that sent raids, invasions or blockades at your colonies, to when they were last seen doing it
     public Map<String, Long> attackers;
-    // station augment refit crews booked (CAAugments, 0.2.37.0): market id to when
-    public Map<String, Long> augRefit;
-    public Map<String, Long> augRefit() { if (augRefit == null) augRefit = new HashMap<String, Long>(); return augRefit; }
     // 0.3.9.5, crisis kills (CAPatrolKills): ships lost in battles with Auto colony forces or your fleet that were counted
     // toward the crises, fleet member id -> when; kept 30 days, so each lost ship counts once
     public Map<String, Long> crisisCounted;
@@ -178,12 +169,6 @@ public class CAData {
     public Set<String> surplusBuilt() { if (surplusBuilt == null) surplusBuilt = new HashSet<String>(); return surplusBuilt; }
     // an enabler hazard surplus terraforming added on the way to a deposit that needs it ("marketId:condition" -> the deposit),
     // and when: the plan doesn't clean it up until the deposit is in (or 540 days pass)
-    /** 0.3.11.7: market id -> the station fit last paid for there (CAStationFit.code: "w:id=n,f:id=n"). */
-    public Map<String, String> stationFits;
-    public Map<String, String> stationFits() { if (stationFits == null) stationFits = new HashMap<String, String>(); return stationFits; }
-    /** 0.3.11.7: market id -> the planned station fit, slot by slot ("key\nlayout", CAStationFit.layout), so a load rebuilds it without planning again. */
-    public Map<String, String> stationLayouts;
-    public Map<String, String> stationLayouts() { if (stationLayouts == null) stationLayouts = new HashMap<String, String>(); return stationLayouts; }
     public Map<String, String> enablers;
     public Map<String, Long> enablerAt;
     public Map<String, String> enablers() { if (enablers == null) enablers = new HashMap<String, String>(); return enablers; }

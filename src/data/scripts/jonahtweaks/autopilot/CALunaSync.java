@@ -181,7 +181,7 @@ public final class CALunaSync {
                 + "15%, and Lavish 80% and 30%, with the per-project ceiling scaled to half, all or twice net income.");
         tab = ADVANCED;
         preset("p_extras", "Extras", CAPresets.EXTRAS, "Mod buildings and features are governed here, including stable locations, measured mod buildings, trade "
-                + "contracts, research, special project supply, megastructures, station augments, RAT settlement, IndEvo "
+                + "contracts, research, special project supply, megastructures, RAT settlement, IndEvo "
                 + "automation and Antimatter Stabilizers.");
         preset("p_newcol", "New colonies", CAPresets.NEW_COLONIES, "Idle capital is converted into new charters. Under Ask first, the administrator picks the planet from three "
                 + "candidates.");
@@ -433,9 +433,6 @@ public final class CALunaSync {
         radio("research", "Research", "researchMode", CASettings.CONTRACT_NAMES, "Requires Vaults of Knowledge.");
         radio("projsupply", "Special project supply", "projectSupplyMode", CASettings.PROJECT_SUPPLY_NAMES, "A producer is constructed for any special project good no colony makes. Requires Vaults of Knowledge.");
         radio("hs", "Megastructures", "hypershuntMode", CASettings.AUGMENT_NAMES, "Coronal Hypershunt range and restoration are governed here. Requires Vaults of Knowledge.");
-        radio("aug", "Station augments", "augmentMode", CASettings.AUGMENT_NAMES, "Requires Station Augments.");
-        radio("srefit", "Station refits", "stationRefit", CASettings.STATION_REFIT_NAMES, "How often a station's weapons and augments can get changed "
-                + "after its first fit. A new or upgraded station always gets fitted, and Off leaves them alone after that.");
         radio("settle", "RAT settlement", "settlementMode", CASettings.SETTLE_NAMES, "Requires Random Assortment of Things.");
         credits("settleinc", "Found when a site earns", "settlementMinIncome", 5000, 10000000, 5000, "A settlement is founded once a site earns this much. Requires Random Assortment of Things.");
         bool("spec", "IndEvo specialties", "disableSpecialties", true, "Switches a colony's Mining and Refining to the specialty that's worth the most, when the switch pays for itself within 3 years. Requires Industrial Evolution.");

@@ -46,7 +46,7 @@
 
 - It doesn't change game settings, specs, conditions or other mods' data, except three Ashes of the Domain values: the hypershunt range (the setting its panel offers), the R&D council order before it pays for research, and research flags it sets for one check and then puts back.
 - It doesn't create goods, credits, story points, items, cores or ships.
-- It doesn't touch buildings, items or augments you locked or installed, your research queue, or agents you took back (and with Use your agents off, any agent you didn't hand over).
+- It doesn't touch buildings or items you locked or installed, your research queue, or agents you took back (and with Use your agents off, any agent you didn't hand over).
 - It doesn't open network connections, start threads or processes, or write any file except its Diagnostics report (`saves/common/colony_autopilot_diagnostics.json.data`).
 - With Console Commands installed it adds `ac_report`, `ac_why <colony>`, `ac_undo` and `ac_needs`, and all they do is read your colonies or write that same report.
 - It doesn't attack Ally, Befriend or Leave alone factions, allies, your commissioner, or a faction with a ceasefire. A faction you set to Conquer or Obliterate and declared war on is made hostile again when the war ends, ceasefire or not, at most once in 30 days. Offensives only go against hostile factions that the War level and goal allow, and agents only use sabotage, rebellion and lower relations on hostile factions.

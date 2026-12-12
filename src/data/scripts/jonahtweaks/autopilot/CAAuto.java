@@ -241,7 +241,6 @@ public class CAAuto {
         }
         if (mods.isModEnabled(CAAugments.MOD)) {
             CAStep.run("station line conversion", () -> CAStationConvert.run(d, s));   // 0.3.73.0
-            CAStep.run("station augment step", () -> { if (mods.isModEnabled(CAAugments.MOD) && CACompat.linked("CAAugments")) CAAugments.run(d, s, now); });
         }
         if (mods.isModEnabled(CAContracts.MOD)) {
             CAStep.run("trade contract step", () -> CAContracts.run(d, s));

@@ -119,14 +119,8 @@ public class CASettings {
     // mod buildings scored from probe-colony measurements: 0 build like any other (default), 1 recommend only, 2 ignore
     public int measuredMode = 0;
     public static final String[] MEASURED_NAMES = {"Build when best", "Recommend only", "Ignore"};
-    // Station Augments: 0 follow each colony's mode (Auto applies, Approve logs a recommendation), 1 recommend only, 2 off
-    public int augmentMode = 0;
+    // 0.3.79.0: augmentMode and stationRefit are gone with station refitting; CAXStream drops them from older saves
     public static final String[] AUGMENT_NAMES = {"Follow colony mode", "Recommend only", "Off"};
-    /** 0.3.20.3: Station refits (STATION_REFIT_NAMES): how often Autopilot may change a station's weapons and augments after its first fit. 0 Once a year in every save. */
-    public int stationRefit = 0;
-    public static final String[] STATION_REFIT_NAMES = {"Once a year", "Every 2 years", "Every 180 days", "Off"};
-    /** Days for each choice; 0 is Off. */
-    public static final int[] STATION_REFIT_DAYS = {365, 730, 180, 0};
     /**
      * 0.3.24.0 (plan 2026-11-25, batch 3): Production line (PRODUCTION_LINE_NAMES): colony net a month from which goods your
      * colonies are short of get producers (CANeeds into CAProjects), even ones that don't pay for themselves, and Make room may
@@ -156,8 +150,6 @@ public class CASettings {
     public boolean moveLinesEach() { return moveLines == 1; }
     /** 0.3.24.0: the Production line's colony net a month; 0 Off. */
     public float productionLineNet() { return PRODUCTION_LINE_NET[Math.max(0, Math.min(PRODUCTION_LINE_NET.length - 1, productionLine))]; }
-    /** 0.3.20.3: days between refits of one station after its first fit; 0 Off. */
-    public int stationRefitDays() { return STATION_REFIT_DAYS[Math.max(0, Math.min(STATION_REFIT_DAYS.length - 1, stationRefit))]; }
     // Ashes of the Domain trade contracts: 0 Advisor (default), 1 Auto, 2 Off
     public int contractMode = 0;
     public static final String[] CONTRACT_NAMES = {"Advisor", "Auto", "Off"};

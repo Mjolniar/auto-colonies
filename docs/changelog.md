@@ -1,5 +1,13 @@
 # Patch notes
 
+## 0.3.79.0 - 2026-12-11
+
+- Station refits: Removed. Auto Colonies makes no weapon, wing or hullmod changes on stations.
+- Station augments: Removed. Auto Colonies installs and removes no Station Augments augments.
+- Settings: Removed Station refits and Station augments.
+- Story mode: Removed the Station outfitting ability and Station augments from Mod projects. Station outfitting's bandwidth is returned.
+- Stations: Current loadouts and augments stay as they are.
+
 ## 0.3.78.1 - 2026-12-11
 
 - Fleet limit: Your Nexerelin defense fleets in a system are kept to 4, plus enough to beat a threat's fleet points by a quarter. The rest fly back to their colony.
