@@ -242,6 +242,68 @@ public class CASurplus {
         decide(s);
     }
 
+    /**
+     * 0.3.79.3: computeNow's work in the daily pass, one candidate a task. One session had this step as the largest run in
+     * 40 of 56 passes, with single frames of 133, 88, 86 and 85 ms. The new scores replace the old ones in the last task, so
+     * nothing reads half of them. A colony's special world comes from CAPlan.own, the day memo the planner reads later.
+     */
+    static void computeInPass(final CASettings s, final Runnable after) {
+        long t0 = System.nanoTime();
+        computedAt = now();
+        final List<MarketAPI> cands = candidates();
+        final List<CAItems.Idle> idle = CAItems.idleItems();
+        long g;
+        try { g = focusSig(cands); } catch (Throwable t) { g = System.nanoTime(); }
+        final long sig = g;
+        boolean kept = scoresKept(sig, scoredSig, scoredAt, now(), scores.size(), cands.size());
+        CAPerf.record("surplus: idle items and signature", System.nanoTime() - t0);
+        if (kept) { CAMemo.scope(() -> decide(s)); after.run(); return; }
+        final Map<String, Float> ns = new LinkedHashMap<String, Float>();
+        final Map<String, String> nw = new HashMap<String, String>();
+        List<Runnable> tasks = new ArrayList<Runnable>();
+        for (final MarketAPI m : cands) tasks.add(() -> {
+            long t1 = System.nanoTime();
+            try { CAMemo.scope(() -> scoreOne(m, idle, ns, nw)); }
+            finally { CAPerf.record("surplus score (colony)", System.nanoTime() - t1); }
+        });
+        tasks.add(() -> CAStep.run("surplus investment step", () -> {
+            scores.clear(); whys.clear(); scores.putAll(ns); whys.putAll(nw);
+            scoredSig = sig; scoredAt = now();
+            CAMemo.scope(() -> decide(s));
+            after.run();
+        }));
+        CAPass.next(tasks);
+        CAStep.more();   // the rest of this step runs as the tasks above
+    }
+
+    /** One candidate's score and reasons (computeNow's loop body). */
+    static void scoreOne(MarketAPI m, List<CAItems.Idle> idle, Map<String, Float> ns, Map<String, String> nw) {
+        try {
+            CAData.Colony c = CAData.get().colony(m.getId());
+            int free = Math.max(0, CABuild.freeSlots(m));
+            int dep = depositPoints(m), fit = 0;
+            long t = System.nanoTime();
+            for (CAItems.Idle it : idle) if (CAItems.fitsAt(it, m) != null) fit++;
+            CAPerf.record("surplus: item fit", System.nanoTime() - t);
+            boolean hab = m.hasCondition("habitable");
+            boolean world = false;
+            t = System.nanoTime();
+            try { world = CAPlan.own(m, c.profile).world != null; } catch (Throwable ignored) { }
+            CAPerf.record("surplus: world plan", System.nanoTime() - t);
+            float sc = score(m.getSize(), free, dep, hab, m.getHazardValue(), fit, m.getNetIncome(), world);
+            ns.put(m.getId(), sc);
+            List<String> w = new ArrayList<String>();
+            w.add("size " + m.getSize());
+            if (free > 0) w.add(free + " free industry slot" + (free == 1 ? "" : "s"));
+            if (dep > 0) w.add("deposits");
+            if (hab) w.add("habitable");
+            w.add(Math.round(m.getHazardValue() * 100f) + "% hazard");
+            if (fit > 0) w.add(fit + " waiting item" + (fit == 1 ? "" : "s") + " fit");
+            if (world) w.add("can become a special world");
+            nw.put(m.getId(), CAContracts.join(w));
+        } catch (Throwable t) { CADiagnostics.LOG.warn(CADiagnostics.TAG + "focus world score failed at " + m.getName(), t); }
+    }
+
     /** The focus world, or null (no Auto colony). Worked out once a day. */
     public static MarketAPI focus() {
         CASettings s = CAData.settings();
@@ -469,8 +531,14 @@ public class CASurplus {
                         + "Setting: Settings, Money.");
             }
         }
+        if (CAPass.draining()) { computeInPass(s, () -> afterCompute(s)); return; }   // 0.3.79.3: in the pass, one task per candidate
         compute(s);
-        richDaily(s);
+        afterCompute(s);
+    }
+
+    static void afterCompute(CASettings s) {
+        long t0 = System.nanoTime();
+        try { richDaily(s); } finally { CAPerf.record("surplus: rich daily", System.nanoTime() - t0); }
         String key = "surplus:on:" + focusId;
         if (!on(s) || focusId == null) {
             for (String id : scores.keySet()) CALog.forget("surplus:on:" + id);

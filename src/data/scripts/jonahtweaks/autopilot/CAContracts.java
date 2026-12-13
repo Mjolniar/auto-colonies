@@ -178,7 +178,8 @@ public class CAContracts {
 
     /** ToT delivers from a colony only with a spaceport and accessibility above 0; one under siege may lose it any day. */
     static boolean delivers(MarketAPI m) {
-        return m.hasSpaceport() && m.getAccessibilityMod().computeEffective(0f) > 0f && !CASiege.held(m);
+        return m.hasSpaceport() && m.getAccessibilityMod().computeEffective(0f) > 0f && !CASiege.held(m)
+                && !(m.getStarSystem() != null && m.getStarSystem().hasTag("aotd_isolated_system"));   // 0.3.79.3: ToT's canSupplyContract leaves them out
     }
 
     /** Surplus of the commodity at your colonies that can't deliver it (ToT counts your markets by faction id, as here). */
@@ -272,6 +273,14 @@ public class CAContracts {
 
     /** Pure: an offer fits when spare, less what signed contracts still take, covers its need and MARGIN of it on top. */
     static boolean fits(int spare, int committed, int need) { return spare - committed - need >= Math.ceil(MARGIN * need); }
+
+    /**
+     * Pure, 0.3.79.3: MARGIN of everything signed for the good, this offer included, is left over. ToT's spare already has the
+     * running contracts taken off. One save signed 35,172 Metals on 80,400 spare and a second 35,172 a month later on 45,228:
+     * 87% of the spare under contract, and both missed the next delivery.
+     */
+    static boolean fitsTotal(int spare, int need, int running) { return spare - need >= Math.ceil(MARGIN * (need + running)); }
+    static int neededTotal(int need, int running) { return need + (int) Math.ceil(MARGIN * (need + running)); }
 
     /** The ledger's entries (a copy); tidyLedger keeps only the ones whose contract still runs. */
     static List<Signed> ledger() {
@@ -448,9 +457,9 @@ public class CAContracts {
             } else if (missHeld(CAMark.at(MISSED + com), CAMark.now())) {   // 0.3.62.0
                 o.feasible = false;
                 o.why = "a contract for " + CAResearch.commodityName(com) + " missed a delivery in the last " + Math.round(MISS_HOLD_DAYS) + " days";
-            } else if (!fits(spare, 0, need)) {
+            } else if (!fitsTotal(spare, need, running(ledger, com))) {
                 o.feasible = false;
-                o.why = "not enough spare " + CAResearch.commodityName(com) + " (" + Math.max(0, spare) + " of " + (int) Math.ceil(need * (1f + MARGIN)) + " needed"
+                o.why = "not enough spare " + CAResearch.commodityName(com) + " (" + Math.max(0, spare) + " of " + neededTotal(need, running(ledger, com)) + " needed"
                         + (held > 0 ? ", " + held + " more stuck at colonies under siege or without accessibility" : "")
                         + (signed > 0 ? ", and the " + signed + " more ToT shows already went to signed contracts" : "") + ")";
             }

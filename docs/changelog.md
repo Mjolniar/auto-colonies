@@ -1,5 +1,13 @@
 # Patch notes
 
+## 0.3.79.3 - 2026-12-13
+
+- Performance: The surplus investment step scores one colony a frame.
+- Performance: The colony screen button searches the colonies list half as often. The whole screen is searched again only after it changes.
+- Diagnostics: The market model check writes a warning only when more than 1 export in 20 is off.
+- Trade contracts: The 15% spare margin covers every contract signed for the good. It was 15% of the new contract only.
+- Trade contracts: Colonies in an isolated system do not count toward spare.
+
 ## 0.3.79.2 - 2026-12-12
 
 - Calibration: Fixed estimate corrections counting the colony's supply bonus as building output. Roider Dives and Secondary Drydocks read about double. Output corrections start over.

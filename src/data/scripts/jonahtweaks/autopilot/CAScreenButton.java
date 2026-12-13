@@ -162,7 +162,7 @@ public class CAScreenButton implements EveryFrameScript {
         timer -= amount;
         if (timer > 0f) return;
         timer = 0.25f;
-        try { update(); }
+        try { update(); if (lastMiss) timer = 0.5f; }   // 0.3.79.3: half as often while no colony screen is open
         catch (Throwable t) {
             broken = true;
             remove();
@@ -200,11 +200,12 @@ public class CAScreenButton implements EveryFrameScript {
             Object tab = call(core, "getCurrentTab");
             Screen s = timed(core, tab instanceof UIPanelAPI ? (UIPanelAPI) tab : (UIPanelAPI) core, !(tab instanceof UIPanelAPI), coreTab);
             if (!(tab instanceof UIPanelAPI)) s.note = "no current tab, searched the whole core UI";
-            else if (s.grid == null && tab != core && !docksElsewhere(coreTab, dialog)) {
+            else if (s.grid == null && tab != core && !docksElsewhere(coreTab, dialog) && !(tab == missTab && s.all.size() == missCount)) {
                 // a colony opened from the colonies list, or while docked, can sit outside the current tab
                 Screen whole = timed(core, (UIPanelAPI) core, true, coreTab);
                 whole.note = "not in the current tab " + tab.getClass().getName() + ", searched the whole core UI";
                 if (whole.grid != null) s = whole;
+                else { missTab = tab; missCount = s.all.size(); }   // 0.3.79.3: searched again once this tab changes
             }
             if (s.grid != null) {
                 // 0.3.8.7: the grid's colony is read once per grid
@@ -217,6 +218,7 @@ public class CAScreenButton implements EveryFrameScript {
             if (best == null || (s.grid != null && best.grid == null)) best = s;
             if (s.grid != null) break;
         }
+        lastMiss = best == null || best.grid == null;
         report(ui, dialog, best);
         return best == null || best.grid == null || best.market == null || !best.market.isPlayerOwned() ? null : best;
     }
@@ -224,6 +226,14 @@ public class CAScreenButton implements EveryFrameScript {
     /** 0.3.20.5: a search over SEARCH_LOG_MS is logged once a session; so are the first search of the current tab and of the whole core UI. */
     static final float SEARCH_LOG_MS = 4f;
     static boolean tabTimed, wholeTimed, slowTimed;
+
+    /**
+     * 0.3.79.3: the last read found no building grid, and the tab and component count of the last whole-UI search that found
+     * none. One session searched the colonies list (OUTPOSTS) at 6.2 ms and then the whole core UI at 14 ms, four times a second.
+     */
+    transient boolean lastMiss;
+    transient Object missTab;
+    transient int missCount = -1;
 
     /** search(), timed: the first of each kind and the first slow one go to starsector.log, with what was searched. */
     Screen timed(Object core, UIPanelAPI root, boolean whole, com.fs.starfarer.api.campaign.CoreUITabId coreTab) throws Exception {

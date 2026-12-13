@@ -532,7 +532,7 @@ public final class CAMarket {
         if (checked > 0) {
             String line = CADiagnostics.TAG + "market model: " + (checked - off) + " of " + checked + " colony exports within 2 points of the game's share"
                     + (off > 0 ? " (" + bad + ")" : "");
-            if (off > 0) CADiagnostics.LOG.warn(line); else CADiagnostics.LOG.info(line);
+            if (modelOff(off, checked)) CADiagnostics.LOG.warn(line); else CADiagnostics.LOG.info(line);   // 0.3.79.3
         }
         Collections.sort(all, new Comparator<Snap>() { public int compare(Snap a, Snap b) { return Float.compare(b.share(), a.share()); } });
         StringBuilder held = new StringBuilder(), open = new StringBuilder();
@@ -555,4 +555,8 @@ public final class CAMarket {
             CADiagnostics.LOG.info(CADiagnostics.TAG + "market: " + (held.length() > 0 ? "you hold " + held : "no big share anywhere")
                     + (open.length() > 0 ? "; biggest markets you don't supply: " + open : ""));
     }
+
+    /** Pure, 0.3.79.3: a WARN line only when more than 1 export in 20 is off by over 2 points (one save: 3 of 249, a WARN every month). */
+    static boolean modelOff(int off, int checked) { return off > 0 && off * 20 > checked; }
+
 }
