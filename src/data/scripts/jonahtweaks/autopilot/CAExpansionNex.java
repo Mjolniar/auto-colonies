@@ -110,7 +110,7 @@ public class CAExpansionNex {
     static void abort(Object intel) {
         try { ((ColonyExpeditionIntel) intel).terminateEvent(OffensiveFleetIntel.OffensiveOutcome.OTHER); }
         catch (Throwable t) {
-            try { ((ColonyExpeditionIntel) intel).endImmediately(); } catch (Throwable ignored) { }
+            try { ((ColonyExpeditionIntel) intel).endImmediately(); } catch (Throwable t2) { CAStep.warn("expansion", "an unpaid colony fleet could not be ended", t2); }
         }
     }
 

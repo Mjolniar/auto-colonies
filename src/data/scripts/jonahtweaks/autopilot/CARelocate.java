@@ -162,6 +162,11 @@ public final class CARelocate {
         }
         Weak w = weakest(d, s, auto, p);
         if (w == null) { status = "Relocation: no colony is weak enough to give up for " + p.planetName + "."; return; }
+        // 0.3.79.7: abandoning comes first and can't be undone, so the expedition and the abandon cost are checked together
+        if (w.cost > 0f && CAExpansion.afford(money, c.total + w.cost, CAExpansion.lineIndex(s) == 0) != null) {
+            status = "Relocation: it waits until the expedition to " + p.planetName + " and abandoning " + w.m.getName() + " are affordable.";
+            return;
+        }
         if (s.abandonMode == 1) {
             offer(w, p);
             status = "Relocation: it asks to abandon " + w.m.getName() + " for a colony at " + p.planetName + ". It's in Approvals.";

@@ -411,7 +411,7 @@ public class CALowProfile {
         if (h == null) {
             // 0.3.0.9: the advice on screen; the waiting part ("takes over once one is free") is gone
             if (CALog.once("lowprofile:aiadmin:" + m.getId()))
-                CALog.advise(m.getName() + ": " + TAG + "hire an administrator, or turn on Hire administrators, to replace its AI core administrator. "
+                CALog.advise(m.getName() + ": " + TAG + "hire an administrator to replace its AI core administrator. "
                         + "It counts 10 toward Hegemony inspections and Pather interest.");
             return false;
         }

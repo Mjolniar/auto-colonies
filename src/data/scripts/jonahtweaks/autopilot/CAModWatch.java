@@ -452,7 +452,8 @@ public class CAModWatch {
             int expect = CAMods.drydockOutput(m.getSize(), f != null, CAMods.forgeBonus(f));
             int real = 0;
             try { real = dd.getSupply("ships").getQuantity().getModifiedInt(); } catch (Throwable ignored) { }
-            if (held(real)) continue;   // 0.3.68.0: one save read -9991 ships 8 seconds after the drydocks were finished at once
+            if (held(real) || real <= 0) continue;   // 0.3.68.0: one save read -9991 ships 8 seconds after the drydocks were finished at once;
+            // 0.3.79.7: and 0. Theory of Toolbox holds a new building at 0 until the month ends (AoTDUpdateMarketAgainTask, PENDING)
             // 0.3.70.0: the colony's supply bonus is the game's layer on top, not Yunru's formula. Honshu made 5 against 1 with +3
             int bonus = supplyBonus(dd);
             if (dd.getAICoreId() == null && !dd.isImproved() && dd.getAllDeficit().isEmpty())

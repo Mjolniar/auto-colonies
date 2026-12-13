@@ -159,6 +159,7 @@ public final class CAAlliance {
             try { made = opt == NONE ? null : make(opt, pid, f); }
             catch (Throwable t) { CAStep.warn("alliances", "making the alliance with " + fid + " failed", t); }
             CALog.did(made != null ? made : f.getDisplayName() + ": The envoy came back without an alliance. Nexerelin's terms for one are no longer met.", true);
+            if (made == null) CAMark.set("askno:" + KEY + fid, now);   // 0.3.79.7: held like a rejection, so the ask doesn't come back the next day
         }
         if (!own) return;
         for (FactionAPI f : Global.getSector().getAllFactions()) {

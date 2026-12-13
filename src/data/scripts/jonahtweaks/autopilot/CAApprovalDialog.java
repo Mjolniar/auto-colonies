@@ -119,7 +119,7 @@ public class CAApprovalDialog implements InteractionDialogPlugin {
         if (Global.getSector().getCampaignUI().showInteractionDialog(new CAApprovalDialog(items), Global.getSector().getPlayerFleet())) {
             d.approvalLast = now;
             CALog.think("Approvals: summary shown, " + items.size() + " decisions.");
-        }
+        } else timer = 10f;   // 0.3.79.7: the game didn't open it; collect() isn't run again every second
     }
 
     /** The Settings row's next interval. */

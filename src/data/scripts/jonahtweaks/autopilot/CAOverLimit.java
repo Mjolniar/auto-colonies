@@ -325,7 +325,7 @@ public class CAOverLimit {
         boolean zero = atZero(m), danger = m.getStabilityValue() <= LOW;
         switch (decide(used, max, m.getStabilityValue(), s.noOverLimitFix, growsSoon, maxNext, since)) {
             case OFF:
-                if (CALog.once(key + ":off")) CALog.advise(m.getName() + ": " + over + ", " + costText(m) + ". Take one down, or turn on Over-limit fix in Settings.", zero);   // 0.3.8.6: advice
+                if (CALog.once(key + ":off")) CALog.advise(m.getName() + ": " + over + ", " + costText(m) + ". Take one down.", zero);   // 0.3.8.6: advice
                 return false;
             case GROWS:
                 if (CALog.once(key + ":grow")) CALog.think(m.getName() + ": " + over + " (5 stability). Waits for size " + (size + 1) + ", with room for all of them.");

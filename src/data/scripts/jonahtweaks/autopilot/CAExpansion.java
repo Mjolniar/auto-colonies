@@ -367,7 +367,7 @@ public class CAExpansion {
                 if (CARich.inPreset(s.richPreset, RUNG)) a = CARich.allowance(RUNG);
                 else if (CARich.saves(s.richPreset)) { r.why = "What to buy is on Save, which pays for no expedition."; return r; }
                 else a = CARich.outsidePreset(RUNG);   // 0.3.55.0: Economy has no Expansion rung
-            } catch (Throwable ignored) { }
+            } catch (Throwable t) { CAStep.warn("expansion", "expedition allowance failed", t); }
             r.available = Math.min(Math.max(0f, a), aboveReserve);
             return r;
         }
@@ -1191,7 +1191,7 @@ public class CAExpansion {
         List<MarketAPI> out = new ArrayList<MarketAPI>();
         try {
             for (MarketAPI m : Misc.getPlayerMarkets(false)) if (!CAEngine.isOutpost(m)) out.add(m);
-        } catch (Throwable ignored) { }
+        } catch (Throwable t) { CAStep.warn("expansion", "colony list failed", t); }
         return out;
     }
 

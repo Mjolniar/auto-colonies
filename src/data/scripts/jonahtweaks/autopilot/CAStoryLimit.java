@@ -61,7 +61,7 @@ public final class CAStoryLimit {
     public static int managed() {
         int n = 0;
         try { for (com.fs.starfarer.api.campaign.econ.MarketAPI m : com.fs.starfarer.api.util.Misc.getPlayerMarkets(false)) if (CASync.manages(m)) n++; }
-        catch (Throwable ignored) { }
+        catch (Throwable t) { CAStep.warn("story", "story colony count failed", t); }
         return n;
     }
 

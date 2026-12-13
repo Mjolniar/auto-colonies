@@ -1,5 +1,15 @@
 # Patch notes
 
+## 0.3.79.7 - 2026-12-13
+
+- Relocation: A colony is abandoned only when the expedition and the abandon cost are affordable together.
+- Alliances: An envoy that comes back without an alliance holds the ask for 180 days. It was asked again the next day.
+- Mod watch: Secondary Drydocks at 0 ships is not reported while Theory of Toolbox holds a new building until the month ends.
+- Advice: The over-limit and AI core administrator lines name the action only.
+- Story mode: Each load step runs on its own. A failed step writes a warning and the rest still run.
+- Diagnostics: Failed colony counts, expedition allowance reads, attacker checks, colony fleet aborts and unreadable saved data write a warning to starsector.log.
+- Approvals: When the game does not open the summary, it is tried again 10 seconds later.
+
 ## 0.3.79.6 - 2026-12-13
 
 - Performance: The 30-day market model check builds one good's figures a frame.

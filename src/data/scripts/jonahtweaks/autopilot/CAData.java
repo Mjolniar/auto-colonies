@@ -295,7 +295,10 @@ public class CAData {
         // 0.3.9.4: a save prepared for removal keeps nothing: code still on the stack gets a scratch map (CARemoval)
         Map<String, Object> pd = CARemoval.off ? CARemoval.scratch() : Global.getSector().getPersistentData();
         Object o = pd.get(KEY);
-        if (!(o instanceof CAData)) { o = new CAData(); pd.put(KEY, o); }
+        if (!(o instanceof CAData)) {
+            if (o != null) CADiagnostics.LOG.warn(CADiagnostics.TAG + "saved Auto Colonies data was unreadable (" + o.getClass().getName() + "), defaults used");   // 0.3.79.7
+            o = new CAData(); pd.put(KEY, o);
+        }
         CAData d = (CAData) o;
         if (d.colonies == null) d.colonies = new HashMap<String, Colony>();
         if (d.settings == null) {

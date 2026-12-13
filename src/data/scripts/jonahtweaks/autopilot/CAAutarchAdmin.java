@@ -46,7 +46,7 @@ public final class CAAutarchAdmin {
     /** Your colonies it governs now. */
     public static int count() {
         int n = 0;
-        try { for (MarketAPI m : Misc.getPlayerMarkets(false)) if (governs(m)) n++; } catch (Throwable ignored) { }
+        try { for (MarketAPI m : Misc.getPlayerMarkets(false)) if (governs(m)) n++; } catch (Throwable t) { CAStep.warn("story", "Autarch seat count failed", t); }
         return n;
     }
 

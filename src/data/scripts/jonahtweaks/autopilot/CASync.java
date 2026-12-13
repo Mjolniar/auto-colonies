@@ -133,7 +133,7 @@ public class CASync {
         long off = stamp("offAt");
         if (off != 0L && !phase().isEmpty()) num("phaseShift", num("phaseShift") - Math.round(daysSince(off)));
         stamp("offAt", 0L);
-        try { CASyncCatalog.load(); } catch (Throwable ignored) { }
+        try { CASyncCatalog.load(); } catch (Throwable t) { CADiagnostics.LOG.warn(CADiagnostics.TAG + "story catalog failed", t); }
         // 0.3.6.2: on a new game the core waits for the pop-up's answer, so choosing Normal leaves no station behind
         if (!askMode()) try { CAAutarch.ensurePlaced(); } catch (Throwable t) { CADiagnostics.LOG.warn(CADiagnostics.TAG + "Autarch AI Core placement failed", t); }
         fit();
@@ -1571,7 +1571,7 @@ public class CASync {
 
     /** On every load: costs, placement, the holds, the story intel, the watcher and the core's listener. */
     public static void onLoad() {
-        CASyncCatalog.load();
+        try { CASyncCatalog.load(); } catch (Throwable t) { CADiagnostics.LOG.warn(CADiagnostics.TAG + "story catalog failed", t); }   // 0.3.79.7: each load step on its own
         try { dropRemovedPacks(); } catch (Throwable t) { CADiagnostics.LOG.warn(CADiagnostics.TAG + "story mode removed package cleanup failed", t); }   // 0.3.15.8
         try { migrateModesPack(); } catch (Throwable t) { CADiagnostics.LOG.warn(CADiagnostics.TAG + "story mode Modes migration failed", t); }   // 0.3.12.1: first, so migratePacks keeps it
         try { migratePacks(); } catch (Throwable t) { CADiagnostics.LOG.warn(CADiagnostics.TAG + "story mode package migration failed", t); }
@@ -1581,9 +1581,9 @@ public class CASync {
         if (askMode()) CAStoryPrompt.watch();   // a new game's pop-up not answered yet
         if (!on()) return;
         if (!askMode()) try { CAAutarch.ensurePlaced(); } catch (Throwable t) { CADiagnostics.LOG.warn(CADiagnostics.TAG + "Autarch AI Core placement failed", t); }
-        fit();
-        enforce(CAData.settings());
-        enforceModes();
+        try { fit(); } catch (Throwable t) { CADiagnostics.LOG.warn(CADiagnostics.TAG + "story bandwidth fit failed", t); }
+        try { enforce(CAData.settings()); } catch (Throwable t) { CADiagnostics.LOG.warn(CADiagnostics.TAG + "story settings failed", t); }
+        try { enforceModes(); } catch (Throwable t) { CADiagnostics.LOG.warn(CADiagnostics.TAG + "story modes failed", t); }
         try { startGame(); } catch (Throwable t) { CADiagnostics.LOG.warn(CADiagnostics.TAG + "story mode start failed", t); }
     }
 

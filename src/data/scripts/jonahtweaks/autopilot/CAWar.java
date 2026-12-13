@@ -309,7 +309,7 @@ public class CAWar {
                 MarketAPI from = o.getMarketFrom();
                 if (from != null && !from.isPlayerOwned()) d.attackers().put(attackerKey(from), Global.getSector().getClock().getTimestamp());
             }
-        } catch (Throwable ignored) { }
+        } catch (Throwable t) { CAStep.warn("war fleets", "attacker check failed", t); }
     }
 
     /** Pure, 0.3.9.0: a CAData.attackers key: "marketId|factionId", the faction that attacked from there. */
