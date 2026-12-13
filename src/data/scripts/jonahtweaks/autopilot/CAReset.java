@@ -29,7 +29,7 @@ public class CAReset {
         failed += run("step timings", () -> CAPerf.reset());
         failed += run("BMO requirements", () -> CAAotD.reset());   // plan 2026-11-30 (change 10): the requirement map, read again once per load
         failed += run("rapid research data", () -> CARapidResearch.reset());   // plan 2026-11-30 (change 4): VoK's CSV counts, read again once per load
-        failed += run("saved marks warning", () -> { CAMark.mapFailed = false; });   // 0.3.79.4
+        failed += run("saved marks warning", () -> { CAMark.mapFailed = false; CAMark.version = 0; CAHorizon.logged = Float.NaN; });   // 0.3.79.4, 0.3.79.6
         failed += run("daily pass queue", () -> CAPass.reset());   // 0.3.6.9: a pass cut off by the load
         failed += run("probe measurements", () -> CASimulator.reset());
         failed += run("engine caches", () -> { CAEngine.resetCaches(); CAPlan.resetCaches(); });   // A4: the spec list, CACache memos, CAPlan's memos

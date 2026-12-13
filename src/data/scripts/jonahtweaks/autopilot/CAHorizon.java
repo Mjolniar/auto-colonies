@@ -29,6 +29,8 @@ public final class CAHorizon {
     /** Today's horizon (NaN: not worked out yet), the base it slid from, and the day it was worked out. */
     static float held = Float.NaN, heldBase = Float.NaN;
     static int heldDay = Integer.MIN_VALUE;
+    /** 0.3.79.6: the horizon last written to starsector.log this session. */
+    static float logged = Float.NaN;
 
     /** On load and on a rescan (CAEngine.resetCaches): the next ask works it out from the surplus as it is. */
     static void reset() { held = Float.NaN; heldBase = Float.NaN; heldDay = Integer.MIN_VALUE; }
@@ -49,7 +51,8 @@ public final class CAHorizon {
         try { surplus = CARich.horizonCredits(s); } catch (Throwable t) { surplus = 0f; }   // 0.3.0.0 (C2): at Idle money and up the horizon slides on free cash (WS-C T2: longer horizon at every Auto colony)
         float was = b == heldBase ? held : Float.NaN;
         float h = slide(b, surplus, was);
-        if (Float.isNaN(was) ? h > b : Math.abs(h - was) >= 1f) {
+        if (Float.isNaN(was) ? h > b && Float.isNaN(logged) : Math.abs(h - (Float.isNaN(logged) ? was : logged)) >= 6f) {   // 0.3.79.6: a line per 6 months of change
+            logged = h;
             try {
                 CADiagnostics.LOG.info(CADiagnostics.TAG + "payback horizon " + Math.round(h) + " months (" + Math.round(b) + " normally, "
                         + CAEngine.credits(surplus) + " surplus)");

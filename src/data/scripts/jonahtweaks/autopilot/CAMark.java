@@ -36,8 +36,11 @@ final class CAMark {
     static void set(String key, long ts) {
         if (CALog.whatIf()) return;
         Map<String, Long> m = map();
-        if (m != null) m.put(CALog.KEEP + key, ts);
+        if (m != null) { m.put(CALog.KEEP + key, ts); version++; }
     }
+
+    /** 0.3.79.6: goes up on every set and clear, so a reader can keep what it read from the marks until they change. */
+    static int version;
 
     /** Sets the mark now unless it's set already; returns when it was set (now when it wasn't, or with no save). */
     static long since(String key, long now) {
@@ -51,7 +54,7 @@ final class CAMark {
     static void clear(String key) {
         if (CALog.whatIf()) return;
         Map<String, Long> m = map();
-        if (m != null) m.remove(CALog.KEEP + key);
+        if (m != null && m.remove(CALog.KEEP + key) != null) version++;
     }
 
     /** The marks under this prefix, without the keep: part (a copy, so the caller may clear them as it goes). */

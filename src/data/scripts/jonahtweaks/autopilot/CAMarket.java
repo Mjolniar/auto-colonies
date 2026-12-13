@@ -501,6 +501,13 @@ public final class CAMarket {
         if (!on() || !CATime.due(lastWeek, now, CHECK_DAYS) || Global.getSector() == null) return;   // 0.3.0.0 (A1 fix): on the game's own (negative) clock
         lastWeek = now;
         invalidate();
+        List<Runnable> parts = new ArrayList<Runnable>();   // 0.3.79.6: one good's snapshot a task, then the check on the built ones
+        for (final String com : goods()) parts.add(() -> snap(com));
+        parts.add(() -> check());
+        CAPass.parts("market model check (part)", parts);
+    }
+
+    static void check() {
         int checked = 0, off = 0;
         StringBuilder bad = new StringBuilder();
         List<Snap> all = new ArrayList<Snap>();

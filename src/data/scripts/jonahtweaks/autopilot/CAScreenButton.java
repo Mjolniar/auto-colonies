@@ -162,7 +162,7 @@ public class CAScreenButton implements EveryFrameScript {
         timer -= amount;
         if (timer > 0f) return;
         timer = 0.25f;
-        try { update(); if (lastMiss) timer = 0.5f; }   // 0.3.79.3: half as often while no colony screen is open
+        try { update(); if (lastMiss || button != null) timer = 0.5f; }   // 0.3.79.3: half as often while no colony screen is open; 0.3.79.6: and while the button is in place
         catch (Throwable t) {
             broken = true;
             remove();

@@ -263,6 +263,7 @@ public class CAPlan {
     /** On load and on a rescan (CAEngine.resetCaches). */
     static void resetCaches() {
         SPECS.clear(); MISSING.clear(); DOWN.clear(); specsFrom = null;
+        worlds = null; worldsAt = -1;   // 0.3.79.6
         UP.clear(); upBuilt = false;   // 0.3.9.1 (H P2)
         focusAt = null; FOCUS_HAS.clear(); FOCUS_CHAIN.clear();
         lockedDay = -1; lockedCache = 0;
@@ -763,9 +764,19 @@ public class CAPlan {
 
     /** The world the colony is committed to, or null. */
     static String committedWorld(String marketId) {
-        List<String> marks = CAMark.keys(COMMIT + marketId + "|");
-        return marks.isEmpty() ? null : marks.get(0).substring((COMMIT + marketId + "|").length());
+        if (worlds == null || worldsAt != CAMark.version) {   // 0.3.79.6: one scan of the marks for every colony, again only after a mark changes
+            java.util.Map<String, String> w = new java.util.HashMap<String, String>();
+            for (String k : CAMark.keys(COMMIT)) {
+                String rest = k.substring(COMMIT.length());
+                int bar = rest.indexOf('|');
+                if (bar > 0 && !w.containsKey(rest.substring(0, bar))) w.put(rest.substring(0, bar), rest.substring(bar + 1));
+            }
+            worlds = w; worldsAt = CAMark.version;
+        }
+        return worlds.get(marketId);
     }
+    static java.util.Map<String, String> worlds;
+    static int worldsAt = -1;
 
     /**
      * 0.3.0.0 (B5): the colony's commitment applied to the world plan CAWorldPlanner picked (best, null: none in reach). A

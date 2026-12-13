@@ -337,10 +337,10 @@ public class CAContracts {
      */
     static int seed(String contract, Map<String, Integer> needs, Map<String, Integer> spareNow, long at) {
         int n = 0;
+        List<Signed> l = ledger();   // 0.3.79.6: read once; an entry written here is for another good of this contract
         for (Map.Entry<String, Integer> e : needs.entrySet()) {
             String com = e.getKey();
             Integer need = e.getValue(), spare = spareNow.get(com);
-            List<Signed> l = ledger();
             if (spare == null || need == null || need <= 0 || has(l, contract, com)) continue;
             CAMark.set(key(need, spare + running(l, com), com, contract), at);
             n++;

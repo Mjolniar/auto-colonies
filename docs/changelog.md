@@ -1,5 +1,13 @@
 # Patch notes
 
+## 0.3.79.6 - 2026-12-13
+
+- Performance: The 30-day market model check builds one good's figures a frame.
+- Performance: The planner reads each colony's committed world from one scan of the saved marks. It scanned them for every colony on every plan.
+- Performance: The colony screen button updates twice a second while it is in place.
+- Performance: Trade contracts read the ledger once per contract when a held contract is counted.
+- Diagnostics: The payback horizon line in starsector.log is written after a change of 6 months or more.
+
 ## 0.3.79.5 - 2026-12-13
 
 - Performance: The weekly calibration reads one colony a frame.
