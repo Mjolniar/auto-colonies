@@ -145,7 +145,7 @@ public class CAManual {
             for (String n : now) if (CAPlan.leadsTo(id, n)) upgraded = true;
             String gone = GONE + m.getId() + "|" + id;
             if (CAMark.at(gone) != null) { CAMark.clear(gone); upgraded = true; }   // Autopilot replaced it
-            if (upgraded || CATombstone.blocked(m.getId(), id) > 0f) continue;   // an upgrade, or Autopilot took it down
+            if (upgraded || CATombstone.blocked(m.getId(), id) > 0f) { CAMark.clear(OURS + m.getId() + "|" + id); continue; }   // an upgrade, or Autopilot took it down (0.3.79.4: its start mark goes too)
             if (CAMark.at(OURS + m.getId() + "|" + id) == null && CATombstone.sunk(m.getId(), id) <= 0f) continue;   // not Autopilot's
             CATombstone.add(m.getId(), id, CATombstone.YOU, CATombstone.sunk(m.getId(), id));
             CAMark.clear(OURS + m.getId() + "|" + id);

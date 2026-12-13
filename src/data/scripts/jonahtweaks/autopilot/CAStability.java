@@ -46,7 +46,7 @@ public class CAStability {
             String pre = m.getId() + "|";
             for (java.util.Map.Entry<String, Float> e : CAData.get().stabilityPending().entrySet())
                 if (e.getKey().startsWith(pre) && e.getValue() != null && CAMarket.underWay(m, e.getKey())) sum += Math.min(0f, e.getValue());
-        } catch (Throwable ignored) { }
+        } catch (Throwable t) { CAStep.warn("stability", "stability cost of buildings under way could not be read at " + m.getName(), t); }
         return sum;
     }
 

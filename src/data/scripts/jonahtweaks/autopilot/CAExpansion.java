@@ -1534,12 +1534,12 @@ public class CAExpansion {
         CAData.Profile look = fixed != null ? fixed : CAData.Profile.BALANCED;
         CAPlan.Plan plain = null, world = null;
         try { plain = CAPlan.buildOwn(m, look, true); } catch (Throwable t) { CAStep.warn("expansion scan", "plan failed at " + p.getName(), t); }
-        try { world = CAWorldPlanner.plan(m, look); } catch (Throwable ignored) { }
+        try { world = CAWorldPlanner.plan(m, look); } catch (Throwable t) { CAStep.warn("expansion scan", "world plan failed at " + p.getName(), t); }
         String planName = world != null ? world.name : plain != null && plain.name != null ? plain.name : "General Colony";
         boolean hive = world != null && ("tme_hive_world".equals(world.world) || "tme_paradise_world".equals(world.world));
         CAData.Profile goal = fixed != null ? fixed : bestFit(planName, hive);
         if (fixed == null && goal != look) {
-            try { plain = CAPlan.buildOwn(m, goal, true); } catch (Throwable ignored) { }
+            try { plain = CAPlan.buildOwn(m, goal, true); } catch (Throwable t) { CAStep.warn("expansion scan", "plan failed at " + p.getName(), t); }
         }
         r.plan = planName;
         r.goal = goal.name();

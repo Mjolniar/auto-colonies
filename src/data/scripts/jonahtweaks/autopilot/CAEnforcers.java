@@ -127,8 +127,11 @@ public class CAEnforcers implements EveryFrameScript {
     public boolean isDone() { return false; }
     public boolean runWhilePaused() { return false; }
 
+    transient float nearT;
+
     public void advance(float amount) {
-        if (!marked.isEmpty()) {
+        if (!marked.isEmpty() && (nearT -= amount) <= 0f) {   // 0.3.79.4: four times a second
+            nearT = 0.25f;
             try { nearYou(); } catch (Throwable t) { CAStep.warn("enforcer patrols", "enforcer patrols: system check failed", t); }
         }
         acc += Global.getSector().getClock().convertToDays(amount);

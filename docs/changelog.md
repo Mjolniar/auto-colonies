@@ -1,5 +1,12 @@
 # Patch notes
 
+## 0.3.79.4 - 2026-12-13
+
+- Saved data: Start marks for buildings that were upgraded or taken down are removed. Marks for colonies that are gone are removed for 7 more kinds.
+- Diagnostics: Failed reads of saved marks, market share values, expansion world plans and pending stability costs write a warning to starsector.log.
+- Diagnostics: TASC project read failures write one stack trace per place, then one line a week.
+- Performance: The enforcer patrol check near your fleet runs four times a second.
+
 ## 0.3.79.3 - 2026-12-13
 
 - Performance: The surplus investment step scores one colony a frame.

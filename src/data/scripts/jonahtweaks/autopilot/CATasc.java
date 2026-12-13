@@ -255,11 +255,11 @@ public class CATasc {
                         p.value = CAConditions.change(m, (Collection<String>) CARefl.invoke(after, raw), prof, p.lines);
                         if (p.value > 0f) out.add(p);
                     } catch (Throwable t) {
-                        CADiagnostics.LOG.warn(CADiagnostics.TAG + "a TASC project could not be read at " + m.getName(), t);
+                        CAStep.warn("TASC projects", "a TASC project could not be read at " + m.getName(), t);
                     }
                 }
             } catch (Throwable t) {
-                CADiagnostics.LOG.warn(CADiagnostics.TAG + "TASC projects could not be listed at " + m.getName(), t);
+                CAStep.warn("TASC projects", "TASC projects could not be listed at " + m.getName(), t);
             }
         }
         Collections.sort(out, new Comparator<Proj>() { public int compare(Proj a, Proj b) { return Float.compare(b.value / Math.max(1f, b.days), a.value / Math.max(1f, a.days)); } });

@@ -946,7 +946,7 @@ public class CAEngine {
         // the flat rate for everything only when the model is off or has no data for the good
         CAMarket.Gain g = null;
         if (supplierAt != null && CAMarket.on()) {
-            try { g = CAMarket.pickGain(supplierAt, p, com, units); } catch (Throwable t) { g = null; }
+            try { g = CAMarket.pickGain(supplierAt, p, com, units); } catch (Throwable t) { g = null; CAStep.warn("market model", "market share value could not be read for " + com, t); }
         }
         if (g != null) {
             // 0.3.0.0 (B1): the shortage this line covers, never more than it adds (0.2.44.0), the shortage itself, or what the
@@ -1010,7 +1010,7 @@ public class CAEngine {
         int lack = CAValue.lack(deficit, com);
         CAMarket.Gain g = null;
         if (p.at != null && p.marketUnits.containsKey(com) && CAMarket.on()) {
-            try { g = CAMarket.pickGain(p.at, p, com, delta); } catch (Throwable t) { g = null; }
+            try { g = CAMarket.pickGain(p.at, p, com, delta); } catch (Throwable t) { g = null; CAStep.warn("market model", "market share value could not be read for " + com, t); }
         }
         float v;
         if (g != null) {
