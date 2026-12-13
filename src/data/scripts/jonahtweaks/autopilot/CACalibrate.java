@@ -67,37 +67,44 @@ public class CACalibrate {
         last = now;
         CATime.fired("calibration");
         CAData d = CAData.get();
-        Map<String, Integer> deficit = CAEngine.empireDeficits();
-        for (MarketAPI m : Misc.getPlayerMarkets(false)) {
+        final Map<String, Integer> deficit = CAEngine.empireDeficits();
+        List<Runnable> parts = new ArrayList<Runnable>();   // 0.3.79.5: one colony a task in the daily pass
+        for (final MarketAPI m : Misc.getPlayerMarkets(false)) {
             if (CAHypershunt.is(m) || CAEngine.isOutpost(m)) continue;
-            for (Industry ind : m.getIndustries()) {
-                try {
-                    if (ind.isHidden() || !ind.isFunctional() || ind.isBuilding() || ind.isUpgrading()
-                            || ind.getAICoreId() != null || ind.isImproved() || ind.getSpecialItem() != null) continue;
-                    String id = ind.getId();
-                    // 0.3.50.0: with the government's multiplier, which CAEngine.upkeep applies itself: a factor read at a colony
-                    // under one would count it twice
-                    float pred = CAEngine.baseUpkeep(m, ind.getSpec()) * CAModContent.governmentUpkeepMult(m, ind.getSpec().getTags());
-                    float act = ind.getUpkeep().getModifiedValue();
-                    if (pred > 100f && act > 0f) sample(d.calUp(), d.calUpN(), id, act / pred);
-                    if (!CAEngine.estimated(id)) continue;
-                    if (CARatHub.has(id)) continue;   // 0.3.10.0: its live output follows expeditions coming and going; the model is the steady state
-                    if ("roider_union_hq".equals(id)) continue;   // 0.3.79.2: its estimate is the step up from Roider Dives, not the whole building
-                    CAEngine.Pick p = new CAEngine.Pick();
-                    p.id = id; p.name = id; p.recording = true;
-                    if (!CAEngine.estimate(m, id, p, deficit)) continue;
-                    int predU = 0, actU = 0;
-                    for (Integer u : p.supplied.values()) predU += Math.max(0, u);
-                    // 0.3.79.2: like with like: the estimate has no supply bonus (administrator, research, Domain forge), and a line
-                    // it leaves out (a Secondary Drydocks line that adds nothing next to a forge) isn't counted
-                    int bonus = 0;
-                    try { bonus = ind.getSupplyBonus().getModifiedInt(); } catch (Throwable ignored) { }
-                    for (MutableCommodityQuantity q : ind.getAllSupply())
-                        if (p.supplied.containsKey(q.getCommodityId())) actU += netUnits(q.getQuantity().getModifiedInt(), bonus);
-                    if (predU > 0 && actU > 0) sample(d.calOut(), d.calOutN(), id, actU / (float) predU);
-                } catch (Throwable t) {
-                    CAStep.warn("calibration", "calibration reading failed for " + ind.getId() + " at " + m.getName(), t);   // 0.3.0.0 (07 M8): one trace, then a short line weekly
-                }
+            parts.add(() -> CAMemo.scope(() -> readColony(d, m, deficit)));
+        }
+        CAPass.parts("calibration (colony)", parts);
+    }
+
+    /** One colony's readings: each building's upkeep and output against the engine's numbers. */
+    static void readColony(CAData d, MarketAPI m, Map<String, Integer> deficit) {
+        for (Industry ind : m.getIndustries()) {
+            try {
+                if (ind.isHidden() || !ind.isFunctional() || ind.isBuilding() || ind.isUpgrading()
+                        || ind.getAICoreId() != null || ind.isImproved() || ind.getSpecialItem() != null) continue;
+                String id = ind.getId();
+                // 0.3.50.0: with the government's multiplier, which CAEngine.upkeep applies itself: a factor read at a colony
+                // under one would count it twice
+                float pred = CAEngine.baseUpkeep(m, ind.getSpec()) * CAModContent.governmentUpkeepMult(m, ind.getSpec().getTags());
+                float act = ind.getUpkeep().getModifiedValue();
+                if (pred > 100f && act > 0f) sample(d.calUp(), d.calUpN(), id, act / pred);
+                if (!CAEngine.estimated(id)) continue;
+                if (CARatHub.has(id)) continue;   // 0.3.10.0: its live output follows expeditions coming and going; the model is the steady state
+                if ("roider_union_hq".equals(id)) continue;   // 0.3.79.2: its estimate is the step up from Roider Dives, not the whole building
+                CAEngine.Pick p = new CAEngine.Pick();
+                p.id = id; p.name = id; p.recording = true;
+                if (!CAEngine.estimate(m, id, p, deficit)) continue;
+                int predU = 0, actU = 0;
+                for (Integer u : p.supplied.values()) predU += Math.max(0, u);
+                // 0.3.79.2: like with like: the estimate has no supply bonus (administrator, research, Domain forge), and a line
+                // it leaves out (a Secondary Drydocks line that adds nothing next to a forge) isn't counted
+                int bonus = 0;
+                try { bonus = ind.getSupplyBonus().getModifiedInt(); } catch (Throwable ignored) { }
+                for (MutableCommodityQuantity q : ind.getAllSupply())
+                    if (p.supplied.containsKey(q.getCommodityId())) actU += netUnits(q.getQuantity().getModifiedInt(), bonus);
+                if (predU > 0 && actU > 0) sample(d.calOut(), d.calOutN(), id, actU / (float) predU);
+            } catch (Throwable t) {
+                CAStep.warn("calibration", "calibration reading failed for " + ind.getId() + " at " + m.getName(), t);   // 0.3.0.0 (07 M8): one trace, then a short line weekly
             }
         }
     }

@@ -188,7 +188,7 @@ public class CAHypershunt {
         for (MarketAPI m : Misc.getPlayerMarkets(false)) {
             if (!is(m)) continue;
             try { Shunt h = read(m); if (h != null) out.add(h); }
-            catch (Throwable t) { CADiagnostics.LOG.warn(CADiagnostics.TAG + "hypershunt read failed at " + m.getName(), t); }
+            catch (Throwable t) { CAStep.warn("hypershunt", "hypershunt read failed at " + m.getName(), t); }
         }
         if (out.isEmpty()) return out;
         for (SectorEntityToken r : Global.getSector().getCustomEntitiesWithTag(RECEIVER)) {
@@ -324,7 +324,7 @@ public class CAHypershunt {
             CARefl.invoke(sStart, s.raw);
             if (!CABreaker.check(RESTORE, CARefl.getBoolean(sRestoring, s.raw), m.getName())) return "VoK didn't start the restoration";
         } catch (Throwable t) {
-            CADiagnostics.LOG.warn(CADiagnostics.TAG + "starting megastructure restoration failed at " + m.getName(), t);
+            CAStep.warn("hypershunt", "starting megastructure restoration failed at " + m.getName(), t);
             return "Failed. See starsector.log";
         }
         CAContracts.cached = null;
@@ -345,7 +345,7 @@ public class CAHypershunt {
             h.m.reapplyIndustries();
             if (!CABreaker.check(RANGE, CARefl.getInt(wRange, h.wormholeRaw) == n, h.m.getName())) return "The range didn't take";
         } catch (Throwable t) {
-            CADiagnostics.LOG.warn(CADiagnostics.TAG + "setting hypershunt range failed at " + h.m.getName(), t);
+            CAStep.warn("hypershunt", "setting hypershunt range failed at " + h.m.getName(), t);
             return "Failed. See starsector.log";
         }
         int was = h.range;
@@ -405,7 +405,7 @@ public class CAHypershunt {
                 range(h, c, s, auto);
                 restore(h, s, auto);
             } catch (Throwable t) {
-                CADiagnostics.LOG.warn(CADiagnostics.TAG + "hypershunt step failed at " + h.m.getName(), t);
+                CAStep.warn("hypershunt", "hypershunt step failed at " + h.m.getName(), t);
             }
         }
     }

@@ -345,7 +345,7 @@ public class CAPlan {
                     break;
                 }
                 steps = stationsAfter(steps, moving, first);
-            } catch (Throwable t) { CADiagnostics.LOG.warn(CADiagnostics.TAG + "station order failed at " + m.getName(), t); }
+            } catch (Throwable t) { CAStep.warn("plan building", "station order failed at " + m.getName(), t); }
         }
         p.steps = CARogue.planFilter(m, steps);   // 0.3.2.1: Rogue Planets' forbidden steps out (Fragile Biosphere, the reactor pair, the vault)
         return p;
@@ -470,7 +470,7 @@ public class CAPlan {
     static Plan buildOwn(MarketAPI m, CAData.Profile prof, boolean plainOnly) {
         if (CAHypershunt.is(m)) { Plan h = new Plan(); h.name = "Coronal Hypershunt"; return h; }   // nothing can be built there
         Plan wp = null;
-        if (!plainOnly) try { wp = CAWorldPlanner.plan(m, prof); } catch (Throwable t) { CADiagnostics.LOG.warn(CADiagnostics.TAG + "world planner failed at " + m.getName(), t); }
+        if (!plainOnly) try { wp = CAWorldPlanner.plan(m, prof); } catch (Throwable t) { CAStep.warn("plan building", "world planner failed at " + m.getName(), t); }
         // 0.3.0.0 (WS-B5, research 01 section 3, DECISIONS 20): once money went into terraforming toward a world, a plan that
         // would undo it must be worth twice as much; otherwise the colony keeps working toward the world it paid for, or, while
         // that world is out of reach, follows the plain plan without the steps that would undo it (stableWorld)
@@ -479,7 +479,7 @@ public class CAPlan {
             Stable st = stableWorld(m, prof, wp);
             wp = st.plan;
             k = st.commit;
-        } catch (Throwable t) { CADiagnostics.LOG.warn(CADiagnostics.TAG + "world plan stability failed at " + m.getName(), t); }
+        } catch (Throwable t) { CAStep.warn("plan building", "world plan stability failed at " + m.getName(), t); }
         if (wp != null) {
             Plan p = new Plan();
             p.name = wp.name; p.world = wp.world; p.exact = wp.exact; p.keep = wp.keep;
@@ -586,7 +586,7 @@ public class CAPlan {
                 List<Step> u = undoes(m, p.steps, k);
                 if (!u.isEmpty()) { p.steps = without(p.steps, u); keptNote(m, k, p.name); }
             }
-        } catch (Throwable t) { CADiagnostics.LOG.warn(CADiagnostics.TAG + "world plan stability failed at " + m.getName(), t); }
+        } catch (Throwable t) { CAStep.warn("plan building", "world plan stability failed at " + m.getName(), t); }
         return p;
     }
 
@@ -965,7 +965,7 @@ public class CAPlan {
             CAMark.set(COMMIT + id + "|" + world, now);
             if (cond != null) markCond(id, cond, adds, now);
             else if (tme()) for (String c : CAWorldPlanner.rows().keySet()) if (!c.equals(world) && running(m, c)) markCond(id, c, !m.hasCondition(c), now);
-        } catch (Throwable t) { CADiagnostics.LOG.warn(CADiagnostics.TAG + "world commitment failed at " + m.getName(), t); }
+        } catch (Throwable t) { CAStep.warn("plan building", "world commitment failed at " + m.getName(), t); }
     }
 
     static void endCommit(String marketId) {
@@ -1054,7 +1054,7 @@ public class CAPlan {
             for (MarketAPI m : all) {
                 if (m == null || !done.add(m.getId())) continue;
                 try { seedPaid(m, CAData.get().colony(m.getId()).profile, now); }
-                catch (Throwable t) { CADiagnostics.LOG.warn(CADiagnostics.TAG + "0.2.45 terraforming commitment failed at " + m.getName(), t); }
+                catch (Throwable t) { CAStep.warn("plan building", "0.2.45 terraforming commitment failed at " + m.getName(), t); }
             }
         } catch (Throwable t) {
             CADiagnostics.LOG.warn(CADiagnostics.TAG + "0.2.45 terraforming commitments failed", t);

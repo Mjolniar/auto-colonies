@@ -1,5 +1,11 @@
 # Patch notes
 
+## 0.3.79.5 - 2026-12-13
+
+- Performance: The weekly calibration reads one colony a frame.
+- Performance: The station conversion step checks whether a conversion is due before it checks whether the station can be built.
+- Diagnostics: Failures in 26 per-colony checks write one stack trace per place, then one line a week. They wrote a stack trace for every colony every day.
+
 ## 0.3.79.4 - 2026-12-13
 
 - Saved data: Start marks for buildings that were upgraded or taken down are removed. Marks for colonies that are gone are removed for 7 more kinds.

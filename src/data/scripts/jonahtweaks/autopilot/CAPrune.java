@@ -66,7 +66,7 @@ public class CAPrune {
             // plan 2026-11-30 (change 8): a colony's second look of a session comes 1 to 5 days after its first, by its slot, so the colonies look on different days
             looked.put(m.getId(), CATime.staggered("prune|" + m.getId(), now, EVERY_DAYS, CATime.slot("prune", m.getId())));
             try { check(d, m); }
-            catch (Throwable t) { CADiagnostics.LOG.warn(CADiagnostics.TAG + "industry pruning check failed at " + m.getName(), t); }
+            catch (Throwable t) { CAStep.warn("industry pruning", "industry pruning check failed at " + m.getName(), t); }
         }
     }
 

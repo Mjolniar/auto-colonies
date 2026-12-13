@@ -102,7 +102,7 @@ public class CAStationKit {
             k.drones = ss != null && ss.getMaxDrones() > 0;
             k.read = true;
         } catch (Throwable t) {
-            CADiagnostics.LOG.warn(CADiagnostics.TAG + "couldn't read the station at " + m.getName(), t);
+            CAStep.warn("station kit", "couldn't read the station at " + m.getName(), t);
         }
         return k;
     }

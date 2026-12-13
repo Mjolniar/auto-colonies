@@ -154,7 +154,7 @@ public class CALogistics {
             for (MarketAPI m : choices()) {
                 if (m == cap) continue;
                 try { gatherAll(d, s, m, cap); }
-                catch (Throwable t) { CADiagnostics.LOG.warn(CADiagnostics.TAG + "gathering everything failed at " + m.getName(), t); }
+                catch (Throwable t) { CAStep.warn("storage logistics", "gathering everything failed at " + m.getName(), t); }
             }
             return;
         }
@@ -167,7 +167,7 @@ public class CALogistics {
         FactionAPI f = Global.getSector().getPlayerFaction();
         for (MarketAPI m : choices()) {
             try { gather(d, s, f, m, refit, sell); }
-            catch (Throwable t) { CADiagnostics.LOG.warn(CADiagnostics.TAG + "storage logistics failed at " + m.getName(), t); }
+            catch (Throwable t) { CAStep.warn("storage logistics", "storage logistics failed at " + m.getName(), t); }
         }
     }
 

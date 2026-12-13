@@ -424,7 +424,7 @@ public class CAEngine {
         // Advisor colonies, which the build pass never evaluates, are tracked by the daily fill instead (fill, toTrack)
         if (!noProbe && !forDisplay) {
             try { CAPlan.track(m, plan); }   // plan steps with no way to them stop holding rank and slots (0.2.38.0)
-            catch (Throwable t) { CADiagnostics.LOG.warn(CADiagnostics.TAG + "plan step check failed at " + m.getName(), t); }
+            catch (Throwable t) { CAStep.warn("plan step check", "plan step check failed at " + m.getName(), t); }
         }
         Industry building = Misc.getCurrentlyBeingConstructed(m);
         if (building != null && CABuild.buildsFull(m)) r.blocked = "Already building " + building.getCurrentName();   // 0.3.6.7: story mode may build 2 or 3 at once

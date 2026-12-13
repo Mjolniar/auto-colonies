@@ -89,7 +89,7 @@ public class CAMegastructures {
         for (MarketAPI m : Misc.getPlayerMarkets(false)) {
             if (!m.hasIndustry("pluto_station") && !m.hasIndustry("nidavelir_complex")) continue;
             try { Mega g = read(m); if (g != null) out.add(g); }
-            catch (Throwable t) { CADiagnostics.LOG.warn(CADiagnostics.TAG + "megastructure read failed at " + m.getName(), t); }
+            catch (Throwable t) { CAStep.warn("megastructures", "megastructure read failed at " + m.getName(), t); }
         }
         return out;
     }
@@ -317,7 +317,7 @@ public class CAMegastructures {
                 CAHypershunt.Section next = nextRestore(g);
                 if (next != null) CAHypershunt.restore(g.m, next, s, auto);
             } catch (Throwable t) {
-                CADiagnostics.LOG.warn(CADiagnostics.TAG + "megastructure step failed at " + g.m.getName(), t);
+                CAStep.warn("megastructures", "megastructure step failed at " + g.m.getName(), t);
             }
         }
     }
@@ -354,7 +354,7 @@ public class CAMegastructures {
                 return "Settings applied";
             }
         } catch (Throwable t) {
-            CADiagnostics.LOG.warn(CADiagnostics.TAG + "megastructure action failed at " + m.getName(), t);
+            CAStep.warn("megastructures", "megastructure action failed at " + m.getName(), t);
             return "That failed; see starsector.log";
         }
         return "Unknown action";

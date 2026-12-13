@@ -237,7 +237,7 @@ public class CASurplus {
                 if (fit > 0) w.add(fit + " waiting item" + (fit == 1 ? "" : "s") + " fit");
                 if (world) w.add("can become a special world");
                 whys.put(m.getId(), CAContracts.join(w));
-            } catch (Throwable t) { CADiagnostics.LOG.warn(CADiagnostics.TAG + "focus world score failed at " + m.getName(), t); }
+            } catch (Throwable t) { CAStep.warn("focus world", "focus world score failed at " + m.getName(), t); }
         }
         decide(s);
     }
@@ -301,7 +301,7 @@ public class CASurplus {
             if (fit > 0) w.add(fit + " waiting item" + (fit == 1 ? "" : "s") + " fit");
             if (world) w.add("can become a special world");
             nw.put(m.getId(), CAContracts.join(w));
-        } catch (Throwable t) { CADiagnostics.LOG.warn(CADiagnostics.TAG + "focus world score failed at " + m.getName(), t); }
+        } catch (Throwable t) { CAStep.warn("focus world", "focus world score failed at " + m.getName(), t); }
     }
 
     /** The focus world, or null (no Auto colony). Worked out once a day. */

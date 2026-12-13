@@ -207,14 +207,15 @@ public final class CAStationConvert {
             Industry st = station(m);
             if (st == null || chain.contains(st.getId()) || st.isBuilding() || st.isDisrupted()) continue;
             if (d.colony(m.getId()).locks.contains(st.getId())) continue;   // 0.3.73.1: a station you locked is yours
-            String to = target(CAPlan.stationTier(st.getSpec()), chain);
-            if (to == null || !open(m, to)) continue;   // 0.3.73.1
-            if (lowers(st, chain)) continue;   // 0.3.79.1
             String key = MARK + m.getId();
             Long at = CAMark.at(key);
             boolean others = !running.isEmpty() && !running.contains(m.getId());
             int ph = phase(at != null, at == null ? 0f : CAMark.days(at, now), instant, others);
-            if (ph == NOTHING || unsafe(m)) continue;
+            if (ph == NOTHING) continue;   // 0.3.79.5: before the build check, which makes a new building each time
+            String to = target(CAPlan.stationTier(st.getSpec()), chain);
+            if (to == null || !open(m, to)) continue;   // 0.3.73.1
+            if (lowers(st, chain)) continue;   // 0.3.79.1
+            if (unsafe(m)) continue;
             // a running one that Instant construction ends early pays that part; one that ran its days pays nothing more
             boolean early = ph == FINISH && at != null && CAMark.days(at, now) < DAYS;
             float cost = ph == START ? startCost(instant) : early ? CATierFive.instantCost(COST, false, 0f) : 0f;

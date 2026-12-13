@@ -50,7 +50,7 @@ public class CASiege {
         if (cache.containsKey(m.getId())) return cache.get(m.getId());
         String w = null;
         try { w = compute(m); }
-        catch (Throwable t) { CADiagnostics.LOG.warn(CADiagnostics.TAG + "siege check failed at " + m.getName(), t); }
+        catch (Throwable t) { CAStep.warn("siege check", "siege check failed at " + m.getName(), t); }
         cache.put(m.getId(), w);
         return w;
     }

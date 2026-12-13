@@ -326,7 +326,7 @@ public class CALowProfile {
             if (frozen.contains(m) || CAEngine.isOutpost(m) || CAHypershunt.is(m)) continue;
             if (!m.isPlayerOwned() || d.colony(m.getId()).mode != CAData.Mode.AUTO) continue;   // 0.3.8.8: lost or set off Auto since the list was made
             try { if (pullItem(d, m) || swapAdmin(d, m)) return; }
-            catch (Throwable t) { CADiagnostics.LOG.warn(CADiagnostics.TAG + "low profile check failed at " + m.getName(), t); }
+            catch (Throwable t) { CAStep.warn("low profile", "low profile check failed at " + m.getName(), t); }
         }
         league();
     }

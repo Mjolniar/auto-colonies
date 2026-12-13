@@ -70,7 +70,7 @@ public class CAOverLimit {
             // 0.3.0.9: the low-stability day count first, so the shedding below reads today's count (a colony back from a
             // capture is never counted low for the days it was held)
             try { countLow(d, m); }
-            catch (Throwable t) { CADiagnostics.LOG.warn(CADiagnostics.TAG + "low-stability day count failed at " + m.getName(), t); }
+            catch (Throwable t) { CAStep.warn("industry limit", "low-stability day count failed at " + m.getName(), t); }
             // 0.3.8.8: Auto by the list and still Auto now (the list was made frames earlier; you may have set it Off since)
             boolean isAuto = autoIds.contains(m.getId()) && d.colony(m.getId()).mode == CAData.Mode.AUTO;
             if (isAuto) {
@@ -78,13 +78,13 @@ public class CAOverLimit {
                 try { acted = check(d, s, m); }
                 catch (Throwable t) {
                     acted = m.getIndustries().size() != had;   // it took one down before failing: no second one today
-                    CADiagnostics.LOG.warn(CADiagnostics.TAG + "industry limit check failed at " + m.getName(), t);
+                    CAStep.warn("industry limit", "industry limit check failed at " + m.getName(), t);
                 }
                 try { if (!acted && atZero(m)) shed(d, m); }   // still at 0: a building that costs stability goes
-                catch (Throwable t) { CADiagnostics.LOG.warn(CADiagnostics.TAG + "0-stability shedding failed at " + m.getName(), t); }
+                catch (Throwable t) { CAStep.warn("industry limit", "0-stability shedding failed at " + m.getName(), t); }
             }
             try { zeroAlert(d, m, isAuto); }
-            catch (Throwable t) { CADiagnostics.LOG.warn(CADiagnostics.TAG + "0-stability alert failed at " + m.getName(), t); }
+            catch (Throwable t) { CAStep.warn("industry limit", "0-stability alert failed at " + m.getName(), t); }
             try { remember(m); } catch (Throwable ignored) { }
         }
     }
