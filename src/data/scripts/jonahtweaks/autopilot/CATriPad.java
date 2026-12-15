@@ -42,6 +42,24 @@ public class CATriPad implements InteractionDialogPlugin {
     /** 0.3.8.4: the game's exit option for its dialogs. */
     static final String LEAVE = "Leave";
 
+    /**
+     * 0.3.79.8: the story scenes with no choice in them are off until they're rewritten: the first colony's note while the core
+     * is dormant, the core online, the first cores fed, the tier scenes, the record, the breakdown's end and a new core's
+     * return. The ones that ask something still show: the core in your cargo (CHIME), the cradle's cutoff (PULL) and handing
+     * the first colony over (FOUND with the core running). A skipped scene counts as read, so the story goes on.
+     */
+    static final boolean PLOT_SCENES = false;
+
+    /** Pure: a scene with no choice in it. FOUND is one only while the core is dormant. */
+    static boolean plot(String beat, boolean dormant) {
+        if (FOUND.equals(beat)) return dormant;
+        return INSTALL.equals(beat) || FEED.equals(beat) || BROKEN.equals(beat) || RETURN.equals(beat)
+                || TIER2.equals(beat) || TIER3.equals(beat) || TIER4.equals(beat) || RECORD.equals(beat);
+    }
+
+    /** The scene is off (PLOT_SCENES). */
+    static boolean skipped(String beat, boolean dormant) { return !PLOT_SCENES && plot(beat, dormant); }
+
     final String beat;
     final MarketAPI market;
     final boolean reread;

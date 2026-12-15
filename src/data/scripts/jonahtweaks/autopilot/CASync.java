@@ -1543,21 +1543,32 @@ public class CASync {
     /** What the TriPad should show next, if anything: a queued beat, the founding note, the chime. */
     static CATriPad nextBeat() {
         if (!on() || askMode()) return null;   // 0.3.8.9: nothing before a new game's Story or Normal answer
-        if (queued != null) { CATriPad q = queued; queued = null; return q; }
+        if (queued != null) { CATriPad q = queued; queued = null; if (!CATriPad.skipped(q.beat, q.reread || dormant())) return q; }
         // 0.3.8.9: the day's beats (BROKEN, RETURN) are kept in the save until they show (CATriPad.init takes them off)
         List<String> pend = list("pending");
+        while (!pend.isEmpty() && CATriPad.skipped(pend.get(0), dormant())) skip(pend.get(0));   // 0.3.79.8
         if (!pend.isEmpty()) return new CATriPad(pend.get(0), null, false);
         // plan 2026-11-30 (change 12c): the founding note's own test first. Once it has shown, the watcher no longer copies the
         // sector's market list twice a second to find the first colony
         if (!seen(CATriPad.FOUND)) {
             MarketAPI first = CATriPad.firstColony();
-            if (first != null) return new CATriPad(CATriPad.FOUND, first, false);
+            if (first != null && CATriPad.skipped(CATriPad.FOUND, dormant())) skip(CATriPad.FOUND);   // 0.3.79.8
+            else if (first != null) return new CATriPad(CATriPad.FOUND, first, false);
         }
         String chime = CATriPad.CHIME + ":" + generation();
         // 0.3.8.9: the chime and the tier scenes are marked seen when they show (CATriPad.init), so a failed show tries again
         if (dormant() && CAAutarch.inCargo() > 0 && !seen(chime)) return new CATriPad(CATriPad.CHIME, null, false);
-        if (!dormant()) for (String b : CATriPad.TIER_BEATS) if (!seen(b) && beatDue(b)) return new CATriPad(b, null, false);   // 0.3.8.3
+        if (!dormant()) for (String b : CATriPad.TIER_BEATS) if (!seen(b) && beatDue(b)) {
+            if (CATriPad.skipped(b, false)) { skip(b); continue; }   // 0.3.79.8
+            return new CATriPad(b, null, false);   // 0.3.8.3
+        }
         return null;
+    }
+
+    /** 0.3.79.8: a scene that is off (CATriPad.PLOT_SCENES) counts as read, as CATriPad.init marks one that shows. */
+    static void skip(String beat) {
+        see(beat);
+        shown(beat);
     }
 
     /** 0.3.8.9: a beat the daily pass found, kept in the story state until it shows. */
@@ -1591,7 +1602,7 @@ public class CASync {
     public static List<String> readable() {
         List<String> out = new ArrayList<String>();
         for (String b : new String[]{CATriPad.FOUND, CATriPad.INSTALL, CATriPad.FEED, CATriPad.TIER2, CATriPad.TIER3, CATriPad.TIER4, CATriPad.RECORD,
-                CATriPad.PULL, CATriPad.BROKEN, CATriPad.RETURN}) if (seen(b)) out.add(b);
+                CATriPad.PULL, CATriPad.BROKEN, CATriPad.RETURN}) if (seen(b) && !CATriPad.skipped(b, true)) out.add(b);   // 0.3.79.8: not the scenes that are off
         return out;
     }
 

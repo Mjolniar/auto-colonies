@@ -1,5 +1,11 @@
 # Patch notes
 
+## 0.3.79.8 - 2026-12-15
+
+- Story mode: Story scenes with no choice in them do not show. These are the first colony's note, the core coming online, the first cores fed, the tier scenes, the record, the breakdown's end and a new core's return. The story goes on as if they were read.
+- Story mode: Scenes that ask for a choice still show. These are the core in your cargo, the cradle's cutoff and handing the first colony over.
+- Story page: The scenes that do not show are not on the read-again list.
+
 ## 0.3.79.7 - 2026-12-13
 
 - Relocation: A colony is abandoned only when the expedition and the abandon cost are affordable together.
