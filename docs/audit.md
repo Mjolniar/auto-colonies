@@ -7,7 +7,7 @@
 
 ## Colonies
 
-- Buildings and upgrades cost the game's price and time plus the fee, one new building at a time per colony. A build that would take a colony under the stability floor doesn't start.
+- Buildings and upgrades cost the game's price and time plus the fee, one new building at a time per colony, and the same goes for your Sequence steps and queues. A build that would take a colony under the stability floor doesn't start.
 - Taking a building down is free. It takes down industries that lose money for 30 days, an industry over the limit, the building costing the most stability after 20 days at 0, endgame and capital swaps and structures it built. Locked and improved buildings, defenses, fleets and ship production stay.
 - Items and AI cores only come from Autopilot Storage, for a small fee, and replaced or removed ones go back there. Shipping between colonies costs 2,000 plus 300 a light-year, times the fee level, and takes 2 days plus a day a light-year.
 - Hiring an administrator costs its hiring cost and salary plus the fee, and they take 30 days to arrive. A move that would take a colony under the floor waits.
@@ -47,12 +47,12 @@
 - It doesn't change game settings, specs, conditions or other mods' data, except three Ashes of the Domain values: the hypershunt range (the setting its panel offers), the R&D council order before it pays for research, and research flags it sets for one check and then puts back.
 - It doesn't create goods, credits, story points, items, cores or ships.
 - It doesn't touch buildings or items you locked or installed, your research queue, or agents you took back (and with Use your agents off, any agent you didn't hand over).
-- It doesn't open network connections, start threads or processes, or write any file except its Diagnostics report (`saves/common/colony_autopilot_diagnostics.json.data`).
+- It doesn't open network connections, start threads or processes, or write any file except its Diagnostics report (`saves/common/colony_autopilot_diagnostics.json.data`) and your Sequence list when you click Save list (`saves/common/auto_colonies_sequence.json.data`).
 - With Console Commands installed it adds `ac_report`, `ac_why <colony>`, `ac_undo` and `ac_needs`, and all they do is read your colonies or write that same report.
 - It doesn't attack Ally, Befriend or Leave alone factions, allies, your commissioner, or a faction with a ceasefire. A faction you set to Conquer or Obliterate and declared war on is made hostile again when the war ends, ceasefire or not, at most once in 30 days. Offensives only go against hostile factions that the War level and goal allow, and agents only use sabotage, rebellion and lower relations on hostile factions.
 - It doesn't start a war without the War page's Declare war confirmation, bombard without Authorize bombardment, or invade while you hold a commission.
 - It doesn't raise the War level, set a faction goal, turn on Auto-expansion or authorize bombardment by itself.
-- It doesn't found a colony past the colony limit without an administrator, or use Nexerelin autonomy to get around the limit.
+- It doesn't found a colony past the colony limit without an administrator, or use Nexerelin autonomy to get around the limit. It does hire more administrators than the game lets you hire yourself, and each one costs the normal price, fee and salary.
 
 ## What's saved
 

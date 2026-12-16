@@ -146,6 +146,8 @@ public class CAEngine {
         /** 0.3.73.0: why this upgrade waits for a trade contract (it makes less of a good the contract takes), or null. */
         public String contractHold;
         public boolean measured;   // a mod building scored from probe-colony measurements (CASimulator)
+        /** 0.3.80.0: you asked for it (CASequence): CABuild.start takes a building the engine has no numbers for. */
+        public boolean ordered;
         /** The building's own output lines, recorded while its effects are read, so a management style can adjust them. */
         public Map<String, Integer> supplied = new LinkedHashMap<String, Integer>();
         boolean recording;

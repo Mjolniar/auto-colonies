@@ -73,9 +73,22 @@ public class CAStory {
         List<MarketAPI> ms = new ArrayList<MarketAPI>();
         List<Industry> inds = new ArrayList<Industry>();
         List<Integer> costs = new ArrayList<Integer>();
-        for (MarketAPI m : markets) {
+        int cap = s.storyPointRule == 2 ? s.storyPointMonthlyCap : Integer.MAX_VALUE;
+        boolean asked = false;   // 0.3.80.0: a step of your sequence wants one that fits a month's cap: only those are looked at
+        for (MarketAPI m : CASequence.improveAt(markets)) {
             CAData.Colony c = d.colony(m.getId());
             if (s.storyPointRule == 1 && c.spUsed >= 1) continue;
+            Industry own = CASequence.improvement(m, c);
+            if (own != null) {
+                int cost = -1;
+                try { cost = own.getImproveStoryPoints(); } catch (Throwable t) { CADiagnostics.quarantine(own.getId(), "improvement cost", t); }
+                if (cost >= 0 && cost <= cap) {
+                    if (!asked) { asked = true; ms.clear(); inds.clear(); costs.clear(); }
+                    ms.add(m); inds.add(own); costs.add(cost);
+                    continue;
+                }
+            }
+            if (asked || c.mode != CAData.Mode.AUTO) continue;
             Industry ind = bestImprovement(m, c);
             if (ind == null) continue;
             try { costs.add(ind.getImproveStoryPoints()); } catch (Throwable t) { CADiagnostics.quarantine(ind.getId(), "improvement cost", t); continue; }
@@ -109,7 +122,7 @@ public class CAStory {
         List<CAAction> out = new ArrayList<CAAction>();
         CAData d = CAData.get();
         CASettings s = d.settings;
-        if (s.storyPointRule == 0 || markets.isEmpty()) return out;
+        if (s.storyPointRule == 0) return out;   // 0.3.80.0: no Auto colony needed, a step's improvement runs at Approve ones too
         Choice ch = choose(markets, d, s);
         if (ch == null) return out;
         CAAction a = new CAAction();

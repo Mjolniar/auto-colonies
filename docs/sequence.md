@@ -1,0 +1,45 @@
+# Sequence
+
+The Sequence page is for building things your way across the whole empire. Open the Autopilot panel at any colony and click Sequence. It has two views, Steps and Colonies.
+
+## Steps
+
+A step is one building for all of your Approve and Auto colonies. They go up in the order of the list, without asking you about each one.
+
+| Choice | What it does |
+|---|---|
+| Size | The step is only for colonies of this size and up. |
+| Goal | The step is only for colonies with this goal, or for all of them. |
+| Build | It gets built, or upgraded to, as soon as there's money for it. If it's an upgrade, the building before it goes up first. You can turn this off for a step that only hands out cores or improvements. |
+| Core | It gets an AI core as soon as one is in Autopilot Storage. You pick Alpha, Beta, Gamma or the best one you've got. |
+| Improve | It gets improved with story points, as long as the Story points setting lets the Autopilot spend them. |
+| Up, Down, Remove | The order of the list, and taking a step out. Buildings that are already up stay. |
+
+Each step shows how many colonies have it, how many are building it and how many can't build it yet. If a colony can't build one, the next step goes instead.
+
+The setting has three options:
+- Off: your steps wait. Queues still run.
+- First: your steps go up first, then the Autopilot picks the rest. Adding your first step turns this on.
+- Only: your steps and queues are the only things it builds, and defenses still go up in a siege.
+
+## Colonies
+
+Every colony is listed with its goal, its mode, what's next and why it's waiting. You can filter by goal, size, mode, missing steps, queues or colonies you left out, and search by colony or system name.
+
+Select as many as you want, then:
+- Queue building: it's built at each one ahead of the steps. This works on Advisor colonies too, and it's paid from everything you have over the credit reserve.
+- Clear queue, Set goal and Set mode do it for all of them at once.
+- Leave out: the steps skip these colonies. Put back in undoes it.
+- Copy to steps: it makes steps out of what's built there.
+
+## Other campaigns
+
+Save list keeps your steps outside of the save, and Load saved list puts them into another one. A new game has Sequence mode in its first pop-up, where you can start with your saved list, a starter list or an empty one.
+
+## Rules it keeps
+
+- The credit reserve isn't spent. Steps also keep to the month's budget and the new upkeep cap.
+- A build that would take a colony under the stability floor waits.
+- Locked buildings are left alone, and if you take a building down yourself, the steps won't put it back for a year. Queue it if you want it back sooner.
+- AI cores keep to the AI cores setting, so a colony that's at its inspection limit waits for its core.
+- Buildings from mods work as long as the build menu has them, even ones the Autopilot normally leaves to you.

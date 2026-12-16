@@ -412,6 +412,7 @@ public class CAEndgame {
         String id = ind.getId();
         if (!ind.isIndustry() || ind.isHidden() || ind.isBuilding() || ind.isUpgrading() || ind.isImproved() || !ind.canShutDown()) return true;
         if (ind.getSpec().hasTag("population") || ind.getSpec().hasTag("station") || col.locks.contains(id)) return true;
+        if (CASequence.keeps(m, col, ind)) return true;   // 0.3.80.0: one of your steps
         if (keepsPlanBonus(m, plan, id) || CASurplusResearch.FACILITY.equals(id) || CASurplusResearch.BLACK_SITE.equals(id) || CAWonders.SITE.equals(id)) return true;
         if (!CAEngine.isSupportedVanilla(id) && !CAEstimates.has(id)) return true;   // only what the engine can value for certain
         if (CAContracts.feeds(ind) != null) return true;   // a trade contract you hold needs what it makes (0.2.39.0)

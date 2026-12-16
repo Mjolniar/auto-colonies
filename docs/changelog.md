@@ -1,5 +1,21 @@
 # Patch notes
 
+## 0.3.80.0 - 2026-12-15
+
+- Sequence: Added a Sequence page to the Autopilot panel, with a button in its top row. Suggested by Darth Gravitas.
+- Sequence steps: A step is one building for every colony it fits, from a colony size and for one goal or all. It can be built, given an AI core (best on hand, Alpha, Beta or Gamma) and improved.
+- Sequence steps: Approve and Auto colonies build the steps in order, with no ask. An upgrade's base is built first. Credit reserve, month budget, new upkeep cap, stability floor and industry slots apply.
+- Sequence setting: Added Off, First and Only. First builds the steps ahead of Autopilot's own picks. Only builds the steps, the queues and a siege's defenses. The default is Off, and the first step added turns it to First.
+- Build queue: Added a queue per colony. It goes ahead of the steps, runs on Advisor, Approve and Auto colonies, and is paid from all credits over the reserve.
+- Colony list: Added to the Sequence page, with filters for goal, size, mode and missing steps, and a search. A building, goal or mode can be set for every selected colony at once.
+- AI cores: A step's core comes from Autopilot Storage ahead of other placement, up to 5 a day. Inspection limits and Low profile apply.
+- Improvements: A step's improvement goes ahead of other ones under the Story points setting.
+- Take-downs: Buildings of a step or a queue are not taken down, replaced or converted.
+- Saved list: Save list and Load saved list keep the steps for other campaigns. Copy to steps makes them from a colony's buildings.
+- New game: Added Sequence mode to the first pop-up. It is Normal mode with a saved, starter or empty list.
+- New colonies: Auto-expansion has no colony or administrator limit. Each colony past the game's limit gets a hired administrator at the normal price, fee and salary.
+- Most colonies: The default is named No limit. 5, 10, 15 and 20 still cap the count.
+
 ## 0.3.79.9 - 2026-12-15
 
 - Terraforming Made Easy: Added support for 2.10.15. Terraforming and world plans read its projects again. 2.10.6 and older still work.

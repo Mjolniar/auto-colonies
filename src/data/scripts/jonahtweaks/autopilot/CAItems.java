@@ -250,6 +250,7 @@ public class CAItems {
         if (items && l.lap("items", placeItem(d, s, markets))) return;
         if (items && !s.disableStabilizers && l.lap("fuel", convertFuel(d, s, removable(s, markets)))) return;   // replaces a building, so only with Allow removals (0.3.34.0: per colony)
         if (!s.useAICores) { alphaWant = 0f; alphaWantAt = null; }   // 0.3.51.0: the room noted for an Alpha is from the last placement pass
+        if (s.useAICores) l.lap("cores for steps", CASequence.placeCores(d, s) > 0);   // 0.3.80.0: first, and the day's other placement goes on
         if (s.useAICores && l.lap("cores", placeCore(d, s, markets))) return;
         boolean quiet = CALowProfile.on();   // Low profile places no Omega or IX cores (0.2.43.0)
         boolean omega = CASync.has("omega");   // 0.3.6.0 story mode: Omega and IX cores
@@ -767,7 +768,7 @@ public class CAItems {
         for (MarketAPI m : markets) {
             Industry fuel = m.getIndustry("fuelprod");
             if (fuel == null || !fuel.isFunctional() || fuel.isBuilding() || fuel.isUpgrading() || m.hasIndustry("ix_fuel_production")) continue;
-            if (d.colony(m.getId()).locks.contains("fuelprod")) continue;
+            if (d.colony(m.getId()).locks.contains("fuelprod") || CASequence.keeps(m, d.colony(m.getId()), fuel)) continue;   // 0.3.80.0: one of your steps
             if (CARogue.keepReason(m, fuel, true) != null) continue;   // 0.3.2.1: replacing a running reactor's Fuel Production melts it down
             if (CAPlan.build(m, d.colony(m.getId()).profile).exact.contains("fuelprod")) continue;   // the Unification Center needs vanilla Fuel Production
             int score = m.getSize() * 10 + (fuel.getSpecialItem() != null ? 5 : 0) + (fuel.getAICoreId() != null ? 3 : 0);
@@ -1157,7 +1158,7 @@ public class CAItems {
         Set<MarketAPI> frozen = inspected();
         Map<String, Integer> deficit = CANeeds.withGaps(CAEngine.empireDeficits());   // 0.3.30.0: goods the ledger has short count as relief
         CACrisis.Base crisis = CACrisis.base();
-        List<CoreSlot> slots = new ArrayList<CoreSlot>();
+        List<CoreSlot> slots = new ArrayList<CoreSlot>(), asked = new ArrayList<CoreSlot>();   // asked: a step of your sequence decides their core (0.3.80.0)
         Map<MarketAPI, Integer> points = new HashMap<MarketAPI, Integer>(), limit = new HashMap<MarketAPI, Integer>();
         for (MarketAPI m : markets) {
             if (frozen.contains(m)) continue;
@@ -1172,7 +1173,7 @@ public class CAItems {
                 x.m = m; x.ind = ind; x.cur = tier(ind.getAICoreId()); x.threat = c.threatHigh;
                 x.first = !s.researchCoresByValue && research(ind);
                 for (int k = 0; k < CORES.length; k++) x.net[k] = coreValue(m, ind, k, w, deficit, crisis);
-                slots.add(x);
+                (CASequence.core(m, c, ind) != CASequence.NO_CORE ? asked : slots).add(x);
             }
         }
 
@@ -1187,6 +1188,13 @@ public class CAItems {
                 movable += points(x.cur);
                 if (worst == null || x.rank(x.cur) / points(x.cur) < worst.rank(worst.cur) / points(worst.cur)) worst = x;
             }
+            CoreSlot own = null;
+            for (CoreSlot x : asked) {   // 0.3.80.0: a step's core goes back only when no other one can
+                if (x.m != m || x.cur < 0) continue;
+                movable += points(x.cur);
+                if (own == null || x.rank(x.cur) / points(x.cur) < own.rank(own.cur) / points(own.cur)) own = x;
+            }
+            if (worst == null) worst = own;
             if (worst == null || pts - movable > lim) {   // an AI core administrator or locked buildings keep it over anyway
                 // 0.3.0.9: kept, starsector.log only; once per colony (the points and limit were in the key)
                 if (CALog.once("cores:fixed:" + m.getId()))
@@ -1204,7 +1212,7 @@ public class CAItems {
 
         // cores in any colony's Autopilot Storage: one at the colony goes straight in, one elsewhere is shipped there first (0.2.37.0)
         int[] have = new int[CORES.length];
-        for (int k = 0; k < CORES.length; k++) have[k] = (int) CAStores.count(CORES[k]);
+        for (int k = 0; k < CORES.length; k++) have[k] = Math.max(0, (int) CAStores.count(CORES[k]) - CASequence.wanted(k));   // 0.3.80.0: less what your steps still wait for
         // 0.3.8.9: CASync.reserve is removed (it kept no cores since 0.3.7.5)
         if (s.alphaMode != 2 && makeRoom(slots, points, limit, have[0] > 0, s, none)) return true;
         CoreSlot bestTo = null, bestFrom = null;
@@ -1717,11 +1725,8 @@ public class CAItems {
             return false;
         }
         int max = (int) Global.getSector().getPlayerStats().getAdminNumber().getModifiedValue();
-        if (Global.getSector().getCharacterData().getAdmins().size() >= max) {
-            if (need > 0 && CALog.once("admin:need:max:" + max))   // 0.3.0.9: over a cap, starsector.log only
-                CALog.quiet("Administrators needed: " + limitText(need, coming) + ". But you already have as many as you can employ (" + max + ")");
-            return false;
-        }
+        // 0.3.80.0: over the colony limit the game's number of administrators no longer stops a hire; one hired only for what it adds keeps to it
+        if (needNow <= 0 && Global.getSector().getCharacterData().getAdmins().size() >= max) return false;
         float fee = CABudget.fee(s, HIRE_FEE);
         com.fs.starfarer.api.impl.campaign.events.OfficerManagerEvent.AvailableOfficer best = null;
         com.fs.starfarer.api.impl.campaign.events.OfficerManagerEvent bestEvent = null;
@@ -1893,10 +1898,9 @@ public class CAItems {
     /**
      * What hiring an administrator for a new colony costs now: the cheapest on offer at a market that isn't hostile
      * (hiring bonus plus three years of salary), else a recruiter (RECRUITER_PRICE plus the basic tier's hiring bonus).
-     * Null when you already employ as many administrators as you can.
+     * 0.3.80.0: also past the game's number of administrators (the user's decision: no upper limit for Auto).
      */
     static ExpansionHire expansionHire(CASettings s) {
-        if (adminsEmployed() >= adminMax()) return null;
         ExpansionHire h = new ExpansionHire();
         h.fee = CABudget.fee(s, HIRE_FEE);
         float bestCost = Float.MAX_VALUE;

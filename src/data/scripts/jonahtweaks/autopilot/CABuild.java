@@ -166,7 +166,7 @@ public class CABuild {
         float price = CASync.buildPrice(p.cost);   // 0.3.8.8: with Rapid construction's RAPID_FEE (story mode)
         if (credits() < price) return "Not enough credits (" + Misc.getDGSCredits(price) + " needed)";
         if (!CASync.mayBuild(p.id)) return "Stations need " + CASyncCatalog.buy("stations") + " on the Story page.";
-        if (!CADiagnostics.usable(p.id)) return "Not supported by Colony Autopilot";
+        if (!p.ordered && !CADiagnostics.usable(p.id)) return "Not supported by Colony Autopilot";   // 0.3.80.0: CASequence checks an ordered one
         // 0.3.0.0: the one stability rule (CAStability) as the last gate for a new building or upgrade: what it costs once built must
         // leave the colony at or above the floor. The planner already holds such picks back; this catches any path that doesn't
         // 0.3.9.6 (B3): buildings under way count with their stability cost (CAStability.pending)

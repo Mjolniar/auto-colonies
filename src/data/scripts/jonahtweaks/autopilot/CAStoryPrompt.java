@@ -23,12 +23,14 @@ import java.util.Map;
  * 0.3.14.0: three steps in one dialog: Story or Normal, then Balance (CABalance), then Profile (CAProfile), each option with
  * one sentence. The choices apply when the last one is picked; Profile's fields are marked set by you and the first setup
  * keeps it (CASetupUI.recommended reads CASync "profilePick").
+ * 0.3.80.0: Sequence mode: Normal mode with the sequence on First; a fourth step asks which list it starts with.
  */
 public class CAStoryPrompt implements InteractionDialogPlugin {
-    static final String NORMAL = "normal", STORY = "story", BALANCE = "balance:", PROFILE = "profile:";
+    static final String NORMAL = "normal", STORY = "story", SEQUENCE = "sequence", BALANCE = "balance:", PROFILE = "profile:", LIST = "list:";
     InteractionDialogAPI dialog;
-    boolean story;
-    int balance = -1;
+    boolean story, sequence;
+    int balance = -1, profile = -1;
+    java.util.List<CASequence.Step> saved;
 
     /** A new game: ask once. */
     public static void ask() {
@@ -54,11 +56,13 @@ public class CAStoryPrompt implements InteractionDialogPlugin {
         text.addPara("Your TriPad is showing a setup screen for the Colony Autopilot, an old Domain program for running colonies.");
         text.addPara("In Story mode it starts dormant, and you unlock it piece by piece by finding its core and feeding it AI cores.");   // 0.3.7.8: Story first, the default
         text.addPara("In Normal mode it works right away, and every colony you hand it plans, builds and hires within the budget you give it.");
+        text.addPara("Sequence mode is Normal mode with your own build list on top. You pick the buildings once, every colony puts them up in that order, and the Autopilot fills in the rest.");
         text.addPara(luna() ? "You can change all three choices later in LunaLib's settings menu (F3), under Auto Colonies. Switching back keeps your story progress."
                 : "You can change all three choices later on the Settings page of the Autopilot panel. Switching back keeps your story progress.", Misc.getGrayColor());
         OptionPanelAPI o = dialog.getOptionPanel();
         o.addOption("Story mode", STORY);
         o.addOption("Normal mode", NORMAL);
+        o.addOption("Sequence mode", SEQUENCE);
         o.setShortcut(STORY, Keyboard.KEY_ESCAPE, false, false, false, true);
     }
 
@@ -66,8 +70,9 @@ public class CAStoryPrompt implements InteractionDialogPlugin {
         String d = String.valueOf(data);
         TextPanelAPI text = dialog.getTextPanel();
         OptionPanelAPI o = dialog.getOptionPanel();
-        if (STORY.equals(d) || NORMAL.equals(d)) {   // 0.3.14.0: step 2, Balance
+        if (STORY.equals(d) || NORMAL.equals(d) || SEQUENCE.equals(d)) {   // 0.3.14.0: step 2, Balance
             story = STORY.equals(d);
+            sequence = SEQUENCE.equals(d);
             dialog.addOptionSelectedText(data);
             text.addPara("Next, pick how expensive the Autopilot is.");
             for (int i = 0; i < CABalance.NAMES.length; i++) text.addPara(CABalance.DESC[i]);
@@ -79,14 +84,26 @@ public class CAStoryPrompt implements InteractionDialogPlugin {
         if (d.startsWith(BALANCE)) {   // step 3, Profile
             balance = parse(d.substring(BALANCE.length()));
             dialog.addOptionSelectedText(data);
-            text.addPara("Last, pick how your empire grows.");
+            text.addPara(sequence ? "Now pick how your empire grows." : "Last, pick how your empire grows.");
             for (int i = 0; i < CAProfile.NAMES.length; i++) text.addPara(CAProfile.DESC[i]);
             o.clearOptions();
             for (int i = 0; i < CAProfile.NAMES.length; i++) o.addOption(CAProfile.NAMES[i], PROFILE + i);
             o.setShortcut(PROFILE + CAProfile.NORMAL, Keyboard.KEY_ESCAPE, false, false, false, true);
             return;
         }
-        int profile = d.startsWith(PROFILE) ? parse(d.substring(PROFILE.length())) : CAProfile.NORMAL;
+        if (!d.startsWith(LIST)) profile = d.startsWith(PROFILE) ? parse(d.substring(PROFILE.length())) : CAProfile.NORMAL;
+        if (sequence && !d.startsWith(LIST)) {   // 0.3.80.0: step 4, the list Sequence mode starts with
+            dialog.addOptionSelectedText(data);
+            saved = CASequence.saved();
+            text.addPara("Last, pick the list your colonies start with. You can change it any time on the Sequence page of the Autopilot panel.");
+            text.addPara("The starter list is a spaceport, defenses and a patrol HQ, with a waystation, an orbital station, a megaport, commerce and a cryorevival facility as colonies grow.");
+            o.clearOptions();
+            if (!saved.isEmpty()) o.addOption("My saved list (" + saved.size() + (saved.size() == 1 ? " step)" : " steps)"), LIST + "saved");
+            o.addOption("Starter list", LIST + "starter");
+            o.addOption("Empty list", LIST + "empty");
+            o.setShortcut(LIST + "starter", Keyboard.KEY_ESCAPE, false, false, false, true);
+            return;
+        }
         try {
             CASync.askMode(false);
             CASync.setOn(story);
@@ -99,6 +116,10 @@ public class CAStoryPrompt implements InteractionDialogPlugin {
             // 0.3.15.1: a new game runs on Auto from the start (the panel's empire run tiles change it)
             if (!s.setupDone) { if (!CALunaSync.keepsSetup()) CASetupUI.applyRecommended(s); s.setupDone = true; }
             CAModeTable.setEmpire(s, CAData.Mode.AUTO);
+            if (sequence) {
+                CASequence.replace(d.endsWith("saved") && saved != null ? saved : d.endsWith("starter") ? CASequence.starter() : new java.util.ArrayList<CASequence.Step>());
+                s.sequence = CASequence.FIRST;
+            }
             CALunaSync.sync();   // LunaLib's Story mode, Balance and Profile follow the choices
         } catch (Throwable t) { CADiagnostics.LOG.warn(CADiagnostics.TAG + "new-game choices failed", t); }
         dialog.dismiss();

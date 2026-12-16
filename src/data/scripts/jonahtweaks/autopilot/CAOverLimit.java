@@ -377,6 +377,8 @@ public class CAOverLimit {
             Industry ind = pool.get(k);
             String id = ind.getId();
             float stab = shares.get(k);
+            boolean yours = CASequence.keeps(m, col, ind);   // 0.3.80.0: a step's or the queue's goes only when nothing else can
+            if (yours && !any) continue;
             if (!any && (CAEndgame.keepsPlanBonus(m, plan, id) || CAContracts.feeds(ind) != null)) continue;
             // 0.3.0.0: a stability holder (taking it down would leave the colony under the floor) is never picked; fix: one that
             // adds stability isn't a holder when shedding back to the limit with it lifts the 5 and ends at or above the floor
@@ -401,14 +403,14 @@ public class CAOverLimit {
             }
             if (kv == null && any) {   // a mod industry the engine can't value: worth 0, so it goes before anything that earns
                 CAEndgame.Weakest wk = CAEndgame.of(ind, null, b, h);
-                cands.add(wk); keys.add(new float[]{wk.keep, stab, 0f});
+                cands.add(wk); keys.add(new float[]{wk.keep + (yours ? 1e10f : 0f), stab, 0f});
                 continue;
             }
             if (kv == null || kv.p == null) continue;   // a building the engine can't value for sure
             CAEngine.Pick p = kv.p;
             if (!any && (p.fx[3] > 0f || p.fx[4] > 0f || p.fx[5] > 0f || p.supplied.containsKey("ships"))) continue;
             CAEndgame.Weakest wk = CAEndgame.of(ind, kv, b, h);
-            cands.add(wk); keys.add(new float[]{wk.keep, stab, 0f});
+            cands.add(wk); keys.add(new float[]{wk.keep + (yours ? 1e10f : 0f), stab, 0f});
         }
         float[] value = new float[keys.size()], stab = new float[keys.size()];
         boolean[] holder = new boolean[keys.size()];

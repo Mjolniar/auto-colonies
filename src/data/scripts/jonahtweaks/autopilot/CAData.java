@@ -63,10 +63,18 @@ public class CAData {
         // Autonomy (CAAutonomy): months in a row the colony has lost money, and the month last counted (year * 12 + month)
         public int lossStreak, lossMonth;
 
+        /** 0.3.80.0 (CASequence): the buildings you queued here, in order (older saves: null), and whether the colony is left out of the steps. */
+        public List<String> queue;
+        public boolean seqSkip;
+        public List<String> queue() { if (queue == null) queue = new ArrayList<String>(); return queue; }
+
         public Map<String, Integer> megaSet() { if (megaSet == null) megaSet = new HashMap<String, Integer>(); return megaSet; }
     }
 
     public Map<String, Colony> colonies = new HashMap<String, Colony>();
+    /** 0.3.80.0: the sequence's steps, in order (CASequence). Older saves: null. */
+    public List<CASequence.Step> sequence;
+    public List<CASequence.Step> sequence() { if (sequence == null) sequence = new ArrayList<CASequence.Step>(); return sequence; }
     // calibration against your colonies (CACalibrate): building id -> smoothed actual/predicted ratio, and readings taken
     public Map<String, Float> calOut, calUp;
     public Map<String, Integer> calOutN, calUpN;

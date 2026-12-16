@@ -209,6 +209,7 @@ public final class CARelocate {
         CAData.Colony c = d.colony(m.getId());
         if (c.mode != CAData.Mode.AUTO) return "it's not on Auto";
         if (c.noAbandon) return "you set it to Never abandon";   // 0.3.34.0
+        if (CASequence.queues(c)) return "you queued a building there";   // 0.3.80.0
         // 0.3.38.0: a colony over the game's own abandon size (a mod raised it) goes only on Ask first, never on Auto
         if (m.getSize() > VANILLA_ABANDON_SIZE && CAData.settings().abandonMode >= 2) return "it's over size " + VANILLA_ABANDON_SIZE + ", so only Ask first offers it";
         if (CASiege.held(m)) return "it's under siege";

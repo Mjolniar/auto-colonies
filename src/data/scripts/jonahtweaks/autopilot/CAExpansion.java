@@ -570,7 +570,7 @@ public class CAExpansion {
         r.max = CAItems.maxGoverned();
         r.governed = CAItems.overLimit() + r.max;
         r.admins = CAItems.adminsEmployed();
-        r.maxAdmins = CAItems.adminMax();
+        r.maxAdmins = Integer.MAX_VALUE;   // 0.3.80.0: no limit on administrators; each one past the game's number costs the same price, fee and salary
         r.idle = CAItems.idleAdmins() + freeSeats(freeManaged(d));   // 0.3.10.3: the Autarch administrator's free seats
         r.pending = d.expandOrders().size() + d.tascOrders().size() + CAItems.comingBack(d) + invasionsComing();   // 0.3.9.7 (E3): captures under way
         if (r.governed + r.pending - r.max - r.idle > 0) {
@@ -584,7 +584,6 @@ public class CAExpansion {
         if (shortBy == 0) return r;
         r.hire = true;
         if (!s.expandAdmins()) r.why = "New colony needs an administrator. Hiring one for it is off.";
-        else if (r.admins >= r.maxAdmins) r.why = "New colony needs an administrator. Administrators at the maximum (" + r.maxAdmins + ").";
         return r;
     }
 
@@ -1929,8 +1928,8 @@ public class CAExpansion {
         try { String rs = CARelocate.statusLine(s); if (rs != null) t.addPara(rs, gray, 2f); } catch (Throwable ignored) { }   // 0.3.34.0
         try {
             Room r = room(d, s);
-            t.addPara("Colonies governed: %s of %s. Administrators: %s of %s, %s idle.", 4f, hl,
-                    String.valueOf(r.governed), String.valueOf(r.max), String.valueOf(r.admins), String.valueOf(r.maxAdmins), String.valueOf(r.idle));
+            t.addPara("Colonies governed by you: %s, %s without a penalty. Administrators: %s, %s idle.", 4f, hl,
+                    String.valueOf(r.governed), String.valueOf(r.max), String.valueOf(r.admins), String.valueOf(r.idle));
             if (Global.getSettings().getModManager().isModEnabled("nexerelin") && nexLoaded()) {
                 int[] pts = CAExpansionNex.points();
                 if (pts != null) t.addPara("Nexerelin fleet request points: %s of %s.", 2f, hl, String.valueOf(pts[0]), String.valueOf(pts[1]));

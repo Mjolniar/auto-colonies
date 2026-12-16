@@ -574,6 +574,7 @@ public class CAColonyDialog extends BaseCustomDialogDelegate {
             int pending = 0;
             try { pending = CAApprovals.collect().size(); } catch (Throwable ignored) { }
             b.add(new String[]{"colonies", pending > 0 ? "Colonies (" + pending + ")" : "Colonies"});
+            b.add(new String[]{CASequencePage.PAGE, "Sequence"});   // 0.3.80.0
             b.add(new String[]{"log", "Log"});
             if (Global.getSettings().getModManager().isModEnabled(CAWar.MOD)) {
                 b.add(new String[]{"war", "War"});   // 0.3.58.0: no Factions button; the War page has every stance

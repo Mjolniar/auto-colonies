@@ -181,6 +181,7 @@ public class CASetupUI {
         DESC.put("richpreset", "Purchase priority for idle capital.");
         DESC.put("endgame", "Endgame directives begin at this income.");
         DESC.put("p_story", "Story point expenditure ceiling for improvements.");
+        DESC.put("sequence", "Your build list: ahead of Autopilot's picks, or in place of them.");
         DESC.put("p_station", "From size 4, upgraded with growth.");
         DESC.put("p_takedown", "Unprofitable industries taken down.");
         DESC.put("p_policy", "Hazard pay, free port and edicts where profitable.");
@@ -241,7 +242,7 @@ public class CASetupUI {
 
     /** The main rows' keys, in menu order (20 with every supported mod; JTMenuTextCheck). */
     static final String[] MAIN_KEYS = {"empire", "balance", "profile", "tech", "p_spend", "p_extras", "p_newcol", "p_war", "reserve", "surplus", "richpreset", "endgame",
-            "p_story", "p_takedown", "p_policy", "p_cores", "p_admins", "capid", "spy", "amb", "screenlog"};
+            "p_story", "sequence", "p_takedown", "p_policy", "p_cores", "p_admins", "capid", "spy", "amb", "screenlog"};
     /** Preset row keys to their CAPresets row. */
     static final Map<String, String> PRESET_KEYS = new LinkedHashMap<String, String>();
     static {
@@ -359,6 +360,7 @@ public class CASetupUI {
             preset(t, s, "Story points", "p_story");
         }
         if (group(t, "building", "Building", lower(CAPresets.name(s, CAPresets.TAKE_DOWN)) + ", policies " + lower(CAPresets.name(s, CAPresets.POLICIES)))) {
+            row(t, "Sequence", CASettings.SEQUENCE_NAMES[clamp(s.sequence, 3)], null, "sequence", true);   // 0.3.80.0
             preset(t, s, "Take down buildings", "p_takedown");
             preset(t, s, "Colony policies", "p_policy");
         }
@@ -1068,6 +1070,7 @@ public class CASetupUI {
         else if (k.equals("ffuel")) s.floorFuel = (clamp(s.floorFuel, 3) + 1) % 3;
         else if (k.equals("fmoney")) s.floorMoneyGoal = !s.floorMoneyGoal;
         else if (k.equals("fneeds")) s.needsFirst = !s.needsFirst;
+        else if (k.equals("sequence")) { s.sequence = (clamp(s.sequence, 3) + 1) % 3; CASequence.changed(); }   // 0.3.80.0
         else if (k.equals("froom")) s.makeRoom = (clamp(s.makeRoom, 3) + 1) % 3;
         else if (k.equals("ftaper")) s.moneyTaper = (clamp(s.moneyTaper, 3) + 1) % 3;
         else if (k.equals("ftlow")) s.taperLow = Math.max(100000f, Math.min(s.taperHigh - 100000f, s.taperLow + 100000f * dir));

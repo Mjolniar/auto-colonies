@@ -11,7 +11,7 @@ Extract the [latest release](https://github.com/Mjolniar/auto-colonies/releases/
 
 ## Opening it
 
-Open one of your colonies and click the Colony Autopilot button, or right-click Population & Infrastructure. A new game asks you three things first: Story or Normal mode, how expensive it should be, and how fast your empire should grow. The panel is one page, and Settings, Colonies and Log are buttons at the bottom.
+Open one of your colonies and click the Colony Autopilot button, or right-click Population & Infrastructure. A new game asks you three things first: Story, Normal or Sequence mode, how expensive it should be, and how fast your empire should grow. The panel is one page, and Settings, Colonies and Log are buttons at the bottom.
 
 ## Modes
 
@@ -20,6 +20,10 @@ The top of the panel asks how you want your empire run, and every colony follows
 ## Settings that matter
 
 With LunaLib, the settings are in its menu (F3) under Auto Colonies, and without it they're on the colony panel under Settings. Balance sets how expensive everything is, from Easy to Hard. Profile sets how your empire grows, from Low profile to High profile. Spending sets how much of your income it uses, and Credit reserve is money it'll never touch. Everything else is on the Advanced tab, and [Settings](docs/settings.md) lists all of it.
+
+## Sequence
+
+If you'd rather pick the buildings yourself, open Sequence in the panel. You make one list of buildings for the whole empire and every colony puts them up in that order when there's money, and each step can ask for an AI core or an improvement too. There's also a colony list where you can queue a building at as many colonies as you want at once. [Sequence](docs/sequence.md) has the details.
 
 ## Story mode
 
@@ -32,6 +36,7 @@ Turn on Prepare for removal in LunaLib (General tab), confirm the dialog in your
 ## Guides
 
 - [Settings](docs/settings.md)
+- [Sequence](docs/sequence.md)
 - [Supported mods](docs/supported-mods.md)
 - [What it changes](docs/audit.md)
 - [Patch notes](docs/changelog.md)

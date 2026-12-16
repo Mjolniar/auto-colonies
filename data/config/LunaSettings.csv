@@ -30,6 +30,7 @@ ca_endgame,Endgame,Radio,Off,"From 1M/month, From 2M/month, From 500k/month, Off
 ca_p_story,Story points,Radio,Yours only,"Yours only, One per colony, 2 a month, 5 a month, Mode default, Custom",Story point expenditure on improvements is capped by this setting.,,,Advanced
 ,,,,,,,,
 ca_h_building,Building,Header,Building,,,,,Advanced
+ca_sequence,Sequence,Radio,Off,"Off, First, Only","Runs your own build list from the Sequence page of the Autopilot panel. First puts your steps up before the Autopilot's own picks, and Only builds your steps and queues, plus defenses in a siege.",,,Advanced
 ca_p_station,Stations,Radio,Pick by score,"Pick by score, Low tech, Midline, High tech, Imperium, Diable Avionics, Roider Union, Phase Lab, Only where they pay, Mode default, Custom","Stations are constructed from size 4 and upgraded as colonies grow, with a Battlestation at 6, a Star Fortress at 8 and the capital one size sooner. Imperium requires Interstellar Imperium. A line you pick yourself also converts stations of other lines to it at the same tier, for 200,000 credits and 90 days each.",,,Advanced
 ca_p_takedown,Take down buildings,Radio,Clean up,"Never, Clean up, Free hand, Mode default, Custom","Automatic destruction of inefficient industries maintains standard, replaces constructions with optimized standards. Colony standards ensured through repetitive and rigorous optimization.",,,Advanced
 ca_p_policy,Colony policies,Radio,Auto,"Auto, Don't touch, Mode default, Custom","Under Auto, hazard pay, free ports and edicts are applied wherever they are profitable. Under Don't touch, colony policies are left unchanged.",,,Advanced
@@ -174,7 +175,7 @@ ca_expline,Money for new colonies,Radio,Money ladder (Idle money and up),"Money 
 ca_expscope,Where,Radio,Systems you hold,"Systems you hold, Those first then nearby systems, Within 15 ly of the capital, Anywhere surveyed","Looked at first. With no planet there, the next choice down is used. Under Low profile, only systems already held are used.",,,Advanced
 ca_expgoal,Goal of a new colony,Radio,Fits its plan,"Fits its plan, Balanced, Money, Security, War production, Rapid growth, Self-sufficiency, Materials",New colonies begin with this goal.,,,Advanced
 ca_expmethod,Method,Radio,Nexerelin colony fleet when possible,"Nexerelin colony fleet when possible, Autopilot crew only",The colony fleet method requires Nexerelin.,,,Advanced
-ca_expmax,Most colonies,Radio,Colony limit and administrators,"Colony limit and administrators, 5 colonies, 10 colonies, 15 colonies, 20 colonies",Founding halts at this colony count.,,,Advanced
+ca_expmax,Most colonies,Radio,No limit,"No limit, 5 colonies, 10 colonies, 15 colonies, 20 colonies",Founding halts at this colony count.,,,Advanced
 ca_abandon,Relocate weak colonies,Radio,Off,"Off, Ask first, Auto","Once you're Rich and at the colony limit, a weak colony (size 4 or smaller) is abandoned so a much better planet can be settled, one a year at most. Its items, cores and storage are shipped to the capital.",,,Advanced
 ca_expbuildout,Fast buildout,Boolean,true,,New colonies are built up immediately.,,,Advanced
 ca_expadmins,Administrator past the limit,Boolean,true,,An administrator is hired for each new colony past the limit.,,,Advanced

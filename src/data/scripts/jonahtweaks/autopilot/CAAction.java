@@ -111,6 +111,14 @@ public class CAAction {
     public float floor;
     public boolean floorFirst;
 
+    /**
+     * 0.3.80.0 (CASequence): its place in your sequence, 0 for every other action: it goes ahead of everything but a siege's
+     * defenses, lowest first, and may be saved up for. wholePurse: a building you queued, paid from all credits over the
+     * reserve and not held back by what another pick saves up.
+     */
+    public int order;
+    public boolean wholePurse;
+
     /** 0.3.2.0: floor value per credit, the order floor actions go in. */
     public float floorPerCredit() { float r = floor / basis(); return finite(r) ? r : 0f; }
 

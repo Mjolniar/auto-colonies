@@ -208,6 +208,8 @@ public final class CALunaSync {
         preset("p_story", "Story points", CAPresets.STORY, "Story point expenditure on improvements is capped by this setting.");
 
         header("building", "Building");
+        radio("sequence", "Sequence", "sequence", CASettings.SEQUENCE_NAMES, "Runs your own build list from the Sequence page of the Autopilot panel. First puts your steps up before the Autopilot's "
+                + "own picks, and Only builds your steps and queues, plus defenses in a siege.");
         preset("p_station", "Stations", CAPresets.STATIONS, "Stations are constructed from size 4 and upgraded as colonies grow, with a Battlestation at 6, a Star Fortress "
                 + "at 8 and the capital one size sooner. Imperium requires Interstellar Imperium."
                 + " A line you pick yourself also converts stations of other lines to it at the same tier, for 200,000 credits and 90 days each.");

@@ -268,14 +268,17 @@ public class CASettings {
     /** 0.3.20.0: Materials colonies (CAMaterials.NAMES), 0 Off for every save. */
     public int materialsMode = 0;
     public static final String[] MATERIALS_NAMES = CAMaterials.NAMES;
+    /** 0.3.80.0: the sequence (CASequence): 0 Off, 1 First (the steps, then Autopilot's own picks), 2 Only. 0 for every save. */
+    public int sequence = 0;
+    public static final String[] SEQUENCE_NAMES = {"Off", "First", "Only"};
     /** D: indices into the names below; 0 is the recommended choice for each. */
     public int expandLine = 0, expandScope = 0, expandGoal = 0, expandMethod = 0, expandMax = 0;
     public static final String[] EXPAND_LINE_NAMES = {"Money ladder (Idle money and up)", "Over 5,000,000", "Over 25,000,000", "Over 50,000,000"};
     public static final float[] EXPAND_LINES = {0f, 5000000f, 25000000f, 50000000f};   // 0: the money ladder decides (CARich)
     public static final String[] EXPAND_SCOPE_NAMES = {"Systems you hold", "Those first, then nearby systems", "Within 15 ly of the capital", "Anywhere surveyed"};
     public static final String[] EXPAND_METHOD_NAMES = {"Nexerelin colony fleet when possible", "Autopilot crew only"};
-    public static final int[] EXPAND_MAX = {0, 5, 10, 15, 20};   // 0: your colony limit plus the administrators you can employ
-    public static final String[] EXPAND_MAX_NAMES = {"Colony limit and administrators", "5 colonies", "10 colonies", "15 colonies", "20 colonies"};
+    public static final int[] EXPAND_MAX = {0, 5, 10, 15, 20};   // 0: no limit (0.3.80.0); past the colony limit each colony gets a hired administrator
+    public static final String[] EXPAND_MAX_NAMES = {"No limit", "5 colonies", "10 colonies", "15 colonies", "20 colonies"};
     /** D: inverted so every save has them on: fast buildout on a new colony, and an administrator hired for it past the limit. */
     public boolean noExpandBuildout = false, noExpandAdmins = false;
     /** D: the first-time Auto-expansion dialog has been shown. */

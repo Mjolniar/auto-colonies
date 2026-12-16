@@ -40,6 +40,7 @@ public class CAReset {
         failed += run("industry limit", () -> CAOverLimit.reset());
         failed += run("fleet limit", () -> { CAFleetLimit.PEAKS.clear(); CAFleetLimit.WEEK.clear(); CAFleetLimit.uncapped = false; });   // 0.3.18.3: held patrol counts, weekly tallies
         failed += run("expansion scan", () -> CAExpansion.reset());
+        failed += run("sequence", () -> { CASequence.reset(); CASequencePage.reset(); });   // 0.3.80.0
         failed += run("relocation", () -> { CARelocate.lastLook = -99f; CARelocate.status = null; });   // 0.3.19.2: the weekly look; 0.3.34.0: its status line
         failed += run("materials colonies", () -> CAMaterials.lastLook = -99f);   // 0.3.20.0: the weekly look
         failed += run("kept reads", () -> CAMemo.reset());   // 0.3.20.1: income and BMO reads of a look   // 0.3.0.9: the candidate list and status line held the last save's

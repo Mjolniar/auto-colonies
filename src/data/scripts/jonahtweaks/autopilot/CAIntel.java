@@ -91,6 +91,7 @@ public class CAIntel extends BaseIntelPlugin {
             // 0.3.0.0 (WS-F2): Reset all to Auto (Factions page) and Found now (Expansion page) ask first
             if (CAFactionsPage.ID.equals(a[0])) return CAFactionsPage.needsConfirm(a[1]);
             if ("expand".equals(a[0])) return CAExpansionPage.needsConfirm(a[1]);
+            if (CASequencePage.ID.equals(a[0])) return CASequencePage.needsConfirm(a[1]);   // 0.3.80.0
             if (APPR_ALL.equals(a[0]) || REJT_ALL.equals(a[0])) return true;   // 0.3.8.7: as the approval summary's options
         } catch (Throwable e) { CADiagnostics.LOG.warn(CADiagnostics.TAG + "confirmation check failed", e); }
         return false;
@@ -109,6 +110,7 @@ public class CAIntel extends BaseIntelPlugin {
             if ("war".equals(a[0]) && Global.getSettings().getModManager().isModEnabled(CAWar.MOD)) CAWar.confirmPrompt(prompt, a[1], a.length > 2 ? a[2] : "");
             else if (CAFactionsPage.ID.equals(a[0])) CAFactionsPage.confirmPrompt(prompt, a[1], CAData.settings());
             else if ("expand".equals(a[0])) CAExpansionPage.confirmPrompt(prompt, a[1], a.length > 2 ? a[2] : null, CAData.get(), CAData.settings());
+            else if (CASequencePage.ID.equals(a[0])) CASequencePage.confirmPrompt(prompt, a[1]);
             else if (APPR_ALL.equals(a[0])) prompt.addPara(CAApprovalDialog.approveAllPrompt(CAApprovals.collect()), 0f);   // 0.3.8.7: the summary's text
             else if (REJT_ALL.equals(a[0])) prompt.addPara(CAApprovalDialog.rejectAllPrompt(CAApprovals.collect().size()), 0f);
         } catch (Throwable e) {
@@ -137,6 +139,7 @@ public class CAIntel extends BaseIntelPlugin {
         }
         int pending = CAApprovals.collect().size();   // 0.3.3.0: every kind of decision
         p.add(new String[]{"colonies", pending > 0 ? "Colonies (" + pending + " to approve)" : "Colonies"});
+        p.add(new String[]{CASequencePage.PAGE, "Sequence"});   // 0.3.80.0
         p.add(new String[]{"storage", "Autopilot Storage"});
         p.add(new String[]{"crises", CACrisis.pending() != null ? "Colony crises (one coming)" : "Colony crises"});
         p.add(new String[]{CAExpansionPage.PAGE, CAExpansionPage.label(data)});   // 0.3.0.0 (WS-F2)
@@ -204,6 +207,7 @@ public class CAIntel extends BaseIntelPlugin {
         if (CASync.dormant() && !page.equals("diag") && !page.equals("mods")) page = "story";   // 0.3.6.0 story mode. 0.3.9.6 (F1): Mod features (Removal) too
         if (!CASync.on() && page.equals("story")) page = "colonies";
         if (page.equals("story")) { CASyncPage.render(t, width); return; }
+        if (page.equals(CASequencePage.PAGE)) { CASequencePage.render(t, data, s, width); return; }   // 0.3.80.0
         if (page.equals("colonies")) {
             CATheme.heading(t, "Budget", 0f);   // 0.3.7.1: the pointer to the colony panels went with the intel tab
             t.addPara("Budget: %s of %s spent (%s fees), %s saved, %s free. Reserve %s.", 6f, hl,
@@ -600,6 +604,9 @@ public class CAIntel extends BaseIntelPlugin {
                 CADiagnostics.LOG.warn(CADiagnostics.TAG + "expansion action failed", t);
                 CALog.advise("Auto-expansion: action failed. See starsector.log.", true);
             }
+        } else if (buttonId instanceof String[] && CASequencePage.ID.equals(((String[]) buttonId)[0])) {   // 0.3.80.0
+            try { CASequencePage.handle((String[]) buttonId, d); }
+            catch (Throwable t) { CADiagnostics.LOG.warn(CADiagnostics.TAG + "sequence page action failed", t); CALog.advise("Sequence: action failed. See starsector.log.", true); }
         } else if (buttonId instanceof String[] && CAFactionsPage.ID.equals(((String[]) buttonId)[0])) {
             // 0.3.0.0 (WS-F2): the Factions page's stance steps and Reset all to Auto {"fac", ...}
             try { CAFactionsPage.handle((String[]) buttonId, d); }

@@ -326,6 +326,8 @@ public class CAPlanner {
 
     /** Money saved up for one pick: its key and price, the day it should be affordable by, when it was set, and whether it may also draw on the surplus. */
     static final class Earmark {
+        /** 0.3.80.0: set for a step of your sequence (CAAction.order). */
+        boolean seq;
         String key, name, what, place;   // name: "Heavy Industry at Ming Adi"; what and place for the "Place: sentence" log line
         float total, due, set;
         boolean surplus;
@@ -354,6 +356,8 @@ public class CAPlanner {
 
     /** Next month's new-upkeep room kept for one pick that waits only for it. */
     static final class Hold {
+        /** 0.3.80.0: set for a step of your sequence (CAAction.order). */
+        boolean seq;
         String key, name, what, place;
         float net, set;
         /**
@@ -439,6 +443,7 @@ public class CAPlanner {
 
         /** What this action may spend now: budget and surplus as it draws on them, never into the reserve (0.2.45.1's avail). */
         float room(CAAction a) {
+            if (a.wholePurse) return spendable();   // 0.3.80.0: a building you queued
             float b = a.fromBudget ? Math.max(0f, Math.min(budget, spendable())) : 0f;
             float s = a.fromSurplus ? surplus() : 0f;
             return Math.min(spendable(), b + s);
@@ -530,7 +535,7 @@ public class CAPlanner {
     }
 
     /** 0.3.0.0 (B3 fix): may be the month's first new upkeep over the whole cap: the build engine's picks that pay. */
-    static boolean bigStep(CAAction a) { return !ruleOnly(a) && CAAction.SOURCE_BUILD.equals(a.source); }
+    static boolean bigStep(CAAction a) { return a.order > 0 || !ruleOnly(a) && CAAction.SOURCE_BUILD.equals(a.source); }   // 0.3.80.0: a step of your sequence too
 
     /** 0.3.0.0 (B3 fix): its net upkeep can fit in some month: within the whole cap, or as the month's first (bigStep). */
     static boolean canFit(CAAction a, float net) { return net <= 0f || net <= a.upkeepCap || bigStep(a); }
@@ -596,7 +601,7 @@ public class CAPlanner {
     }
 
     /** Ranked only by the rule you set: no positive NPV of its own. */
-    static boolean ruleOnly(CAAction a) { return a.byRule && !(a.value() > 0f); }   // 0.3.0.9: a NaN NPV counts as none (CAAction.value)
+    static boolean ruleOnly(CAAction a) { return a.byRule && a.order == 0 && !(a.value() > 0f); }   // 0.3.0.9: a NaN NPV counts as none (CAAction.value)
 
     /**
      * 0.3.2.0 (M2): a floor action (CAAction.floorFirst) ranks ahead of the rest. While a pass has one, emergencies (a siege's
@@ -604,18 +609,26 @@ public class CAPlanner {
      */
     static boolean floorPass = false;
 
-    /** 0.3.2.0: the rank group: 0 an emergency in a floor pass, 1 a floor action, 2 the rest, 3 rule-only. */
+    /** 0.3.80.0: the rank group of your sequence's steps and queued buildings: after emergencies, ahead of floor actions. */
+    static final int SEQUENCE_RANK = -1;
+
+    /** 0.3.2.0: the rank group: 0 an emergency in a floor pass, 1 a floor action, 2 the rest, 3 rule-only. 0.3.80.0: SEQUENCE_RANK (groupOrder). */
     static int rankGroup(CAAction a) {
         if (ruleOnly(a)) return 3;
         if (a.emergency && floorPass) return 0;
+        if (a.order > 0) return SEQUENCE_RANK;
         return a.floorFirst ? 1 : 2;
     }
+
+    /** Pure (0.3.80.0): where a rank group goes: emergencies, the sequence, floor actions, the rest, rule-only. */
+    static int groupOrder(int g) { return g == 0 ? 0 : g == SEQUENCE_RANK ? 1 : g + 1; }
 
     /** Across colonies: NPV per credit, rule-only actions last (stable for ties, so a module's own order stands). 0.3.2.0: floor actions first, by floor value per credit. */
     static final Comparator<CAAction> RANK = new Comparator<CAAction>() {
         public int compare(CAAction x, CAAction y) {
             int gx = rankGroup(x), gy = rankGroup(y);
-            if (gx != gy) return gx < gy ? -1 : 1;
+            if (gx != gy) return groupOrder(gx) < groupOrder(gy) ? -1 : 1;
+            if (gx == SEQUENCE_RANK) { int o = Integer.compare(x.order, y.order); return o != 0 ? o : Float.compare(x.total(), y.total()); }   // 0.3.80.0: your order, then the cheapest
             if (gx == 3) return 0;
             if (gx == 1) { int f = Float.compare(y.floorPerCredit(), x.floorPerCredit()); if (f != 0) return f; }
             int c = Float.compare(y.perCredit(), x.perCredit());
@@ -629,6 +642,7 @@ public class CAPlanner {
             boolean rx = ruleOnly(x), ry = ruleOnly(y);
             if (rx != ry) return rx ? 1 : -1;
             if (rx) return 0;
+            if (x.order != y.order) return x.order == 0 ? 1 : y.order == 0 ? -1 : Integer.compare(x.order, y.order);   // 0.3.80.0: your sequence first, in its order
             if (x.floorFirst != y.floorFirst) return x.floorFirst ? -1 : 1;
             int c = Float.compare(y.perDay(), x.perDay());
             return c != 0 ? c : Float.compare(y.value(), x.value());   // 0.3.0.9: a NaN NPV as 0 (CAAction.value)
@@ -709,7 +723,7 @@ public class CAPlanner {
     static Sweep sweepStart(List<CAAction> all, Pool pool, Hooks h, boolean defer) {
         Sweep w = new Sweep(pool, h);
         w.res.defer = defer;
-        for (CAAction a : all) if (a != null && a.floorFirst) w.floor = true;   // 0.3.2.0: emergencies rank ahead of floor actions
+        for (CAAction a : all) if (a != null && (a.floorFirst || a.order > 0)) w.floor = true;   // 0.3.2.0: emergencies rank ahead of floor actions
         boolean was = floorPass;
         floorPass = w.floor;
         try {
@@ -892,7 +906,7 @@ public class CAPlanner {
         // (emergency) never wait for it, as in 0.2.45.1
         float net = a.netUpkeep();
         boolean big = bigStep(a);
-        float heldForOther = !a.emergency && pool.hold != null && !pool.hold.key.equals(a.key()) && holdApplies(pool.hold, pool.month, pool.now) ? pool.hold.net : 0f;
+        float heldForOther = !a.emergency && !(a.order > 0 && pool.hold != null && !pool.hold.seq) && pool.hold != null && !pool.hold.key.equals(a.key()) && holdApplies(pool.hold, pool.month, pool.now) ? pool.hold.net : 0f;
         if (!upkeepFits(pool.upkeepAdded, net, a.upkeepCap, heldForOther, big)) {
             boolean real = !upkeepFits(pool.upkeepAdded, net, a.upkeepCap, 0f, big);
             if (real) {
@@ -923,7 +937,8 @@ public class CAPlanner {
                 if (a.usesQueue) narrow(gate, m, readyIn(total, room, pool.monthly, pool.daysLeft));
                 return MOVED;
             }
-            if (!a.emergency && !keepsDate(pool, a)) {   // 0.3.0.0 (B3 fix): a siege's defenses go as in 0.2.45.1
+            if (a.order > 0 && pool.earmark != null && !pool.earmark.seq) pool.earmark = null;   // 0.3.80.0: a step of your sequence goes before a pick that's saved up for
+            if (!a.emergency && !a.wholePurse && !keepsDate(pool, a)) {   // 0.3.0.0 (B3 fix): a siege's defenses go as in 0.2.45.1
                 mark(a, false, CAAction.HELD, "credits are set aside for " + heldFor(pool, total));   // 0.3.18.3: the plan step saved up for, with no earmark
                 if (a.usesQueue) narrow(gate, m, LONG_BUILD_DAYS);   // it goes once the saved-up-for pick has: no long build takes its queue meanwhile
                 return MOVED;
@@ -975,11 +990,13 @@ public class CAPlanner {
      */
     static void earmarkFor(CAAction a, Pool pool, Result res, float total, float room, boolean fits) {
         // 0.3.2.0 (M2): the first waiting floor producer takes the earmark from a pick that isn't one
-        boolean takeOver = pool.earmark != null && a.floorFirst && !pool.earmark.floor && !pool.earmark.key.equals(a.key());
-        if ((pool.earmark != null && !takeOver) || !fits || ruleOnly(a) || !(a.value() > 0f) || !a.fromBudget || a.emergency) return;   // 0.3.0.0 (B3 fix): never for a siege's defense; 0.3.0.9: nor a NaN NPV
+        boolean takeOver = pool.earmark != null && a.floorFirst && !pool.earmark.floor && !pool.earmark.seq && !pool.earmark.key.equals(a.key());
+        if (pool.earmark != null && a.order > 0 && !pool.earmark.seq) takeOver = true;   // 0.3.80.0: your sequence's first waiting step takes it
+        if ((pool.earmark != null && !takeOver) || !fits || ruleOnly(a) || !(a.value() > 0f || a.order > 0) || !a.fromBudget || a.emergency) return;   // 0.3.0.0 (B3 fix): never for a siege's defense; 0.3.0.9: nor a NaN NPV
         if (monthsToAfford(total, room, pool.monthly) > EARMARK_MAX_MONTHS) return;
         pool.earmark = new Earmark(a.key(), a.label(), total, pool.now + readyIn(total, room, pool.monthly, pool.daysLeft), pool.now);
         pool.earmark.floor = a.floorFirst;
+        pool.earmark.seq = a.order > 0;
         pool.earmark.surplus = a.fromSurplus;
         pool.earmark.what = a.name != null ? a.name : a.id; pool.earmark.place = a.place();
         pool.earmark.market = a.marketId; pool.earmark.queue = a.usesQueue;
@@ -992,10 +1009,11 @@ public class CAPlanner {
      * big step short of money as well was never held for, and cheap picks took the upkeep room every month.
      */
     static void holdFor(CAAction a, Pool pool, Result res, float net) {
-        if (pool.hold != null || ruleOnly(a) || net <= 0f || a.emergency) return;   // 0.3.0.0 (B3 fix): never for a siege's defense
+        if (pool.hold != null && !(a.order > 0 && !pool.hold.seq) || ruleOnly(a) || net <= 0f || a.emergency || a.wholePurse) return;   // 0.3.0.0 (B3 fix): never for a siege's defense
         if (a.total() > pool.room(a) + (a.fromBudget ? Math.max(0f, pool.monthly) : 0f)) return;   // it can't start next month either
         // 0.3.0.0 (B3 fix): it keeps the room from the next roll-over on (holdApplies)
         pool.hold = new Hold(a.key(), a.label(), net, pool.now, pool.now + Math.max(1f, pool.daysLeft), pool.month);
+        pool.hold.seq = a.order > 0;
         pool.hold.what = a.name != null ? a.name : a.id; pool.hold.place = a.place();
         pool.hold.market = a.marketId; pool.hold.queue = a.usesQueue;
         res.holdSet = pool.hold;
@@ -1030,7 +1048,8 @@ public class CAPlanner {
         CAAction by = null;
         for (CAAction h : alive) {
             if (h == a || !h.usesSlot || !a.marketId.equals(h.marketId) || !keeps(h)) continue;
-            if (a.floorFirst && !h.floorFirst) continue;   // 0.3.2.0 (M2): a floor producer isn't held back by a slot kept for a pick that isn't one
+            if (a.order > 0 && (h.order == 0 || h.order > a.order)) continue;   // 0.3.80.0: a step isn't held back for a later one or for a pick
+            if (a.floorFirst && !h.floorFirst && h.order == 0) continue;   // 0.3.2.0 (M2): a floor producer isn't held back by a slot kept for a pick that isn't one
             n++;
             if (by == null) by = h;
         }
@@ -1245,11 +1264,21 @@ public class CAPlanner {
             try {   // one colony's failure never skips the rest
                 CAData.Colony c = d.colony(id);
                 if (c.buildout && c.mode != CAData.Mode.AUTO) CABuildout.stop(m, c, "the colony left Auto");
-                if (c.mode != CAData.Mode.APPROVE && c.mode != CAData.Mode.AUTO) { offers.remove(id); idle.remove(id); return; }
+                if (c.mode != CAData.Mode.APPROVE && c.mode != CAData.Mode.AUTO) {
+                    offers.remove(id); idle.remove(id);
+                    // 0.3.80.0: a building you queued at an Advisor colony is your order (CASequence)
+                    if (CASequence.queues(c) && !CAEngine.isOutpost(m) && !CAHypershunt.is(m) && !m.hasTag("market_no_industries_allowed"))
+                        all.addAll(CASequence.offer(m, c, s, CASiege.held(m)));
+                    return;
+                }
                 // 0.3.9.6 (B6): an outpost, a Coronal Hypershunt or a no-industries colony never builds: not idle, no offers
                 if (CAEngine.isOutpost(m) || CAHypershunt.is(m) || m.hasTag("market_no_industries_allowed")) { offers.remove(id); idle.remove(id); return; }
                 managed.add(id);
                 boolean siege = CASiege.held(m);
+                if (CASequence.any(d, c)) {   // 0.3.80.0: your queue and steps, every day, ahead of the colony's own look
+                    all.addAll(CASequence.offer(m, c, s, siege));
+                    if (!siege && CASequence.only(d, c)) { offers.remove(id); idle.remove(id); return; }   // Only: no picks of its own
+                } else CASequence.WHY.remove(id);
                 String ev = colonyEvent(m, c, siege);
                 Float next = CAAuto.nextPass.get(id);
                 float wait = CAAuto.wait(siege, rich);
@@ -1319,6 +1348,7 @@ public class CAPlanner {
         // 0.3.8.8: the looks ran frames earlier: nothing starts at a colony lost since, or set to Off or Advisor since; one set
         // to Approve since gets proposals only
         for (Iterator<CAAction> it = all.iterator(); it.hasNext(); ) if (!stillManaged(it.next(), d)) it.remove();
+        CASequence.filter(all, d);   // 0.3.80.0
         Pool pool = live(d, s, now, all);
         Live hooks = new Live(s);
         hooks.defer = CAPass.draining();   // plan 2026-11-30 (change 2d): in a daily pass a colony's fresh evaluation is a task of its own
@@ -1386,6 +1416,7 @@ public class CAPlanner {
         if (a.market == null) return true;
         try {
             if (!a.market.isPlayerOwned()) return false;
+            if (CASequence.SOURCE.equals(a.source)) return CASequence.stillOn(a, d);   // 0.3.80.0
             if (!CAAction.SOURCE_BUILD.equals(a.source)) return true;
             CAData.Mode mode = d.colony(a.market.getId()).mode;
             return mode == CAData.Mode.AUTO || (mode == CAData.Mode.APPROVE && a.approveOnly);
@@ -1891,6 +1922,7 @@ public class CAPlanner {
         }
         waiting.clear();
         for (CAAction a : r.all) {
+            if (CASequence.SOURCE.equals(a.source)) CASequence.waited(a);   // 0.3.80.0: the Sequence page's reason
             if (!a.passed || a.reasonKind == null) continue;
             String k = a.reasonKind;
             if ((CAAction.MONEY.equals(k) || CAAction.UPKEEP.equals(k) || CAAction.HELD.equals(k)) && a.marketId != null) waiting.add(a.marketId);
