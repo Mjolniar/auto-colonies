@@ -1,5 +1,14 @@
 # Patch notes
 
+## 0.3.79.9 - 2026-12-15
+
+- Terraforming Made Easy: Added support for 2.10.15. Terraforming and world plans read its projects again. 2.10.6 and older still work.
+- Terraforming Made Easy: When its projects can't be read, one warning goes to starsector.log.
+- Terraforming: Project names in the log have no "Add" or "Remove" in front.
+- Industrial Evolution: Added support for 5.1.c. An Anchorage does not count toward a Hypershunt Receiver's value.
+- Industrial Evolution: The concussive, plasma and singularity artillery are left to you, like the other artillery stations.
+- Compatibility: Written for Theory of Toolbox 2.0.2 and Nexerelin 0.12.3d.
+
 ## 0.3.79.8 - 2026-12-15
 
 - Story mode: Story scenes with no choice in them do not show. These are the first colony's note, the core coming online, the first cores fed, the tier scenes, the record, the breakdown's end and a new core's return. The story goes on as if they were read.

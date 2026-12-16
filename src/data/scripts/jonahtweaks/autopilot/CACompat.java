@@ -97,17 +97,17 @@ public class CACompat {
                 a("pluto_station", "nidavelir_complex", "aotd_coronal_control"), a("aotd_coronal_market_cond", "aotd_colony_development_cond"),
                 a("aotd_shrouded_nanoforge", "turing_engine"), a("purified_rare_metal", "domain_heavy_machinery"),
                 () -> CASynergies.link() && CAHypershunt.link() && CAMegastructures.link() && CAResearch.link() && CADevelopment.link()));
-        ENTRIES.add(new Entry("aotd_theory_of_toolbox", "Ashes of the Domain: Theory of Toolbox", "1.0.13|2.0.1", NONE, NONE, NONE, NONE, () -> CAContracts.link()));
+        ENTRIES.add(new Entry("aotd_theory_of_toolbox", "Ashes of the Domain: Theory of Toolbox", "1.0.13|2.0.1|2.0.2", NONE, NONE, NONE, NONE, () -> CAContracts.link()));
         // 0.3.0.0 (07 M9): the five mods CM is compiled against get their calls checked by CALinkScan (.scans): the CM classes
         // that import them, and the mod's packages. Nexerelin also puts rule commands under the game's package (Nex_*).
-        ENTRIES.add(new Entry("terraformingmadeeasy", "Terraforming Made Easy", "2.10.6",
+        ENTRIES.add(new Entry("terraformingmadeeasy", "Terraforming Made Easy", "2.10.6|2.10.15",
                 a("tme_atmosphere_regulator", "tme_geomorphology_station", "tme_terrestrial_engine", "tme_mineral_replicator", "tme_element_synthesizer",
                         "tme_agricultural_laboratory", "tme_unification_center"), NONE, NONE, NONE, null)
                 .scans(a("CATerraform", "CATerraformSurplus"), "terraformingmadeeasy/"));
-        ENTRIES.add(new Entry("IndEvo", "Industrial Evolution", "5.1.a",
+        ENTRIES.add(new Entry("IndEvo", "Industrial Evolution", "5.1.a|5.1.c",
                 a("IndEvo_embassy", "IndEvo_PrivatePort", "IndEvo_AdAssem", "IndEvo_AdManuf", "IndEvo_ComForge", "IndEvo_AdInfra"), NONE, NONE, NONE, null)
                 .scans(a("CAIndEvo", "CACourier"), "indevo/"));
-        ENTRIES.add(new Entry("nexerelin", "Nexerelin", "0.12.3b|0.12.3c", NONE, NONE, NONE, NONE, null)
+        ENTRIES.add(new Entry("nexerelin", "Nexerelin", "0.12.3b|0.12.3c|0.12.3d", NONE, NONE, NONE, NONE, null)
                 .scans(a("CADefense", "CASpies", "CAWar", "CAAutonomy", "CAWarListener", "CADiplomacy", "CAAlliance", "CAConquest", "CAScorched", "CAExpansionNex",
                         "CAExpansion", "CAStance", "CAWarPolicy", "CAWarPage"),   // the 0.3.0 war and expansion classes too: scanning one that calls nothing costs nothing
                         "exerelin/", "com/fs/starfarer/api/impl/campaign/rulecmd/Nex_"));

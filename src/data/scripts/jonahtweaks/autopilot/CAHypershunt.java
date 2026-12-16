@@ -177,6 +177,18 @@ public class CAHypershunt {
         return out;
     }
 
+    /** 0.3.79.9: a colony whose industry slots are multiplied by 0 (Industrial Evolution 5.1.c's Anchorage) gets no slot from a receiver. */
+    static boolean noSlots(MarketAPI m) {
+        try { return m.getStats().getDynamic().getMod("max_industries").getMult() <= 0f; } catch (Throwable t) { return false; }
+    }
+
+    /** 0.3.79.9: your colonies here that a receiver gives slots to. */
+    static int slotColonies(LocationAPI loc) {
+        int n = 0;
+        for (MarketAPI m : colonies(loc)) if (!noSlots(m)) n++;
+        return n;
+    }
+
     static int stepsTo(Shunt h, SectorEntityToken e) {
         float ly = Misc.getDistanceLY(h.m.getPrimaryEntity(), e);
         return Math.max(1, (int) Math.ceil(ly / h.mult - 0.0001f));
@@ -509,9 +521,11 @@ public class CAHypershunt {
             if (withReceiver.contains(sys)) continue;
             List<MarketAPI> mine = colonies(sys);
             if (mine.isEmpty() || mine.get(0).getPrimaryEntity() == null) continue;
+            int slotted = slotColonies(sys);   // 0.3.79.9
+            if (slotted == 0) continue;
             Spot sp = new Spot();
             sp.system = sys.getBaseName();
-            sp.colonies = mine.size();
+            sp.colonies = slotted;
             sp.ly = Float.MAX_VALUE;
             for (Shunt h : shunts) {
                 float ly = Misc.getDistanceLY(h.m.getPrimaryEntity(), mine.get(0).getPrimaryEntity());
@@ -586,7 +600,7 @@ public class CAHypershunt {
             boolean on = h.collectorUp() && ly <= h.reachLY();
             // 0.3.64.0: Vaults of Knowledge 6's receiver (a System Structure) adds 1 slot, 2 with an Alpha core in it
             t.addPara(CASystemStructures.has(RECEIVER) ? "Receiver in %s, %s ly: %s, %s colonies +1 slot." : "Receiver in %s, %s ly: %s, %s colonies +2 slots.", 4f, on ? hl : bad, where(r), "" + Math.round(ly),
-                    on ? "working" : !h.collectorUp() ? "idle (Collector not restored)" : "out of range", "" + colonies(r.getContainingLocation()).size());
+                    on ? "working" : !h.collectorUp() ? "idle (Collector not restored)" : "out of range", "" + slotColonies(r.getContainingLocation()));
         }
         for (SectorEntityToken r : h.idle) t.addPara("Receiver in %s: no colony there yet.", 4f, gray, where(r));
         for (SectorEntityToken r : h.beyond) t.addPara("Receiver in %s: %s ly, past the range (%s ly).", 4f, bad, where(r),

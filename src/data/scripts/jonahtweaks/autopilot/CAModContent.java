@@ -64,7 +64,8 @@ public final class CAModContent {
         l.put("uaf_bakery_branch", "it needs a UAF commission and Nia's permit, and its lines lose money at every size. Its monthly delivery isn't modeled");
         for (String id : new String[]{"uaf_novemberRoyalNavy", "uaf_automataExpeditionaryDivision"}) l.put(id, "it works only on a UAF market and can't be built");
         l.put("uaf_tourism", "Favonius only; it can't be built");
-        for (String id : new String[]{"IndEvo_Artillery_mortar", "IndEvo_Artillery_missile", "IndEvo_Artillery_railgun"})
+        for (String id : new String[]{"IndEvo_Artillery_mortar", "IndEvo_Artillery_missile", "IndEvo_Artillery_railgun",
+                "IndEvo_Artillery_concussive", "IndEvo_Artillery_plasma", "IndEvo_Artillery_singularity"})   // 0.3.79.9: IndEvo 5.1.c
             l.put(id, "it restores a Domain artillery station. Its worth is in fleet combat");
         l.put("niko_MPC_coronaResist", "it shields the system's fleets from corona damage and does nothing for the colony");
         // 0.3.50.0: with its second slot counted (0.3.47.0) its estimate was below zero at every size, and the endgame swap, the

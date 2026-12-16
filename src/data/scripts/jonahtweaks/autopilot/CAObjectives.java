@@ -141,6 +141,7 @@ public class CAObjectives {
     static class Sys {
         StarSystemAPI sys;
         List<MarketAPI> colonies = new ArrayList<MarketAPI>();
+        int slotColonies;   // 0.3.79.9: colonies a receiver gives slots to
         List<float[]> weights = new ArrayList<float[]>();
         MarketAPI base;   // where the crew leaves from: the biggest colony
         List<SectorEntityToken> free = new ArrayList<SectorEntityToken>();
@@ -155,6 +156,7 @@ public class CAObjectives {
         for (MarketAPI m : Misc.getPlayerMarkets(false)) {
             if (m.getStarSystem() != sys || CAEngine.isOutpost(m)) continue;
             x.colonies.add(m);
+            if (!CAHypershunt.noSlots(m)) x.slotColonies++;
             CAData.Colony c = d.colonies == null ? null : d.colonies.get(m.getId());
             x.weights.add(c != null ? CAItems.coreWeights(m, c) : CAEngine.goalWeights(CAData.Profile.BALANCED));
             if (x.base == null || m.getSize() > x.base.getSize()) x.base = m;
@@ -233,12 +235,12 @@ public class CAObjectives {
             if (x.colonies.isEmpty() || x.base == null) continue;
             boolean keep = reserve[0] && !x.receiver && !x.pending.contains(RECEIVER);
             // a Hypershunt Receiver first: +2 industry slots at every colony there
-            if (keep && receivers.contains(sys.getBaseName()) && !x.free.isEmpty()) {
+            if (keep && receivers.contains(sys.getBaseName()) && !x.free.isEmpty() && x.slotColonies > 0) {
                 // 0.3.64.0: on Vaults of Knowledge 6 the receiver is a System Structure and adds 1 industry slot (2 before)
                 Plan p = ss ? toolboxPlan(x, x.free.get(0), "Hypershunt Receiver", "+1 industry slot at every colony of yours there",
-                                RECEIVER_PER_COLONY / 2f * x.colonies.size(), receiver)
+                                RECEIVER_PER_COLONY / 2f * x.slotColonies, receiver)
                         : plan(x, x.free.get(0), RECEIVER, "Hypershunt Receiver", "+2 industry slots at every colony of yours there",
-                                RECEIVER_PER_COLONY * x.colonies.size(), receiverCost, RECEIVER_DAYS);
+                                RECEIVER_PER_COLONY * x.slotColonies, receiverCost, RECEIVER_DAYS);
                 if (p != null) {
                     p.core = TAP;
                     if (pays(p.monthly, p.cost) && (best == null || p.monthly > best.monthly)) best = p;

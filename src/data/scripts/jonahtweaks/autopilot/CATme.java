@@ -31,7 +31,7 @@ public final class CATme {
         Object raw;
     }
 
-    private static boolean looked, v210;
+    private static boolean looked, v210, nameNoMarket;
     private static Class<?> terra, mega, dev, projCls;
     private static Object canRun, setProjectM, gCond, gName, gCost, gTime, fId, fName, fCost, fTime, buildMult, removeMult;   // 0.3.8.5: isUnlocked() not read
     /** 0.3.0.9: TME's Settings.BUILD_TIME_MULTIPLIER (2.9.8 and 2.10.0), read by name as the cost multipliers are. */
@@ -47,7 +47,8 @@ public final class CATme {
             projCls = Class.forName("terraformingmadeeasy.loading.specs.TerraformingProjectSpec", false, cl);
             canRun = CARefl.method(Class.forName("terraformingmadeeasy.Utils", false, cl), "canPerformProject", MarketAPI.class, projCls);
             gCond = CARefl.method(projCls, "getConditionId");
-            gName = CARefl.method(projCls, "getName", MarketAPI.class);
+            Object[] nm = nameMethod(projCls);
+            gName = nm[0]; nameNoMarket = Boolean.TRUE.equals(nm[1]);
             gCost = CARefl.method(projCls, "getCost");
             gTime = CARefl.method(projCls, "getBuildTime");
             setProjectM = CARefl.method(terra, "setProject", projCls);
@@ -80,6 +81,29 @@ public final class CATme {
         }
         try { timeMult = CARefl.field(Class.forName("terraformingmadeeasy.Settings", false, cl), "BUILD_TIME_MULTIPLIER"); }
         catch (Throwable t) { timeMult = null; }
+        // 0.3.79.9: one starsector.log line a game start when TME is on and no project class can be read
+        try {
+            if (projCls == null && CAMods.on("terraformingmadeeasy")) Global.getLogger(CATme.class).warn("Terraforming Made Easy " + version()
+                    + ": its terraforming projects can't be read. Auto Colonies runs no terraforming or world plans.");
+        } catch (Throwable t) { }   // no game settings (offline checks)
+    }
+
+    /** 0.3.79.9: the project name method, {method, no market}: getName(MarketAPI) on TME 2.10.6 and older, getName() on 2.10.15. */
+    static Object[] nameMethod(Class<?> projCls) throws Exception {
+        try { return new Object[]{CARefl.method(projCls, "getName", MarketAPI.class), Boolean.FALSE}; }
+        catch (Throwable e) { return new Object[]{CARefl.method(projCls, "getName"), Boolean.TRUE}; }
+    }
+
+    static String version() {
+        try { return Global.getSettings().getModManager().getModSpec("terraformingmadeeasy").getVersion(); } catch (Throwable t) { return "?"; }
+    }
+
+    /** Pure (0.3.79.9): a project's name without TME 2.10.6's "Add " or "Remove " in front (2.10.15 gives the plain name). */
+    static String plain(String n) {
+        if (n == null) return null;
+        if (n.startsWith("Add ")) return n.substring(4);
+        if (n.startsWith("Remove ")) return n.substring(7);
+        return n;
     }
 
     /** TME 2.10.0 or newer is loaded. */
@@ -136,15 +160,15 @@ public final class CATme {
             return p;
         }
         if (v210) {
-            Object c = CARefl.invoke(gCond, o), n = CARefl.invoke(gName, o, m);
+            Object c = CARefl.invoke(gCond, o), n = nameNoMarket ? CARefl.invoke(gName, o) : CARefl.invoke(gName, o, m);
             p.id = c == null ? "" : c.toString();
-            p.name = n == null ? p.id : n.toString();
+            p.name = n == null ? p.id : plain(n.toString());
             p.cost = ((Number) CARefl.invoke(gCost, o)).floatValue();
             p.buildTime = buildDays(((Number) CARefl.invoke(gTime, o)).floatValue(), buildTimeMult());
         } else {
             Object c = CARefl.get(fId, o), n = CARefl.get(fName, o);
             p.id = c == null ? "" : c.toString();
-            p.name = n == null ? p.id : n.toString();
+            p.name = n == null ? p.id : plain(n.toString());
             p.cost = CARefl.getFloat(fCost, o);
             p.buildTime = buildDays(CARefl.getFloat(fTime, o), buildTimeMult());
         }
