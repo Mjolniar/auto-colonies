@@ -1,5 +1,15 @@
 # Patch notes
 
+## 0.3.82.3 - 2026-12-16
+
+- Nebula Skimming: Fixed it counting as no output. Its volatiles are estimated from the share of the colony's orbit that is inside a nebula.
+- Industry limit: Nebula Skimming keeps its worth when a colony has to take an industry down.
+- Nidavelir: The log has one line when the Nexus Core manpower starts to rise or fall, and one when it stops, with both values.
+- Mod watch: Buildings held by Theory of Toolbox until its first economy step are not compared.
+- Mod watch: A new difference in a Roider building's supply lines is a warning after 12 days. An earlier difference does not count toward them.
+- Mod watch: Outputs under a colony-wide multiplier, such as Wartime Lockdown, are compared without it.
+- Mod watch: Fixed a plus sign in front of a negative supply bonus.
+
 ## 0.3.82.2 - 2026-12-15
 
 - Sequence: Added a Sample list button. It loads a list for a whole empire that uses every choice a step has.

@@ -20,6 +20,7 @@ import java.util.*;
  * - Unknown Skies and What We Left Behind conditions that add output straight to Mining.
  * - Astral Ascension: a colony without a planet crashes past size 10, so its growth isn't pushed there.
  * - Random Assortment of Things' Expedition Hub: valued from the planets its fleets can reach (CARatHub, 0.3.10.0).
+ * - Niko's Scavengable Industries' Nebula Skimming: valued from the nebula its orbit crosses (CANebula, 0.3.82.3).
  */
 public class CAMods {
 
@@ -451,7 +452,7 @@ public class CAMods {
 
     // ---------------- engine hooks ----------------
 
-    public static boolean has(String id) { return vicHas(id) || roiderHas(id) || yunruHas(id) || CAOddisz.has(id) || CARatHub.has(id) || aegisHas(id) || CAExomatter.has(id); }   // 0.3.18.5: Exomatter Processing
+    public static boolean has(String id) { return vicHas(id) || roiderHas(id) || yunruHas(id) || CAOddisz.has(id) || CARatHub.has(id) || aegisHas(id) || CAExomatter.has(id) || CANebula.has(id); }   // 0.3.18.5: Exomatter Processing
 
     // ---------------- 0.3.11.0: What We Left Behind's Aegis Missile System ----------------
 
@@ -483,6 +484,7 @@ public class CAMods {
         if (roiderHas(id)) return roiderApply(m, id, p, deficit);
         if (id.equals(DRYDOCK)) return drydockApply(m, p, deficit);
         if (aegisHas(id)) return aegisApply(m, p, deficit);   // 0.3.11.0
+        if (CANebula.has(id)) return CANebula.apply(m, p, deficit);   // 0.3.82.3: Nebula Skimming
         if (CAExomatter.has(id)) return CAExomatter.apply(m, p, deficit);   // 0.3.18.5: Vaults of Knowledge's Exomatter Processing
         return false;
     }

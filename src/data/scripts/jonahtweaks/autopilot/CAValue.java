@@ -799,6 +799,9 @@ public final class CAValue {
                 int own = Math.max(0, q.getQuantity().getModifiedInt());
                 if (own > 0) out.put(q.getCommodityId(), own);
             }
+            // 0.3.82.3: Nebula Skimming's store takes weeks to fill, so it's kept at no less than the output it was built for
+            if (CANebula.is(ind)) for (Map.Entry<String, Integer> e : p.supplied.entrySet())
+                if (e.getValue() != null && e.getValue() > 0 && (out.get(e.getKey()) == null || out.get(e.getKey()) < e.getValue())) out.put(e.getKey(), e.getValue());
             return out;
         }
         int admin = CAMods.adminBonus(m);

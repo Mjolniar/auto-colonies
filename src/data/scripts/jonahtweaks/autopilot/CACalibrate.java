@@ -90,6 +90,7 @@ public class CACalibrate {
                 if (pred > 100f && act > 0f) sample(d.calUp(), d.calUpN(), id, act / pred);
                 if (!CAEngine.estimated(id)) continue;
                 if (CARatHub.has(id)) continue;   // 0.3.10.0: its live output follows expeditions coming and going; the model is the steady state
+                if (CANebula.has(id)) continue;   // 0.3.82.3: its live output builds up for weeks; the estimate is where it settles
                 if ("roider_union_hq".equals(id)) continue;   // 0.3.79.2: its estimate is the step up from Roider Dives, not the whole building
                 CAEngine.Pick p = new CAEngine.Pick();
                 p.id = id; p.name = id; p.recording = true;

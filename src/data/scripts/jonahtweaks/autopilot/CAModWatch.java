@@ -233,6 +233,16 @@ public class CAModWatch {
         return Math.abs(base - measured) >= 2 && (measured == 0 || base > 1.5f * measured || base < 0.5f * measured);
     }
 
+    /**
+     * Pure (0.3.82.3): an output without the colony's multipliers: its flat lines alone. Industrial Evolution's Wartime Lockdown
+     * multiplies every output at a colony by 0.3, and six buildings at two colonies warned for it with nothing short.
+     */
+    static int unmultiplied(com.fs.starfarer.api.combat.MutableStat q) {
+        float sum = q.getBaseValue();
+        for (com.fs.starfarer.api.combat.MutableStat.StatMod s : q.getFlatMods().values()) sum += s.value;
+        return Math.round(sum);
+    }
+
     /** A clean, working measured building: the probe colony's output against what it really makes. */
     static void measuredVsReal(MarketAPI m, Industry ind, Checks ch) {
         try {
@@ -242,15 +252,16 @@ public class CAModWatch {
                 for (com.fs.starfarer.api.util.Pair<String, Integer> p : ind.getAllDeficit()) if (p.two != null && p.two > 0) any = true;
                 if (any) return;   // its inputs are short: lower output is the shortage, not the measurement
             }
+            int bonus = supplyBonus(ind);
+            if (held(bonus)) return;   // 0.3.82.3: Theory of Toolbox hasn't run its first economy step here
             CASimulator.Effects e = CASimulator.measure(m, ind.getId());
             if (e.error != null) return;
-            int bonus = supplyBonus(ind);
             for (MutableCommodityQuantity q : ind.getAllSupply()) {
                 int real = q.getQuantity().getModifiedInt();
                 Integer meas = e.supply.get(q.getCommodityId());
                 int mv = meas == null ? 0 : meas;
-                if (real <= 0 && mv <= 0) continue;
-                if (probeDiffers(real, mv, bonus))
+                if (real <= 0 && mv <= 0 || held(real)) continue;
+                if (probeDiffers(real, mv, bonus) && probeDiffers(unmultiplied(q.getQuantity()), mv, bonus))
                     ch.add("WARN", ind.getCurrentName() + " at " + m.getName() + " makes " + real + " " + q.getCommodityId()
                             + (bonus != 0 ? " (" + (bonus > 0 ? "+" : "") + bonus + " of it the colony's supply bonus)" : "") + "; the probe colony measured " + mv);
             }
@@ -338,6 +349,11 @@ public class CAModWatch {
             for (String id : new String[]{"roider_dives", "roider_union_hq"}) {
                 Industry ind = m.getIndustry(id);
                 if (ind == null || !ind.isFunctional()) continue;
+                if (held(supplyBonus(ind))) {   // 0.3.82.3: at a load and on a new building: every line reads none until the first step
+                    roiderClear(m.getId(), null);   // the settle time starts after it
+                    ch.add("INFO", ind.getCurrentName() + " at " + m.getName() + ": Theory of Toolbox holds its output until its first economy step, so it isn't compared yet");
+                    continue;
+                }
                 float range = id.equals("roider_dives") ? CAMods.divesRange() + (CAMods.charter(m) ? CAMods.charterRange() : 0f)
                         : CAMods.hqRange() + (CAMods.charter(m) ? CAMods.charterRange() : 0f);
                 Map<String, MutableCommodityQuantity> sup = new HashMap<String, MutableCommodityQuantity>();
@@ -364,16 +380,18 @@ public class CAModWatch {
                         if (Math.round(s.value) != 0 && s.desc != null) from.append(from.length() > 0 ? ", " : "").append(s.desc);
                 } catch (Throwable ignored) { }
                 try { shortBy = Math.max(0, ind.getMaxDeficit("heavy_machinery").two); } catch (Throwable ignored) { }
-                String game = (bonus != 0 ? "; +" + bonus + " supply bonus" + (from.length() > 0 ? " (" + from + ")" : "") + " on each output with a positive line" : "")
+                String game = (bonus != 0 ? "; " + (bonus > 0 ? "+" : "") + bonus + " supply bonus" + (from.length() > 0 ? " (" + from + ")" : "") + " on each output with a positive line" : "")
                         + (shortBy > 0 ? "; " + shortBy + " heavy machinery short, off each output" : "");
                 // 0.3.0.2: lines that match the colony's own deposits only are Roider Union's save-load behaviour (CAMods.areaMined)
                 boolean ownOnly = off > 0 && offOwn == 0;
                 // 0.3.68.0: a difference is a warning once it has lasted past Roider Union's own rebuild of the lines. One save's
                 // watch ran 2 seconds after a Historical Roider Charter went in: the formula had its 12 light-years, the lines not yet
                 boolean differs = off > 0 && !ownOnly, lasted = false;
-                String mark = ROIDER_DIFF + m.getId();
-                if (!differs) CAMark.clear(mark);
-                else {
+                // 0.3.82.3: the mark names the difference, so a new one gets its own 12 days. A Charter at Lempo and at Akron widened
+                // the range days before Roider's lines followed, and the time had already run out on an earlier difference
+                String mark = ROIDER_DIFF + m.getId() + "|" + Integer.toHexString(per.toString().hashCode());
+                roiderClear(m.getId(), differs ? mark : null);
+                if (differs) {
                     Long seen = CAMark.at(mark);
                     if (seen == null) CAMark.set(mark, CAMark.now());
                     else lasted = settled(CAMark.days(seen, CAMark.now()));
@@ -432,8 +450,13 @@ public class CAModWatch {
 
     /** 0.3.68.0: Roider Union rebuilds an HQ's supply lines every 9 to 11 days, and on a build, an upgrade or a load. */
     static final float ROIDER_SETTLE_DAYS = 12f;
-    /** CAMark key (with the colony id) of the day an HQ's lines were first seen to differ from the formula. */
+    /** CAMark key ("<colony>|<hash of the lines>") of the day an HQ's lines were first seen to differ from the formula this way. */
     static final String ROIDER_DIFF = "roiderdiff:";
+
+    /** Drops the colony's marks but this one (null: all of them). */
+    static void roiderClear(String market, String keep) {
+        for (String k : CAMark.keys(ROIDER_DIFF + market)) if (!k.equals(keep) && CAMark.owner(k, ROIDER_DIFF).equals(market)) CAMark.clear(k);
+    }
 
     /** Pure: a difference first seen this many days ago has lasted past Roider Union's rebuild. */
     static boolean settled(float days) { return days >= ROIDER_SETTLE_DAYS; }

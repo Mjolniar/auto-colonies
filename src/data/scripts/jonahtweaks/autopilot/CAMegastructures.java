@@ -246,18 +246,68 @@ public class CAMegastructures {
 
     static String applyTarget(Mega g, CAData.Colony c, Map<String, Integer> t, String who) throws Exception { return applyTarget(g, c, t, who, false); }
 
-    /** 0.3.9.1 (H L4): quiet: the line goes to starsector.log only (a Nexus Core step up). */
+    /** 0.3.9.1 (H L4): quiet: no line (a Nexus Core step; 0.3.82.3: run() writes where it starts and stops). */
     static String applyTarget(Mega g, CAData.Colony c, Map<String, Integer> t, String who, boolean quiet) throws Exception {
         if (g.kind.equals(PLUTO)) plutoApply(g, t); else nidApply(g, t);
         c.megaSet().clear();
         c.megaSet().putAll(t);
-        String line = g.m.getName() + ": " + g.name + " set by " + who + ": " + describe(g, t) + ".";
-        if (quiet) CALog.quiet(line); else CALog.did(line);
+        if (!quiet) CALog.did(g.m.getName() + ": " + g.name + " set by " + who + ": " + describe(g, t) + ".");
         return null;
     }
 
-    /** 0.3.9.1 (H L4): CAMark key: the Nexus Core rose a step quietly; one on-screen line comes once it stops rising. */
+    /**
+     * 0.3.9.1 (H L4): CAMark key: the Nexus Core is going up or down a point a day; one on-screen line comes once it stops.
+     * 0.3.82.3: "nexusrise:<colony>|<the manpower it started from>|<1 up, -1 down>", stamped at its last step. The start goes to
+     * starsector.log (each day's step did before: 92 lines in one session), the stop on screen with both values.
+     */
     static final String NEXUS_RISE = "nexusrise:";
+    /** A run with no step for this long was left standing (the colony was on another mode, or you set it yourself). */
+    static final float NEXUS_STALE_DAYS = 5f;
+
+    /** The Nexus Core's run at this colony: {manpower it started from, 1 up or -1 down}, or null. */
+    static int[] nexusRun(String market) {
+        for (String k : CAMark.keys(NEXUS_RISE + market)) {
+            int[] run = nexusRun(k, market);
+            Long at = CAMark.at(k);
+            if (run != null && at != null && CAMark.days(at, CAMark.now()) <= NEXUS_STALE_DAYS) return run;
+        }
+        return null;
+    }
+
+    /** Pure: a mark's run when it's this colony's, or null (a mark from before 0.3.82.3 has no start value). */
+    static int[] nexusRun(String key, String market) {
+        String[] p = key.substring(NEXUS_RISE.length()).split("\\|");
+        if (p.length != 3 || !p[0].equals(market)) return null;
+        try { return new int[]{Integer.parseInt(p[1]), Integer.parseInt(p[2])}; } catch (NumberFormatException e) { return null; }
+    }
+
+    static void nexusClear(String market) {
+        for (String k : CAMark.keys(NEXUS_RISE + market)) if (CAMark.owner(k, NEXUS_RISE).equals(market)) CAMark.clear(k);
+    }
+
+    /** One day's step: a line when it starts or turns, none on the days between. */
+    static void nexusStep(Mega g, int was, int will) {
+        String id = g.m.getId();
+        int dir = will > was ? 1 : -1;
+        int[] run = nexusRun(id);
+        if (run == null || run[1] != dir) {
+            if (run != null) CALog.quiet(nexusEnd(g.m.getName(), g.name, run[0], was));
+            nexusClear(id);
+            run = new int[]{was, dir};
+            CALog.quiet(nexusStart(g.m.getName(), g.name, was, dir));
+        }
+        CAMark.set(NEXUS_RISE + id + "|" + run[0] + "|" + run[1], CAMark.now());
+    }
+
+    /** Pure: the line when a run starts. */
+    static String nexusStart(String place, String mega, int from, int dir) {
+        return place + ": Auto is " + (dir > 0 ? "raising" : "lowering") + " the " + mega + "'s Nexus Core manpower from " + from + ", 1 a day.";
+    }
+
+    /** Pure: the line when a run stops. */
+    static String nexusEnd(String place, String mega, int from, int to) {
+        return place + ": Auto " + (to > from ? "raised" : "lowered") + " the " + mega + "'s Nexus Core manpower from " + from + " to " + to + ".";
+    }
 
     /** Follow colony mode: Auto applies the best settings and starts Pluto's and the Nexus Core's restorations; Approve logs them once. */
     public static void run(CAData d, CASettings s) {
@@ -281,16 +331,15 @@ public class CAMegastructures {
                         }
                     }
                     final float more = addedUpkeep(now, t);
-                    String rise = NEXUS_RISE + g.m.getId();
+                    int[] run;
                     if (!t.isEmpty() && !t.equals(now)) {
                         Integer was = now.get("nexus"), will = t.get("nexus");
                         if (auto && was != null && will != null && will < was) c.megaHold = Global.getSector().getClock().getTimestamp();   // wait 30 days before adding again
                         if (auto) {
-                            // 0.3.9.1 (H L4): a Nexus Core step up goes to starsector.log; the setting it stops at gets one line
-                            // 0.3.82.0: a step down too: it goes down one a day since 0.3.79.1, and each was a line on screen
+                            // 0.3.9.1 (H L4), 0.3.82.0: a Nexus Core step, up or down, isn't a line on screen; where it stops is
                             boolean step = was != null && will != null && !will.equals(was);
                             applyTarget(g, c, t, "Auto", step);
-                            if (step) CAMark.set(rise, CAMark.now()); else CAMark.clear(rise);
+                            if (step) nexusStep(g, was, will);
                             if (more > 0f) CABudget.charge(s, g.m.getId(), 0f, 0f, more);   // 0.3.9.1 (H M1): booked as new upkeep
                         }
                         else {
@@ -310,9 +359,10 @@ public class CAMegastructures {
                                 } catch (Exception e) { return "Failed. See starsector.log"; }
                             });
                         }
-                    } else if (auto && CAMark.at(rise) != null) {   // 0.3.9.1 (H L4): it stopped rising
-                        CAMark.clear(rise);
-                        if (!now.isEmpty()) CALog.did(g.m.getName() + ": " + g.name + " set by Auto: " + describe(g, now) + ".");
+                    } else if (auto && !g.kind.equals(PLUTO) && (run = nexusRun(g.m.getId())) != null) {   // 0.3.9.1 (H L4): it stopped
+                        nexusClear(g.m.getId());
+                        Integer at = now.get("nexus");
+                        if (at != null && at != run[0]) CALog.did(nexusEnd(g.m.getName(), g.name, run[0], at));
                     }
                 }
                 CAHypershunt.Section next = nextRestore(g);

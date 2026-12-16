@@ -132,7 +132,7 @@ public class CACompat {
         ENTRIES.add(new Entry("astral_ascension_renewed", "Colonial Hypergrowth", "1.2.1|1.2.2", NONE,
                 a("population_11", "aar_arcology_world", "aar_ecumenopolis", "aar_crowned_world"), NONE, a(CAOmega.CORE), () -> CAOmega.adminPlugin() != null || CAOmega.aarLoaded()));
         ENTRIES.add(new Entry("niko_scavengableindustries", "Niko's Scavengable Industries", "1.0.1",
-                a("NSI_blastCoreMining", "NSI_SpyBureau", "NSI_SpyOutpost", "NSI_cryosanctum", "NSI_outpostDefense", "NSI_ASBUplink", "NSI_expertDockworks"), NONE, NONE, NONE, null));
+                a("NSI_blastCoreMining", "NSI_SpyBureau", "NSI_SpyOutpost", "NSI_cryosanctum", "NSI_outpostDefense", "NSI_ASBUplink", "NSI_expertDockworks", CANebula.ID), NONE, NONE, NONE, null));
         ENTRIES.add(new Entry("JYD", "Junk Yard Dogs", "3.7.1|3.7.2", a("JYD_forge", "JYD_scrap"), NONE, NONE, NONE, null));
         ENTRIES.add(new Entry("CFT", "Carter's Freetraders", "3.3.3", a("CFT_biolab", "CFT_greyindustry"), NONE, NONE, NONE, null));
         ENTRIES.add(new Entry("vulpoids", "Vulpoids", "0.10.3", a("organfarms", "biofacility", "vulpoidagency"), NONE,
