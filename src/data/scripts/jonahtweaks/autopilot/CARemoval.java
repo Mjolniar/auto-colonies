@@ -5,6 +5,7 @@ import com.fs.starfarer.api.Global;
 import com.fs.starfarer.api.campaign.CampaignEventListener;
 import com.fs.starfarer.api.campaign.CampaignFleetAPI;
 import com.fs.starfarer.api.campaign.CargoAPI;
+import com.fs.starfarer.api.campaign.GenericPluginManagerAPI;
 import com.fs.starfarer.api.campaign.LocationAPI;
 import com.fs.starfarer.api.campaign.SectorAPI;
 import com.fs.starfarer.api.campaign.SectorEntityToken;
@@ -303,7 +304,17 @@ public final class CARemoval {
         d.stores().clear();
     }
 
-    /** cargo:shipments, cargo:loads, cargo:stockpiles, refund:objectives, refund:tasc, refund:expansion. */
+    /** The ships in one cargo to another's Storage, or to your fleet. */
+    static void ships(CargoAPI from, CargoAPI to) {
+        if (from.getMothballedShips() == null) return;
+        for (FleetMemberAPI fm : from.getMothballedShips().getMembersListCopy()) {
+            from.getMothballedShips().removeFleetMember(fm);
+            if (to != fleetCargo() && to.getMothballedShips() != null) to.getMothballedShips().addFleetMember(fm);
+            else Global.getSector().getPlayerFleet().getFleetData().addFleetMember(fm);
+        }
+    }
+
+    /** cargo:evacuations, cargo:shipments, cargo:loads, cargo:stockpiles, refund:objectives, refund:tasc, refund:expansion. */
     static void transit(CAData d, Report r) {
         for (CAStores.Shipment sh : d.shipments()) {
             CargoAPI to = dest(sh.to, r, true);
@@ -317,16 +328,18 @@ public final class CARemoval {
             CargoAPI to = dest(l.to, r, true);
             to.addAll(l.cargo);
             // 0.3.9.6 (A1): addAll moves stacks only; the load's ships go to that Storage, or to your fleet with no Storage
-            if (l.cargo.getMothballedShips() != null) {
-                for (FleetMemberAPI fm : l.cargo.getMothballedShips().getMembersListCopy()) {
-                    l.cargo.getMothballedShips().removeFleetMember(fm);
-                    if (to != fleetCargo() && to.getMothballedShips() != null) to.getMothballedShips().addFleetMember(fm);
-                    else Global.getSector().getPlayerFleet().getFleetData().addFleetMember(fm);
-                }
-            }
+            ships(l.cargo, to);
             r.transit++;
         }
         d.loads().clear();
+        for (CARelocate.Evac e : d.evacs()) {   // 0.3.82.0: an abandoned colony's storage on its way
+            if (e == null || e.cargo == null) continue;
+            CargoAPI to = dest(e.to, r, true);
+            to.addAll(e.cargo);
+            ships(e.cargo, to);
+            r.transit++;
+        }
+        d.evacs().clear();
         for (CAStockpile.Buy b : d.stockpiles()) {
             if (b.commodity == null || b.qty <= 0) continue;
             dest(b.marketId, r, true).addCommodity(b.commodity, b.qty);
@@ -515,6 +528,10 @@ public final class CARemoval {
         for (CampaignEventListener l : new ArrayList<CampaignEventListener>(sec.getAllListeners())) if (mine(l)) sec.removeListener(l);
         ListenerManagerAPI lm = sec.getListenerManager();
         for (Object l : new ArrayList<Object>(lm.getListeners(Object.class))) if (mine(l)) lm.removeListener(l);
+        // 0.3.82.0: and CAAbandon, which sent an abandoned colony's storage to a list nothing reads any more
+        GenericPluginManagerAPI g = sec.getGenericPlugins();
+        if (g != null) for (GenericPluginManagerAPI.GenericPlugin p : new ArrayList<GenericPluginManagerAPI.GenericPlugin>(
+                g.getPluginsOfClass(GenericPluginManagerAPI.GenericPlugin.class))) if (mine(p)) g.removePlugin(p);
         // 0.3.9.6 (A6): no class literals here: CAWarListener implements Nexerelin's interfaces and failed to load without it
     }
 

@@ -85,6 +85,15 @@ public final class CATidy {
         Set<String> gone = new HashSet<String>();
         com.fs.starfarer.api.campaign.econ.EconomyAPI eco = Global.getSector().getEconomy();
         boolean economyUp = eco != null && !eco.getMarketsCopy().isEmpty();   // never judge "gone" against an empty economy
+        if (economyUp && d.siegeSystem != null) {   // 0.3.82.0: a lost colony's siege stamps start over when it's yours again
+            Set<String> lostNow = new HashSet<String>();
+            for (String k : d.siegeSystem.keySet()) {
+                String id = k.endsWith(CASiege.NEAR_KEY) ? k.substring(0, k.length() - CASiege.NEAR_KEY.length()) : k;
+                com.fs.starfarer.api.campaign.econ.MarketAPI m = eco.getMarket(id);
+                if (m != null && !m.isPlayerOwned()) lostNow.add(id);
+            }
+            stamps += dropKeys(d.siegeSystem.keySet(), lostNow, ":");
+        }
         if (economyUp && d.colonies != null) for (String id : d.colonies.keySet()) if (id != null && eco.getMarket(id) == null) gone.add(id);
         Set<String> sure = new HashSet<String>(gone);
         sure.retainAll(goneBefore);

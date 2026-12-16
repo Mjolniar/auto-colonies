@@ -239,7 +239,7 @@ public class CABuildHints implements EveryFrameScript {
         String head = goal(f.market, c).label + " goal" + (k == null ? ". Not scored." : k.current ? "." : ", " + Math.max(1, k.days) + " days old.");   // 0.3.8.6: two sentences
         t.addPara(head, gray, 2f);   // 0.3.8.6: no CALog.esc: plain addPara text and highlight values show as is
         if (k == null) { p.addUIElement(t).inTL(0f, 0f); return p; }
-        List<Hint> hints = hints(k.result, f.upgrades, s, CAStability.now(f.market), CAStability.floor());
+        List<Hint> hints = hints(k.result, f.upgrades, s, CAStability.own(f.market), CAStability.floor());
         int shown = 0;
         String lastTag = null;
         for (Hint x : hints) {
@@ -342,7 +342,7 @@ public class CABuildHints implements EveryFrameScript {
             if (hit == null && p.id.equals(ind.getId())) { hit = p; rank = of; }
         }
         if (hit == null) return new String[]{"not scored here", ""};
-        String[] tg = tag(hit, rank, s, CAStability.now(m), CAStability.floor());
+        String[] tg = tag(hit, rank, s, CAStability.own(m), CAStability.floor());
         return new String[]{tg[0] + ", " + rank + " of " + of + " for the " + goal(m, c).label + " goal", tg[1]};
     }
 }

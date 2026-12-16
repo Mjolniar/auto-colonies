@@ -28,7 +28,7 @@ public class CATriPadWatch implements EveryFrameScript {
             if (beat == null) return;
             if (!ui.showInteractionDialog(beat, beat.entity())) CASync.queued = beat;   // try again next time
         } catch (Throwable t) {
-            CADiagnostics.LOG.warn(CADiagnostics.TAG + "TriPad watch failed", t);
+            CAStep.warn("TriPad watch", "TriPad watch failed", t);
             timer = 30f;   // don't spam the log
         }
     }

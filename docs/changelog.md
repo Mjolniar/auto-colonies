@@ -1,5 +1,39 @@
 # Patch notes
 
+## 0.3.82.0 - 2026-12-15
+
+- Sequence: Only with no steps and no queue acts like First.
+- Sequence: A queued building that is finished stays kept. It is not taken down, replaced or converted, and its colony is not abandoned.
+- Sequence: Queue entries of a removed mod, or with no build menu entry, leave the queue.
+- Sequence: A building with no known stability effect counts as 1 stability lost.
+- Sequence cores: Best on hand follows the Alpha cores setting. A step that names Alpha uses Alpha.
+- Sequence cores: Other cores make room only when the step's core is at the colony and the move can be paid. The smallest core that makes enough room moves.
+- Sequence cores: Under Rural Polity, a day's cores count their stability cost together.
+- Stability: Iron stability does not count toward what a colony can lose to buildings, policies and free ports.
+- Free port: Its full penalty of 3 counts from the day it opens.
+- Zero stability: Take-downs skip buildings left to you. Buildings of a step or a queue go last.
+- Station conversion: Stations of a step are not converted.
+- Station conversion: A paid conversion that can't finish is called off and its price comes back. One that waits does not hold up other colonies.
+- Instant construction: An upgrade costs half of the new building's price.
+- Instant construction: Payment goes out after the building finishes.
+- Surplus research and terraforming: Buildings of a step and improved buildings stay when their work is done.
+- Nexus Core: Each step of its manpower goes to starsector.log. One line shows when it stops.
+- Relocation: Runs at the Most colonies limit, or with no administrator to hire for another colony. A colony with an improved building is not abandoned.
+- Relocation: A queue keeps a colony only while one of its entries can be built or is under way.
+- Auto-expansion: In story mode with every managed colony in use, no administrator past the game's number is hired for a new colony.
+- Auto-expansion: The range from the capital follows an Arkship capital.
+- Administrators: One is hired past the game's number for an expedition on its way that needs it.
+- War: An invasion that was beaten, cancelled or arrived too small does not make a later capture count as Auto Colonies' conquest.
+- War: A raid on a market waits 120 days after any raid sent there.
+- Sieges: A retaken colony's siege timers start over.
+- Fleet limit: Patrols come back at colonies set to Off, made autonomous or lost.
+- Fuel Production: A failed conversion to the Antimatter Stabilizer is undone, with its core and item back in place.
+- Items: An item from a replaced building goes to Autopilot Storage after the old building is gone.
+- Removal: Shipments and evacuations on their way are delivered when Auto Colonies is removed from a save.
+- Performance: Daily work is spread over more frames in fast-forward.
+- Performance: Special projects, contracts, instant construction and the diagnostics report run one colony or one offer at a time. Colony items are placed first, then cores and administrators in their own task.
+- Refresh picks: One click works for 0.4 seconds at most. The daily pass does the colonies that are left.
+
 ## 0.3.81.0 - 2026-12-15
 
 - Arthr's Ships n' Shit: Added support for Arkship colonies. Suggested by lchronosl.

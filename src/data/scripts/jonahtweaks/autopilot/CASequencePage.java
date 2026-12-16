@@ -187,6 +187,11 @@ final class CASequencePage {
                 {"Show: " + SHOW[fShow], "fshow", ""}},
                 new boolean[]{fGoal >= 0, fSize > 3, fMode >= 0, fShow > 0}, w(width, 4), 22f);
         searchRow(t, search, "find", width);
+        if (!selected.isEmpty()) {   // 0.3.82.0: a colony that's gone isn't selected any more
+            Set<String> ids = new java.util.HashSet<String>();
+            for (MarketAPI m : mine()) ids.add(m.getId());
+            selected.retainAll(ids);
+        }
         List<MarketAPI> ms = filtered(d, s);
         colonyPage = clampPage(colonyPage, ms.size(), COLONIES_A_PAGE);
         if (ms.isEmpty()) t.addPara("No colony matches.", gray, 6f);

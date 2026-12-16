@@ -47,8 +47,34 @@ public class CAStability {
             for (java.util.Map.Entry<String, Float> e : CAData.get().stabilityPending().entrySet())
                 if (e.getKey().startsWith(pre) && e.getValue() != null && CAMarket.underWay(m, e.getKey())) sum += Math.min(0f, e.getValue());
         } catch (Throwable t) { CAStep.warn("stability", "stability cost of buildings under way could not be read at " + m.getName(), t); }
-        return sum;
+        return sum + portToCome(m);
     }
+
+    /** 0.3.82.0: the free port's stability penalty still to come (0 or less): the game's grows from 1 to 3 over its first year. */
+    static float portToCome(MarketAPI m) {
+        try {
+            com.fs.starfarer.api.impl.campaign.econ.FreeMarket fm = com.fs.starfarer.api.impl.campaign.econ.FreeMarket.get(m);
+            return fm == null || CARogue.portPenaltyCovered(m) ? 0f : portToCome(fm.getDaysActive());
+        } catch (Throwable t) { return 0f; }
+    }
+
+    /** Pure: FreeMarket.getStabilityPenalty at this age less its maximum. */
+    static float portToCome(float days) {
+        float min = com.fs.starfarer.api.impl.campaign.econ.FreeMarket.MIN_STABILITY_PENALTY, max = com.fs.starfarer.api.impl.campaign.econ.FreeMarket.MAX_STABILITY_PENALTY;
+        float s = Math.round(min + days / com.fs.starfarer.api.impl.campaign.econ.FreeMarket.MAX_DAYS * (max - min));
+        return Math.min(0f, Math.max(1f, Math.min(max, s)) - max);
+    }
+
+    /** 0.3.82.0: what Iron stability (Tier V) adds here now. It goes the day Iron does, so no stability cost may count on it. */
+    static float iron(MarketAPI m) {
+        try {
+            MutableStat.StatMod sm = m.getStability().getFlatStatMod(CATierFive.IRON_MOD);
+            return sm == null ? 0f : Math.max(0f, sm.value);
+        } catch (Throwable t) { return 0f; }
+    }
+
+    /** 0.3.82.0: the colony's stability without Iron stability: what every check of a stability cost starts from. */
+    public static float own(MarketAPI m) { return now(m) - iron(m); }
 
     /** The colony's stability as the game adds it up (unclamped); the shown value if that can't be read. */
     public static float now(MarketAPI m) {
@@ -78,7 +104,7 @@ public class CAStability {
             try { maxed = size >= CAArkship.maxSize(m); } catch (Throwable ignored) { }
             if (size > 0 && !maxed) extra = -delta / size;   // a cost of k per size costs k more at the next size
         }
-        return decide(m, now(m), delta, extra, why);
+        return decide(m, own(m), delta, extra, why);
     }
 
     /**
@@ -87,7 +113,7 @@ public class CAStability {
      */
     public static boolean canKeep(MarketAPI m, float before, String why) {
         if (m == null) return true;
-        return decide(m, before, now(m) - before, 0f, why);
+        return decide(m, before - iron(m), now(m) - before, 0f, why);
     }
 
     static boolean decide(MarketAPI m, float stability, float delta, float extra, String why) {
@@ -98,7 +124,7 @@ public class CAStability {
         try {
             if (ok) CALog.forget(key);
             else if (CALog.once(key))
-                CALog.think(m.getName() + ": " + why + " waits. Stability " + Math.round(stability) + " would go to "
+                CALog.think(m.getName() + ": " + why + " waits. Stability " + Math.round(stability) + (iron(m) > 0f ? " (without Iron stability)" : "") + " would go to "
                         + Math.round(after(stability, delta, extra)) + ", under Autopilot's floor of " + Math.round(floor) + ".");
         } catch (Throwable ignored) { }   // the rule never fails because the log did
         return ok;

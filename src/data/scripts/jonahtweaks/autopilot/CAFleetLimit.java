@@ -117,6 +117,10 @@ public final class CAFleetLimit {
     /** plan 2026-11-30 (change 9): the patrol caps were taken off since the setting went off (or since the load); false while it is on. */
     static boolean uncapped = false;
 
+    /** 0.3.82.0: the colonies the last day capped, and whether every other market was looked at since the load. CAReset clears both. */
+    static final Set<String> CAPPED = new HashSet<String>();
+    static boolean swept = false;
+
     /** Daily: each system with one of your colonies, down to the limit. */
     public static void daily() {
         // 0.3.18.2: the setting off gives the patrols back. plan 2026-11-30 (change 9): once when it turns off and once after a
@@ -129,10 +133,15 @@ public final class CAFleetLimit {
         Set<StarSystemAPI> systems = new LinkedHashSet<StarSystemAPI>();
         for (MarketAPI m : Misc.getPlayerMarkets(false)) if (m.getStarSystem() != null) systems.add(m.getStarSystem());
         CampaignFleetAPI player = Global.getSector().getPlayerFleet();
+        Set<String> before = new HashSet<String>(CAPPED);
+        CAPPED.clear();
         for (StarSystemAPI sys : systems) {
             try { trim(sys, player); }
             catch (Throwable t) { CADiagnostics.LOG.warn(CADiagnostics.TAG + "fleet limit failed in " + sys.getName(), t); }
         }
+        // 0.3.82.0: a colony set to Off, autonomous or lost has its patrols back: the day it goes, and once after a load
+        if (!swept) { for (MarketAPI m : Global.getSector().getEconomy().getMarketsCopy()) if (!CAPPED.contains(m.getId())) uncap(m); swept = true; }
+        else for (String id : before) if (!CAPPED.contains(id)) uncap(Global.getSector().getEconomy().getMarket(id));
     }
 
     // ---------------- 0.3.18.2: patrols sized to the threat ----------------
@@ -220,6 +229,7 @@ public final class CAFleetLimit {
         CAData d = CAData.get();
         for (MarketAPI m : Misc.getPlayerMarkets(false))
             if (m.getStarSystem() == sys && m.isPlayerOwned() && d.colony(m.getId()).mode != CAData.Mode.OFF) ms.add(m);
+        for (MarketAPI m : ms) CAPPED.add(m.getId());
         Collections.sort(ms, new Comparator<MarketAPI>() { public int compare(MarketAPI a, MarketAPI b) { return b.getSize() - a.getSize(); } });
         int[][] max = new int[ms.size()][3];
         int total = 0;
@@ -239,8 +249,12 @@ public final class CAFleetLimit {
 
     /** The patrol caps off at every colony (the setting turned off). */
     static void uncapAll() {
-        for (MarketAPI m : Global.getSector().getEconomy().getMarketsCopy())
-            for (String st : PATROL_STATS) m.getStats().getDynamic().getMod(st).unmodifyFlat(PATROL_MOD);
+        for (MarketAPI m : Global.getSector().getEconomy().getMarketsCopy()) uncap(m);
+        CAPPED.clear();
+    }
+
+    static void uncap(MarketAPI m) {
+        if (m != null) for (String st : PATROL_STATS) m.getStats().getDynamic().getMod(st).unmodifyFlat(PATROL_MOD);
     }
 
     // ---------------- 0.3.78.1: your Nexerelin defense fleets ----------------

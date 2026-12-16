@@ -619,7 +619,8 @@ public class CATerraformSurplus {
             Industry ind = m.getIndustry(id);
             if (ind == null) { built.remove(key); CAMark.clear(unusedKey(m.getId(), id)); continue; }   // gone already
             if (ind.isBuilding() || ind.isUpgrading() || (CATme.isTerraforming(ind) && CATme.ongoing(ind))) continue;
-            if (r.wanted.contains(id) || c.locks.contains(id)) continue;
+            if (ind.isImproved()) { built.remove(key); CAMark.clear(unusedKey(m.getId(), id)); continue; }   // 0.3.82.0: story points went into it
+            if (r.wanted.contains(id) || c.locks.contains(id) || CASequence.keeps(m, c, ind)) continue;
             if (id.equals("tme_geomorphology_station") && CAConditions.pollutionReturns(m)) continue;   // the forge's upgrade brings pollution back: it'll be needed
             boolean planned = false;
             for (CAPlan.Step st : CAPlan.build(m, c.profile).steps) if (st.kind == CAPlan.Kind.BUILD && st.id.equals(id)) planned = true;

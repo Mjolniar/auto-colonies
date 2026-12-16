@@ -56,9 +56,7 @@ public class CAWarListener implements InvasionListener, ColonyNPCHostileActListe
         // 0.3.9.7 (E5): an invasion by your faction that failed: the record ends, so a later capture there isn't counted as Auto Colonies'
         try {
             if (!success && market != null && attackerFaction != null && attackerFaction.isPlayerFaction() && !CALog.whatIf()) {
-                CAData d = CAData.get();
-                d.warOps().remove(CAWarPolicy.INVASION + ":" + market.getId());
-                d.warOps().remove(CAWarPolicy.RETAKE + ":" + market.getId());
+                CAConquest.forget(CAData.get(), market.getId());
             }
         } catch (Throwable t) { CADiagnostics.LOG.warn(CADiagnostics.TAG + "invasion report failed", t); }
     }

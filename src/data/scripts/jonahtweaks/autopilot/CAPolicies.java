@@ -226,7 +226,9 @@ public class CAPolicies {
                     // 0.3.2.1: no cost with Rogue Planets' Smugglers' Haven running; the colony's own floor (Viable Slave Labor, Cryo-Sinks)
                     float margin = on || CARogue.portPenaltyCovered(m) ? 0f : com.fs.starfarer.api.impl.campaign.econ.FreeMarket.MAX_STABILITY_PENALTY;
                     float floorHere = Math.max(d.settings.minStability, CARogue.stabilityFloor(m));
-                    boolean stableEnough = stab - margin >= floorHere + CATuning.FREE_PORT_STABILITY_MARGIN && (on || CAStability.canLose(m, -margin, null));
+                    float under = on ? 0f : CAStability.pending(m);   // 0.3.82.0: and what's under way here; Iron stability isn't counted on
+                    boolean stableEnough = stab - (on ? 0f : CAStability.iron(m)) + under - margin >= floorHere + CATuning.FREE_PORT_STABILITY_MARGIN
+                            && (on || CAStability.canLose(m, -margin + under, null));
                     boolean shield = CAMods.shieldWantsClosedPort(m);   // Planetary Shield: Access Control keeps Pathers out only with the port closed
                     boolean police = !isBait && CACrisis.policeComing() && CACrisis.policeScore(m) > 0;   // Nexerelin's police crisis is next: a closed port isn't a target
                     boolean low = CALowProfile.on();   // Low profile: a free port draws Nexerelin's police (0.2.43.0)

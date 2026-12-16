@@ -38,7 +38,7 @@ public class CAReset {
         failed += run("integration health", () -> CACompat.brokenClasses.clear());   // CACompat.check fills it again in runScan
         failed += run("saved data tidy-up", () -> CATidy.reset());
         failed += run("industry limit", () -> CAOverLimit.reset());
-        failed += run("fleet limit", () -> { CAFleetLimit.PEAKS.clear(); CAFleetLimit.WEEK.clear(); CAFleetLimit.uncapped = false; });   // 0.3.18.3: held patrol counts, weekly tallies
+        failed += run("fleet limit", () -> { CAFleetLimit.PEAKS.clear(); CAFleetLimit.WEEK.clear(); CAFleetLimit.uncapped = false; CAFleetLimit.CAPPED.clear(); CAFleetLimit.swept = false; });   // 0.3.18.3: held patrol counts, weekly tallies
         failed += run("expansion scan", () -> CAExpansion.reset());
         failed += run("sequence", () -> { CASequence.reset(); CASequencePage.reset(); });   // 0.3.80.0
         failed += run("relocation", () -> { CARelocate.lastLook = -99f; CARelocate.status = null; });   // 0.3.19.2: the weekly look; 0.3.34.0: its status line
@@ -80,8 +80,8 @@ public class CAReset {
         failed += run("station line ask", () -> { CAStationAsk.reset(); CAStations.reset(); });
         failed += run("abandon plugin", () -> { CAAbandon.asking = false; });   // 0.3.74.0
         failed += run("threat neighbors", () -> CAThreat.reset());   // 0.3.8.9: the day's hostile-neighbor parts held the last save's colonies
+        failed += run("own defense fleet warnings", () -> CAOwnWar.reset());   // 0.3.13.0; 0.3.82.0: in every game, it runs without Nexerelin
         if (on("nexerelin")) {
-            failed += run("own defense fleet warnings", () -> CAOwnWar.reset());   // 0.3.13.0
             failed += run("defense fleet warnings", () -> CADefense.warned.clear());   // 0.3.9.0: the cooldown is the saved record (CAData.warOps)
             failed += run("war fleet warnings", () -> { CAWar.warned.clear(); CAWar.summary = null; CAWar.opsCache = null; CAWar.opsAt = Long.MIN_VALUE; });   // 0.3.8.5: the relief cooldown is the saved record (CAWar.reliefRecent). 0.3.9.0: the kept operations list
             failed += run("agents' rival", () -> { CASpies.rivalCache = null; CASpies.rivalDay = Integer.MIN_VALUE; });   // 0.3.0.9: the day's automatic rival held the last save's

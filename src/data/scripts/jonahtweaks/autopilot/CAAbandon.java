@@ -70,7 +70,7 @@ public final class CAAbandon implements AbandonMarketPlugin {
 
     public int getHandlingPriority(Object params) {
         try {
-            if (!(params instanceof MarketAPI) || !serves((MarketAPI) params)) return -1;
+            if (CARemoval.off || !(params instanceof MarketAPI) || !serves((MarketAPI) params)) return -1;
             AbandonMarketPlugin in = inner(params);
             return in == null ? -1 : priority(in.getHandlingPriority(params));
         } catch (Throwable t) { return -1; }

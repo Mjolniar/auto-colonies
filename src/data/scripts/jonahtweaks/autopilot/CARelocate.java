@@ -210,12 +210,14 @@ public final class CARelocate {
         if (c.mode != CAData.Mode.AUTO) return "it's not on Auto";
         if (CAArkship.is(m)) return "it's an Arkship";   // 0.3.81.0
         if (c.noAbandon) return "you set it to Never abandon";   // 0.3.34.0
-        if (CASequence.queues(c)) return "you queued a building there";   // 0.3.80.0
+        if (CASequence.queueMoves(m.getId(), c)) return "you queued a building there";   // 0.3.80.0
         // 0.3.38.0: a colony over the game's own abandon size (a mod raised it) goes only on Ask first, never on Auto
         if (m.getSize() > VANILLA_ABANDON_SIZE && CAData.settings().abandonMode >= 2) return "it's over size " + VANILLA_ABANDON_SIZE + ", so only Ask first offers it";
         if (CASiege.held(m)) return "it's under siege";
         if (m.getDaysInExistence() < MIN_AGE_DAYS) return "it's under a year old";
         if (!c.locks.isEmpty()) return "it has a locked building";
+        if (c.seqBuilt != null && !c.seqBuilt.isEmpty()) return "it has a building you queued";   // 0.3.82.0
+        for (Industry ind : m.getIndustries()) if (ind.isImproved()) return "story points went into its " + ind.getCurrentName();   // 0.3.82.0
         for (Industry ind : m.getIndustries()) if (unique(ind.getId())) return "it has " + ind.getCurrentName();
         AbandonMarketPlugin pg = plugin(m);
         if (pg == null || !pg.canAbandon(m)) return "the game doesn't allow it";
@@ -309,7 +311,7 @@ public final class CARelocate {
         try { p = CAExpansion.best(d, d.settings, false); } catch (Throwable ignored) { }
         // 0.3.52.0: and Auto-expansion still on, with the colony limit still what stops the expedition (the look's own conditions)
         boolean gate = true;
-        try { gate = CAExpansion.mode(d.settings) != 0 && CAExpansion.gateRoom(d, d.settings) != null; } catch (Throwable ignored) { }
+        try { gate = CAExpansion.mode(d.settings) != 0 && CAExpansion.hardRoom(d, d.settings); } catch (Throwable ignored) { }
         if (d.settings.abandonMode <= 0 || !gate || p == null || planet == null || !planet.equals(p.planetName) || !d.expandOrders().isEmpty() || d.expandPendingId != null)
             return "Not abandoned: " + planet + " is no longer the next expedition's target";
         return abandon(d, d.settings, m, planet, "your approval");
@@ -388,7 +390,7 @@ public final class CARelocate {
     /** Where m's storage goes: the capital, else your biggest other colony. */
     static MarketAPI destination(MarketAPI m) {
         MarketAPI cap = CACapital.capital();
-        if (cap != null && cap != m && cap.isPlayerOwned()) return cap;
+        if (cap != null && cap != m && cap.isPlayerOwned() && !CAArkship.travelling(cap)) return cap;
         MarketAPI best = null;
         for (MarketAPI o : CAArkship.settled(CAExpansion.colonies())) if (o != m && (best == null || o.getSize() > best.getSize())) best = o;
         return best;
@@ -420,6 +422,7 @@ public final class CARelocate {
             if (Global.getSector().getClock().getElapsedDaysSince(e.sent) < e.days) continue;
             MarketAPI to = e.to == null ? null : Global.getSector().getEconomy().getMarket(e.to);
             if (to == null || !to.isPlayerOwned()) to = destination(null);
+            if (CAArkship.travelling(to)) continue;   // 0.3.82.0: it waits until the Arkship arrives
             CargoAPI st = to == null ? null : Misc.getStorageCargo(to);
             if (st == null) continue;   // no colony of yours: it waits
             take(e.cargo, st);

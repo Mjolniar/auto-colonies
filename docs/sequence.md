@@ -20,7 +20,7 @@ Each step shows how many colonies have it, how many are building it and how many
 The setting has three options:
 - Off: your steps wait. Queues still run.
 - First: your steps go up first, then the Autopilot picks the rest. Adding your first step turns this on.
-- Only: your steps and queues are the only things it builds, and defenses still go up in a siege.
+- Only: your steps and queues are the only things it builds, and defenses still go up in a siege. If you've got no steps and no queue, it builds its own picks.
 
 ## Colonies
 
@@ -29,6 +29,7 @@ Every colony is listed with its goal, its mode, what's next and why it's waiting
 Select as many as you want, then:
 - Queue building: it's built at each one ahead of the steps. This works on Advisor colonies too, and it's paid from everything you have over the credit reserve.
 - Clear queue, Set goal and Set mode do it for all of them at once.
+- A building you queued is kept once it's up, the same as one from a step. If its mod is gone, it drops out of the queue.
 - Leave out: the steps skip these colonies. Put back in undoes it.
 - Copy to steps: it makes steps out of what's built there.
 
@@ -41,5 +42,5 @@ Save list keeps your steps outside of the save, and Load saved list puts them in
 - The credit reserve isn't spent. Steps also keep to the month's budget and the new upkeep cap.
 - A build that would take a colony under the stability floor waits.
 - Locked buildings are left alone, and if you take a building down yourself, the steps won't put it back for a year. Queue it if you want it back sooner.
-- AI cores keep to the AI cores setting, so a colony that's at its inspection limit waits for its core.
+- AI cores keep to the AI cores setting, so a colony that's at its inspection limit waits for its core. Best on hand follows your Alpha cores setting, and a step that says Alpha places an Alpha anyway.
 - Buildings from mods work as long as the build menu has them, even ones the Autopilot normally leaves to you.

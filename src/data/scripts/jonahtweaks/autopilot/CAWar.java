@@ -236,6 +236,11 @@ public class CAWar {
      * 0.3.0.0 (06 section 4.5, the generalized underWay): an operation of yours of any kind already at this market, also your own
      * requests and Nexerelin followers' fleets, so targets don't double up.
      */
+    /** 0.3.82.0: a raid of either kind was sent there in the last RAID_RETRY_DAYS. */
+    static boolean raidedRecently(CAData d, MarketAPI t) {
+        return daysSince(d, CAWarPolicy.RAID + ":" + t.getId()) < RAID_RETRY_DAYS || daysSince(d, CAWarPolicy.HOLD_RAID + ":" + t.getId()) < RAID_RETRY_DAYS;
+    }
+
     static boolean oursAt(MarketAPI target) {
         if (target == null) return false;
         for (OffensiveFleetIntel o : offensives()) if (o.getTarget() == target && yours(o) && !(o instanceof DefenseFleetIntel)) return true;
@@ -798,7 +803,7 @@ public class CAWar {
             // 0.3.9.0: a market no operation may go at (hidden, out of the economy, story-critical, cut off) keeps its record
             if (!p.allows(CAWarPolicy.RAID, t.getFaction()) || !targetable(t) || underWay(NexRaidIntel.class, t)) continue;
             if (!raidFits(p, CAWarPolicy.RAID, t)) continue;   // 0.3.9.6 (E1, E2)
-            if (daysSince(p.d, CAWarPolicy.RAID + ":" + t.getId()) < RAID_RETRY_DAYS) continue;   // 0.3.17.0: a failed raid isn't sent again the next day
+            if (raidedRecently(p.d, t)) continue;   // 0.3.17.0: a failed raid isn't sent again the next day
             String w = send(p.d, p.s, p.mgr, CAWarPolicy.RAID, CAWarPolicy.RAID, t, Math.max(200f, 1.5f * CAItems.defenseFP(t)), p.rich, "it attacked you", CAWarPolicy.RAID + ":" + t.getId());
             if (w == null) p.went();
             else p.waiting.add("raid on " + t.getName() + " (" + waitText(w) + ")");
@@ -820,7 +825,7 @@ public class CAWar {
                         r.getFaction().getDisplayName() + " respawn invasion", "guard:" + (t.getStarSystem() != null ? t.getStarSystem().getId() : t.getId()));
                 if (w == null) p.went();
             } else if (from != null && targetable(from) && p.allows(CAWarPolicy.HOLD_RAID, from.getFaction()) && !oursAt(from)
-                    && raidFits(p, CAWarPolicy.HOLD_RAID, from)) {   // 0.3.9.6 (E1, E2)
+                    && !raidedRecently(p.d, from) && raidFits(p, CAWarPolicy.HOLD_RAID, from)) {   // 0.3.9.6 (E1, E2)
                 String w = send(p.d, p.s, p.mgr, CAWarPolicy.HOLD_RAID, CAWarPolicy.HOLD_RAID, from, Math.max(200f, 1.5f * CAItems.defenseFP(from)), p.rich,
                         r.getFaction().getDisplayName() + " respawn invasion leaves from here", CAWarPolicy.HOLD_RAID + ":" + from.getId());
                 if (w == null) p.went();
@@ -884,7 +889,7 @@ public class CAWar {
                 if (oursAt(t) || daysSince(p.d, CAWarPolicy.BLOCKADE + ":" + t.getId()) < CAWarPolicy.BLOCKADE_DAYS) continue;
                 if (daysSince(p.d, NO_ROUTE + t.getId()) < NO_ROUTE_DAYS) continue;   // 0.3.9.7 (E9)
                 boolean raid = military(t) && raidFits(p, CAWarPolicy.HOLD_RAID, t);   // 0.3.9.6 (E1, E2): else a blockade, which has one target
-                if (raid && daysSince(p.d, CAWarPolicy.HOLD_RAID + ":" + t.getId()) < RAID_RETRY_DAYS) continue;   // 0.3.17.0: the next market of this faction
+                if (raid && raidedRecently(p.d, t)) continue;   // 0.3.17.0: the next market of this faction
                 String kind = raid ? CAWarPolicy.HOLD_RAID : CAWarPolicy.BLOCKADE;
                 float want = raid ? Math.max(200f, 1.5f * CAItems.defenseFP(t)) : blockadeFP(t);
                 String w = send(p.d, p.s, p.mgr, kind, kind, t, want, p.rich, CAStance.name(p.stance(e.getKey())) + ": " + e.getKey().getDisplayName(), kind + ":" + t.getId());
@@ -975,7 +980,10 @@ public class CAWar {
                 // 0.3.0.0 (fix): Nexerelin refunds a blockade's whole fee at any stage (its wrapper stays at stage 0); the fee is
                 // set to the stage's share first, so a recalled blockade gets 67 or 33 percent back like every other operation
                 if (o instanceof BlockadeWrapperIntel) o.setPlayerFee(Math.round(back));
-                try { o.terminateEvent(OffensiveFleetIntel.OffensiveOutcome.OTHER); cancelled++; }
+                try {
+                    o.terminateEvent(OffensiveFleetIntel.OffensiveOutcome.OTHER); cancelled++;
+                    if (o instanceof InvasionIntel && o.getTarget() != null) CAConquest.forget(d, o.getTarget().getId());   // 0.3.82.0
+                }
                 catch (Throwable t) { CADiagnostics.LOG.warn(CADiagnostics.TAG + "cancelling an operation failed", t); }
             } else if (!troops && CAWarPolicy.recallable(stage)) moving++;
         }

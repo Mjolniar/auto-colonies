@@ -287,9 +287,10 @@ public class CAMegastructures {
                         if (auto && was != null && will != null && will < was) c.megaHold = Global.getSector().getClock().getTimestamp();   // wait 30 days before adding again
                         if (auto) {
                             // 0.3.9.1 (H L4): a Nexus Core step up goes to starsector.log; the setting it stops at gets one line
-                            boolean up = was != null && will != null && will > was;
-                            applyTarget(g, c, t, "Auto", up);
-                            if (up) CAMark.set(rise, CAMark.now()); else CAMark.clear(rise);
+                            // 0.3.82.0: a step down too: it goes down one a day since 0.3.79.1, and each was a line on screen
+                            boolean step = was != null && will != null && !will.equals(was);
+                            applyTarget(g, c, t, "Auto", step);
+                            if (step) CAMark.set(rise, CAMark.now()); else CAMark.clear(rise);
                             if (more > 0f) CABudget.charge(s, g.m.getId(), 0f, 0f, more);   // 0.3.9.1 (H M1): booked as new upkeep
                         }
                         else {

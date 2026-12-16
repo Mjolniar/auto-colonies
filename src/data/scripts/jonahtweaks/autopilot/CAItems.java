@@ -200,6 +200,23 @@ public class CAItems {
         // 0.3.33.1: colonies still yours only (a colony abandoned earlier in the pass is out of the economy)
         List<MarketAPI> mine = new ArrayList<MarketAPI>();
         for (MarketAPI m : markets) if (m != null && m.isPlayerOwned() && m.isInEconomy()) mine.add(m);
+        if (CAPass.draining()) {   // 0.3.82.0: the items now, the cores and administrators as the pass's next task
+            boolean did;
+            try { did = itemParts(mine, l); }
+            finally { try { l.done(); } catch (Throwable ignored) { } }
+            if (did) return;
+            List<Runnable> rest = new ArrayList<Runnable>();
+            rest.add(() -> CAStep.guard("item, core or administrator placement", () -> {
+                Laps r = new Laps();
+                List<MarketAPI> now = new ArrayList<MarketAPI>();   // a frame or more later: only those still yours
+                for (MarketAPI m : mine) if (m.isPlayerOwned() && m.isInEconomy()) now.add(m);
+                try { coreParts(now, r); }
+                finally { try { r.done(); } catch (Throwable ignored) { } }
+            }));
+            CAPass.next(rest);
+            CAStep.more();
+            return;
+        }
         try { runParts(mine, l); }
         finally { try { l.done(); } catch (Throwable ignored) { } }
     }
@@ -235,19 +252,30 @@ public class CAItems {
         }
     }
 
-    static void runParts(List<MarketAPI> markets, Laps l) {
+    static void runParts(List<MarketAPI> markets, Laps l) { if (!itemParts(markets, l)) coreParts(markets, l); }
+
+    /** The placement step up to the items: true when one of them acted (one placement a day). */
+    static boolean itemParts(List<MarketAPI> markets, Laps l) {
+        CAData d = CAData.get();
+        CASettings s = d.settings;
+        if (markets.isEmpty()) return true;
+        // 0.3.9.6 (C3): over the colony limit, administrators first (every governed colony loses stability meanwhile)
+        if (adminsNeededNow(d) > 0) {
+            if (s.adminOptimal && l.lap("administrators", assignAdmin(d, markets))) return true;
+            if (s.adminHiring && l.lap("hiring", hireAdmin(d, s, markets))) return true;
+        }
+        boolean items = CASync.has("items");   // 0.3.6.0 story mode: Colony items
+        if (items && l.lap("lamp", pullLamp(d, markets))) return true;
+        if (items && l.lap("polluting forge", pullPollutingForge(d, markets))) return true;
+        return items && l.lap("items", placeItem(d, s, markets));
+    }
+
+    /** The rest of the placement step: the fuel conversion, the cores and the administrators. */
+    static void coreParts(List<MarketAPI> markets, Laps l) {
         CAData d = CAData.get();
         CASettings s = d.settings;
         if (markets.isEmpty()) return;
-        // 0.3.9.6 (C3): over the colony limit, administrators first (every governed colony loses stability meanwhile)
-        if (adminsNeededNow(d) > 0) {
-            if (s.adminOptimal && l.lap("administrators", assignAdmin(d, markets))) return;
-            if (s.adminHiring && l.lap("hiring", hireAdmin(d, s, markets))) return;
-        }
-        boolean items = CASync.has("items");   // 0.3.6.0 story mode: Colony items
-        if (items && l.lap("lamp", pullLamp(d, markets))) return;
-        if (items && l.lap("polluting forge", pullPollutingForge(d, markets))) return;
-        if (items && l.lap("items", placeItem(d, s, markets))) return;
+        boolean items = CASync.has("items");
         if (items && !s.disableStabilizers && l.lap("fuel", convertFuel(d, s, removable(s, markets)))) return;   // replaces a building, so only with Allow removals (0.3.34.0: per colony)
         if (!s.useAICores) { alphaWant = 0f; alphaWantAt = null; }   // 0.3.51.0: the room noted for an Alpha is from the last placement pass
         if (s.useAICores) l.lap("cores for steps", CASequence.placeCores(d, s) > 0);   // 0.3.80.0: first, and the day's other placement goes on
@@ -316,6 +344,7 @@ public class CAItems {
         // 0.3.40.0: with both waiting, UAF's Dimensional Nanoforge takes the forge first. Same +50% quality, and the Pristine
         // one has other uses (research that takes one, special projects, trade), so it's the one left over
         boolean pristineWaits = waiting(PRISTINE);
+        Map<String, Float> kept = new HashMap<String, Float>();   // 0.3.82.0: two stores' stacks of one item score the same at a building
         for (CAStores.Held held : CAStores.stacks()) {
             CargoStackAPI stack = held.stack;
             if (!stack.isSpecialStack() || stack.getSize() < 1f) continue;
@@ -343,6 +372,13 @@ public class CAItems {
                     if (!targets.contains(ind.getId()) || ind.getSpecialItem() != null || !ind.isFunctional() || ind.isHidden()) continue;
                     if (c.locks.contains(ind.getId()) || CAMods.leftToYou(ind.getId()) != null) continue;   // left to you: never touched (0.2.45.0)
                     if (CAGarden.leaving(m, ind)) continue;   // 0.3.33.1: the Garden of Elysium replaces it in days
+                    String slot = spec.getId() + "|" + m.getId() + "|" + ind.getId();
+                    Float had = kept.get(slot);
+                    if (had != null) {
+                        if (had > 0f) { out.add(new Placement(held, spec, data, m, ind, had)); any = true; }
+                        continue;
+                    }
+                    kept.put(slot, 0f);
                     try {
                         if (!effect.getUnmetRequirements(ind).isEmpty()) continue;
                     } catch (Throwable t) { CADiagnostics.quarantine(ind.getId(), "item requirement check", t); continue; }
@@ -351,6 +387,7 @@ public class CAItems {
                     if (sc > 0f && "roider_charter".equals(spec.getId())) sc += CAModContent.charterExtra(m, ind, c.profile);   // 0.3.39.0
                     if (sc > 0f && pristineWaits && DIMENSIONAL.equals(spec.getId())) sc = aheadOf(sc, pristineScore(m, ind, c.profile, deficit));   // 0.3.40.0
                     if (sc <= 0f) continue;
+                    kept.put(slot, sc);
                     out.add(new Placement(held, spec, data, m, ind, sc));
                     any = true;
                 }
@@ -567,8 +604,25 @@ public class CAItems {
         idleAt = now;
         List<Idle> out = new ArrayList<Idle>();
         List<MarketAPI> auto = autoMarkets();
-        for (CAStores.Held held : CAStores.stacks()) {
-            CargoStackAPI stack = held.stack;
+        for (CAStores.Store st : CAStores.all()) idleOf(st, auto, out);
+        idle = out;
+        return out;
+    }
+
+    /** 0.3.82.0: idleItems as the daily pass's tasks, one Autopilot Storage each; none when today's list is there. */
+    static List<Runnable> idleParts() {
+        List<Runnable> parts = new ArrayList<Runnable>();
+        if (idle != null && CATime.fresh(idleAt, CADay.now(), 1f)) return parts;
+        final List<Idle> out = new ArrayList<Idle>();
+        final List<MarketAPI> auto = autoMarkets();
+        for (final CAStores.Store st : CAStores.all()) if (!st.cargo.isEmpty()) parts.add(() -> idleOf(st, auto, out));
+        parts.add(() -> { idle = out; idleAt = CADay.now(); });
+        return parts;
+    }
+
+    /** One Autopilot Storage's waiting items, added to out. */
+    static void idleOf(CAStores.Store st, List<MarketAPI> auto, List<Idle> out) {
+        for (CargoStackAPI stack : st.cargo.getStacksCopy()) {
             if (!stack.isSpecialStack() || stack.getSize() < 1f) continue;
             SpecialItemSpecAPI spec = stack.getSpecialItemSpecIfSpecial();
             SpecialItemData data = stack.getSpecialDataIfSpecial();
@@ -583,8 +637,6 @@ public class CAItems {
             for (MarketAPI m : auto) if (!CAHypershunt.is(m) && CAMods.itemFits(spec.getId(), m) && emptyTarget(it, m) != null) { home = true; break; }
             if (!home) out.add(it);
         }
-        idle = out;
-        return out;
     }
 
     /** The building a waiting item would go in at this colony: one it has, or one it could build now; null if neither. */
@@ -783,11 +835,12 @@ public class CAItems {
         }
         float fee = CABudget.fee(s, STANDARD_MOVE_FEE);
         if (!canMove(s, fee)) return false;
+        Industry fuel = best.getIndustry("fuelprod");
+        boolean improved = fuel.isImproved();
+        String core = fuel.getAICoreId();
+        SpecialItemData had = fuel.getSpecialItem();
+        String item = had == null ? null : had.getId();
         try {
-            Industry fuel = best.getIndustry("fuelprod");
-            boolean improved = fuel.isImproved();
-            String core = fuel.getAICoreId();
-            String item = fuel.getSpecialItem() == null ? null : fuel.getSpecialItem().getId();
             if (item == null) best.addIndustry("ix_fuel_production");
             else best.addIndustry("ix_fuel_production", new ArrayList<String>(Arrays.asList(item)));
             Industry adv = best.getIndustry("ix_fuel_production");
@@ -795,13 +848,15 @@ public class CAItems {
             adv.setImproved(improved);
             // 0.3.6.2: an item that only fits vanilla Fuel Production (Shrouded or Pristine Synchrotron, Servosync Pump) isn't
             // taken by Advanced Fuel Production; it goes back to this colony's Autopilot Storage, never deleted
-            if (item != null && (adv.getSpecialItem() == null || !item.equals(adv.getSpecialItem().getId()))) {
-                st.addSpecial(new SpecialItemData(item, null), 1f);
-                CALog.did(best.getName() + ": " + name(item) + " moved to Autopilot Storage.");
-            }
+            boolean back = item != null && (adv.getSpecialItem() == null || !item.equals(adv.getSpecialItem().getId()));
             fuel.setAICoreId(null);
             fuel.setSpecialItem(null);
             best.removeIndustry("fuelprod", null, false);
+            if (back) {   // 0.3.82.0: once the old building is gone
+                st.addSpecial(new SpecialItemData(item, null), 1f);
+                had = null;   // stored: an error after this doesn't store it again
+                CALog.did(best.getName() + ": " + name(item) + " moved to Autopilot Storage.");
+            }
             CAManual.started(best, "ix_fuel_production");   // 0.3.19.0: Autopilot's replacement, not yours
             CAManual.removed(best, "fuelprod");
             st.removeCommodity("ix_antimatter_stabilizer", 1f);
@@ -810,9 +865,29 @@ public class CAItems {
                     + CAStores.from(best, "ix_antimatter_stabilizer") + ".");
             return true;
         } catch (Throwable t) {
+            undoFuel(best, core, had);
             CADiagnostics.quarantine("ix_fuel_production", "Antimatter Stabilizer conversion at " + best.getName(), t);
             return false;
         }
+    }
+
+    /** 0.3.82.0: a conversion that failed with both buildings up: the new one comes off, and Fuel Production has its core and item again. */
+    static void undoFuel(MarketAPI m, String core, SpecialItemData item) {
+        try {
+            Industry old = m.getIndustry("fuelprod"), adv = m.getIndustry("ix_fuel_production");
+            if (old == null) {   // it went before the error: an item the new building doesn't have goes to storage
+                SpecialItemData in = adv == null ? null : adv.getSpecialItem();
+                if (item != null && (in == null || !item.getId().equals(in.getId()))) CAStores.of(m).addSpecial(item, 1f);
+                return;
+            }
+            if (adv != null) {
+                adv.setAICoreId(null);
+                adv.setSpecialItem(null);
+                m.removeIndustry("ix_fuel_production", null, false);
+            }
+            if (core != null && old.getAICoreId() == null) old.setAICoreId(core);
+            if (item != null && old.getSpecialItem() == null) old.setSpecialItem(item);
+        } catch (Throwable t) { CAStep.warn("item, core or administrator placement", "fuel conversion not undone at " + m.getName(), t); }
     }
 
     // ---------------- AI cores ----------------
@@ -1190,7 +1265,7 @@ public class CAItems {
             }
             CoreSlot own = null;
             for (CoreSlot x : asked) {   // 0.3.80.0: a step's core goes back only when no other one can
-                if (x.m != m || x.cur < 0) continue;
+                if (x.m != m || x.cur < 0 || (x.cur == 0 && s.alphaMode == 0 && !alphaRemovable(x.ind))) continue;
                 movable += points(x.cur);
                 if (own == null || x.rank(x.cur) / points(x.cur) < own.rank(own.cur) / points(own.cur)) own = x;
             }
@@ -1724,9 +1799,10 @@ public class CAItems {
             if (need > 0) d.adminNeedSince = 0L;   // enough are idle or on the way
             return false;
         }
-        int max = (int) Global.getSector().getPlayerStats().getAdminNumber().getModifiedValue();
-        // 0.3.80.0: over the colony limit the game's number of administrators no longer stops a hire; one hired only for what it adds keeps to it
-        if (needNow <= 0 && Global.getSector().getCharacterData().getAdmins().size() >= max) return false;
+        int max = adminMax();
+        // 0.3.80.0: over the colony limit the game's number of administrators no longer stops a hire; one hired only for what it adds keeps to it.
+        // 0.3.82.0: nor for a colony under way that needs one when it lands (its crew turned back after 30 days)
+        if (need <= 0 && Global.getSector().getCharacterData().getAdmins().size() >= max) return false;
         float fee = CABudget.fee(s, HIRE_FEE);
         com.fs.starfarer.api.impl.campaign.events.OfficerManagerEvent.AvailableOfficer best = null;
         com.fs.starfarer.api.impl.campaign.events.OfficerManagerEvent bestEvent = null;

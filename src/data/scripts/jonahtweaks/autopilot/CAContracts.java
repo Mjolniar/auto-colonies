@@ -473,13 +473,25 @@ public class CAContracts {
     @SuppressWarnings("unchecked")
     public static List<Offer> offers() throws Exception {
         List<Offer> out = new ArrayList<Offer>();
-        for (Object c : ((Map<String, Object>) CARefl.invoke(browser, mgr())).values()) {
-            if (c == null || Boolean.TRUE.equals(CARefl.invoke(cTaken, c)) || Boolean.TRUE.equals(CARefl.invoke(cPlayer, c))) continue;
-            try { out.add(evaluate(c)); }
-            catch (Throwable t) { CADiagnostics.LOG.warn(CADiagnostics.TAG + "trade contract offer could not be scored", t); }
-        }
-        Collections.sort(out, new Comparator<Offer>() { public int compare(Offer a, Offer b) { return Float.compare(b.gain, a.gain); } });
+        for (Object c : open()) score(c, out);
+        Collections.sort(out, GAIN);
         return out;
+    }
+
+    static final Comparator<Offer> GAIN = new Comparator<Offer>() { public int compare(Offer a, Offer b) { return Float.compare(b.gain, a.gain); } };
+
+    /** The contracts in the browser that can be taken. */
+    @SuppressWarnings("unchecked")
+    static List<Object> open() throws Exception {
+        List<Object> out = new ArrayList<Object>();
+        for (Object c : ((Map<String, Object>) CARefl.invoke(browser, mgr())).values())
+            if (c != null && !Boolean.TRUE.equals(CARefl.invoke(cTaken, c)) && !Boolean.TRUE.equals(CARefl.invoke(cPlayer, c))) out.add(c);
+        return out;
+    }
+
+    static void score(Object c, List<Offer> out) {
+        try { out.add(evaluate(c)); }
+        catch (Throwable t) { CADiagnostics.LOG.warn(CADiagnostics.TAG + "trade contract offer could not be scored", t); }
     }
 
     /** Takes an offer the way ToT's browser does, after checking it still fits. Returns null on success. */
@@ -686,13 +698,30 @@ public class CAContracts {
             // 0.3.0.0 (B5 fix): contracts held before the ledger, or signed in ToT's browser, get an entry too
             try { seedHeld(offered); } catch (Throwable t) { CADiagnostics.LOG.warn(CADiagnostics.TAG + "trade contract ledger seeding failed", t); }
             if (s.contractMode != 1) return;
+            if (CAPass.draining()) {   // 0.3.82.0: one offer a task, then the best ones are taken
+                final List<Offer> first = new ArrayList<Offer>();
+                List<Runnable> parts = new ArrayList<Runnable>();
+                for (final Object c : open()) parts.add(() -> score(c, first));
+                parts.add(() -> { Collections.sort(first, GAIN); take(first); });
+                CAPass.parts("trade contract offer", parts);
+                return;
+            }
+            take(null);
+        } catch (Throwable t) {
+            CADiagnostics.LOG.warn(CADiagnostics.TAG + "trade contract step failed", t);
+        }
+    }
+
+    /** Takes the best offers, MAX_PER_DAY at most. first: the offers already scored for the first one (null: none). */
+    static void take(List<Offer> first) {
+        try {
             taken.clear();
             try {
                 for (int n = 0; n < MAX_PER_DAY; n++) {
                     Offer best = null;
                     // 0.3.0.0 (B5, 01 section 5): Auto takes one new contract per commodity a month
                     Set<String> month = signedThisMonth();
-                    for (Offer o : offers()) if (o.feasible && o.gain > 0f && !overlaps(o.needs.keySet(), month)) { best = o; break; }
+                    for (Offer o : n == 0 && first != null ? first : offers()) if (o.feasible && o.gain > 0f && !overlaps(o.needs.keySet(), month)) { best = o; break; }
                     if (best == null || accept(best.id, "Auto") != null) break;
                 }
             } finally {

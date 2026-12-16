@@ -77,7 +77,16 @@ public final class CAPass {
      * no task. Returns true when the pass just finished. CAScript calls it while the pass is inside its own game day,
      * and catchUp after that.
      */
-    public static boolean frame(long now, float shareMs, boolean newFrame, boolean busy, int maxWait) {
+    public static boolean frame(long now, float shareMs, boolean newFrame, boolean busy, int maxWait) { return frame(now, shareMs, newFrame, busy, maxWait, 1f); }
+
+    /**
+     * Pure (0.3.82.0): the shares one rendered frame may hold, by how much of its game day the pass has used. Fast-forward's
+     * rendered frames are 60 to 70 ms long, so the wall clock gave each one 4 shares and more (17 to 38 ms in one log). A
+     * pass that isn't done by then gets more, so it still ends inside its day.
+     */
+    static int perRendered(float acc) { return acc < 0.5f ? 1 : acc < 0.75f ? 2 : Integer.MAX_VALUE; }
+
+    public static boolean frame(long now, float shareMs, boolean newFrame, boolean busy, int maxWait, float acc) {
         long share = (long) (shareMs * 1000000f);
         allow = lastTick == 0L ? share : refill(allow, now - lastTick, share);
         lastTick = now;
@@ -85,7 +94,13 @@ public final class CAPass {
         if (queue.isEmpty()) return false;
         steps++;
         if (allow < share / MIN_PART) return false;   // under half a share left: no task this step
-        boolean done = drain(allow / 1000000f, busy, maxWait);
+        long room = allow;
+        int most = perRendered(acc);
+        if (most != Integer.MAX_VALUE) {
+            room = Math.min(allow, most * share - renderedUsed);
+            if (room < share / MIN_PART) return false;   // 0.3.82.0: this rendered frame has had its shares
+        }
+        boolean done = drain(room / 1000000f, busy, maxWait);
         allow = charge(allow, lastUsed, share);
         return done;
     }

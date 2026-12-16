@@ -232,15 +232,18 @@ public class CAOverLimit {
         if (!shedDue(since == null ? -1f : Global.getSector().getClock().getElapsedDaysSince(since),
                 last == null ? -1f : Global.getSector().getClock().getElapsedDaysSince(last))) return;
         CAData.Colony col = d.colony(m.getId());
-        Industry worst = null;
-        float worstV = 0f;
+        Industry worst = null, step = null;   // 0.3.82.0: one of your steps or queue only when no other one costs stability
+        float worstV = 0f, stepV = 0f;
         for (Industry ind : m.getIndustries()) {
             if (ind.isHidden() || ind.isBuilding() || ind.isUpgrading() || ind.isImproved() || !ind.canShutDown()) continue;
             if (ind.getSpec().hasTag("population") || ind.getSpec().hasTag("station") || col.locks.contains(ind.getId())) continue;
+            if (CAMods.leftToYou(ind.getId()) != null) continue;   // 0.3.82.0
             if (CARogue.keepReason(m, ind, true) != null) continue;   // 0.3.2.1: the running reactor's pair melts down if taken down
             float v = stabilityOf(m, ind);
-            if (v < worstV) { worstV = v; worst = ind; }
+            if (CASequence.keeps(m, col, ind)) { if (v < stepV) { stepV = v; step = ind; } }
+            else if (v < worstV) { worstV = v; worst = ind; }
         }
+        if (worst == null) worst = step;
         if (worst == null) {
             // 0.3.0.9: not important (the 0-stability alert is); on screen as the decision it leaves you
             if (CALog.once("stab:none:" + m.getId())) CALog.advise(m.getName() + ": Stability 0 from "   // 0.3.8.6: advice

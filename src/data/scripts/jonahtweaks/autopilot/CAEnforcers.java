@@ -565,7 +565,12 @@ public class CAEnforcers implements EveryFrameScript {
 
         @Override
         public void reportFleetDespawned(CampaignFleetAPI fleet, FleetDespawnReason reason, Object param) {
-            try { if (fleet != null) marked.remove(fleet.getId()); } catch (Throwable ignored) { }
+            try {
+                if (fleet == null) return;
+                final String id = fleet.getId();
+                marked.remove(id);
+                announced.removeIf(k -> k.equals("attack:" + id) || k.startsWith("skip:" + id + ":"));   // 0.3.82.0
+            } catch (Throwable ignored) { }
         }
     }
 }

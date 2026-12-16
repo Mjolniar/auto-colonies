@@ -1275,6 +1275,7 @@ public class CAPlanner {
                 if (CAEngine.isOutpost(m) || CAHypershunt.is(m) || m.hasTag("market_no_industries_allowed")) { offers.remove(id); idle.remove(id); return; }
                 managed.add(id);
                 boolean siege = CASiege.held(m);
+                CASequence.tidy(m, c);
                 if (CASequence.any(d, c)) {   // 0.3.80.0: your queue and steps, every day, ahead of the colony's own look
                     all.addAll(CASequence.offer(m, c, s, siege));
                     if (!siege && CASequence.only(d, c)) { offers.remove(id); idle.remove(id); return; }   // Only: no picks of its own
@@ -1772,7 +1773,7 @@ public class CAPlanner {
             if (a.market == null || !seen.add(a.marketId)) continue;
             MarketAPI m = a.market;
             try {
-                p.stability.put(a.marketId, CAStability.now(m) + CAStability.pending(m));   // 0.3.9.6 (B3): costs under way count
+                p.stability.put(a.marketId, CAStability.own(m) + CAStability.pending(m));   // 0.3.9.6 (B3): costs under way count
                 p.slots.put(a.marketId, CABuild.freeSlots(m));
                 int room = CABuild.buildRoom(m);   // 0.3.6.7: 1 by the game's rule, 2 or 3 with the story perks
                 p.buildRoom.put(a.marketId, room);

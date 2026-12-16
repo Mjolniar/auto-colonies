@@ -180,6 +180,12 @@ public final class CAStationConvert {
         return CASettings.stationStarter(s.stationLine);
     }
 
+    /** Not on Auto, or a station you locked (0.3.73.1), or one of your steps or queue (0.3.82.0): it keeps its line. */
+    static boolean yours(CAData d, MarketAPI m, Industry st) {
+        CAData.Colony c = d.colony(m.getId());
+        return c.mode != CAData.Mode.AUTO || c.locks.contains(st.getId()) || CASequence.keeps(m, c, st);
+    }
+
     /** Daily (CAAuto). One start or finish a day. */
     public static void run(CAData d, CASettings s) {
         if (CALog.whatIf()) return;
@@ -187,8 +193,12 @@ public final class CAStationConvert {
         CAStations.adviseHeld(s);   // 0.3.76.0
         String starter = starter(s);
         List<String> marks = CAMark.keys(MARK);
-        if (starter == null) {   // no line of yours: nothing runs. A paid conversion is dropped with the line it was for
-            for (String k : marks) CAMark.clear(k);
+        if (starter == null) {   // no line of yours: nothing runs. 0.3.82.0: a paid conversion's price comes back, as a cancelled build's
+            for (String k : marks) {
+                MarketAPI m = Global.getSector().getEconomy().getMarket(k.substring(MARK.length()));
+                CAMark.clear(k);
+                if (m != null && m.isPlayerOwned()) CABudget.refund(s, m.getId(), COST);
+            }
             return;
         }
         List<String> chain = chain(starter);
@@ -201,13 +211,17 @@ public final class CAStationConvert {
             Industry st = m == null || !m.isPlayerOwned() ? null : station(m);
             if (st == null || chain.contains(st.getId())) CAMark.clear(k);   // the colony or its station is gone, or it's on the line now
             else if (lowers(st, chain)) { CAMark.clear(k); CABudget.refund(s, m.getId(), COST); }   // 0.3.79.1: a paid one that would lower the tier is called off, its price returned
-            else running.add(m.getId());
+            else if (yours(d, m, st)) { CAMark.clear(k); CABudget.refund(s, m.getId(), COST); }   // 0.3.82.0: so is one that can't finish: it held up every other one
+            else {
+                String to = target(CAPlan.stationTier(st.getSpec()), chain);
+                if (to == null) { CAMark.clear(k); CABudget.refund(s, m.getId(), COST); }   // 0.3.82.0: your line has no station for its tier
+                else if (open(m, to)) running.add(m.getId());   // 0.3.82.0: one whose new station can't be built for now waits alone
+            }
         }
         for (MarketAPI m : Misc.getPlayerMarkets(false)) {
-            if (d.colony(m.getId()).mode != CAData.Mode.AUTO) continue;
             Industry st = station(m);
             if (st == null || chain.contains(st.getId()) || st.isBuilding() || st.isDisrupted()) continue;
-            if (d.colony(m.getId()).locks.contains(st.getId())) continue;   // 0.3.73.1: a station you locked is yours
+            if (yours(d, m, st)) continue;
             String key = MARK + m.getId();
             Long at = CAMark.at(key);
             boolean others = !running.isEmpty() && !running.contains(m.getId());

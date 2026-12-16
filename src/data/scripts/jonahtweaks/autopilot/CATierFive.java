@@ -248,16 +248,23 @@ public final class CATierFive {
     /** Daily, from CASync.daily, with story mode on or off: the online picks' effects, and the penalties after a drop. */
     public static void daily() {
         CASettings s = CAData.settings();
-        boolean iron = online(IRON);
-        float dropAge = CASync.stamp("t5drop:" + IRON) != 0L ? CASync.daysSince(CASync.stamp("t5drop:" + IRON)) : Float.MAX_VALUE;
-        boolean newMonth = newMonth();
-        for (MarketAPI m : Misc.getPlayerMarkets(false)) {
-            boolean managed = CASync.on() && CASync.manages(m);
-            try { if (online(INSTANT) && managed) instant(m, s); }
-            catch (Throwable t) { CADiagnostics.LOG.warn(CADiagnostics.TAG + "instant construction failed at " + m.getName(), t); }
+        final boolean iron = online(IRON);
+        final float dropAge = CASync.stamp("t5drop:" + IRON) != 0L ? CASync.daysSince(CASync.stamp("t5drop:" + IRON)) : Float.MAX_VALUE;
+        boolean newMonth = newMonth(), quick = online(INSTANT);
+        List<Runnable> finishes = new ArrayList<Runnable>();   // 0.3.82.0: one colony a task right after this step
+        for (final MarketAPI m : Misc.getPlayerMarkets(false)) {
+            final boolean managed = CASync.on() && CASync.manages(m);
+            if (quick && managed && building(m)) finishes.add(() -> {
+                if (!m.isPlayerOwned()) return;
+                try { instant(m, s); }
+                catch (Throwable t) { CAStep.warn("Tier V", "instant construction failed at " + m.getName(), t); }
+                try { ironStability(m, iron && managed, dropAge < IRON_DROP_DAYS); }   // what it finished can cost stability
+                catch (Throwable t) { CAStep.warn("Tier V", "iron stability failed at " + m.getName(), t); }
+            });
             try { ironStability(m, iron && managed, dropAge < IRON_DROP_DAYS); }
-            catch (Throwable t) { CADiagnostics.LOG.warn(CADiagnostics.TAG + "iron stability failed at " + m.getName(), t); }
+            catch (Throwable t) { CAStep.warn("Tier V", "iron stability failed at " + m.getName(), t); }
         }
+        if (!finishes.isEmpty()) CAPass.parts("instant construction (colony)", finishes);
         try { ironCrisis(iron); }   // 0.3.16.4: colony crises at half speed
         catch (Throwable t) { CADiagnostics.LOG.warn(CADiagnostics.TAG + "iron stability crisis factor failed", t); }
         if (iron && newMonth) {
@@ -334,6 +341,22 @@ public final class CATierFive {
         return Math.max(0f, project ? projectCost : buildCost) * INSTANT_MULT;
     }
 
+    /** 0.3.82.0: what the building under way cost to start. An upgrade is the new building's price: the game gives the old one's until it's done. */
+    static float price(MarketAPI m, Industry ind) {
+        if (!ind.isUpgrading()) return ind.getBuildCost();
+        String to = CAData.get().upgradeTargets().get(m.getId() + "|" + ind.getId());
+        if (to == null) to = ind.getSpec().getUpgrade();
+        com.fs.starfarer.api.loading.IndustrySpecAPI sp = to == null ? null : CAPlan.spec(to);
+        if (sp == null) return ind.getBuildCost();
+        try { return sp.getNewPluginInstance(m).getBuildCost(); } catch (Throwable t) { return sp.getCost(); }
+    }
+
+    /** Something is under way here. */
+    static boolean building(MarketAPI m) {
+        for (Industry ind : m.getIndustries()) if (ind.isBuilding()) return true;
+        return false;
+    }
+
     /** Instant construction: a building or upgrading industry finishes now, for its price again, above the credit reserve. */
     static void instant(MarketAPI m, CASettings s) {
         for (Industry ind : new ArrayList<Industry>(m.getIndustries())) {
@@ -344,10 +367,15 @@ public final class CATierFive {
             boolean running = CATme.isDevelopment(ind) && CATme.ongoing(ind);
             CATme.Proj proj = running ? CATme.project(ind) : null;
             if (running && proj == null) continue;   // its project can't be read: left to run its days
-            float cost = instantCost(ind.getBuildCost(), proj != null, proj == null ? 0f : CATerraform.projectCost(m, proj));   // 0.3.60.0: half the price again (was the whole price)
+            float cost = instantCost(price(m, ind), proj != null, proj == null ? 0f : CATerraform.projectCost(m, proj));   // 0.3.60.0: half the price again (was the whole price)
             if (CABuild.credits() - cost < s.reserve) continue;
+            // 0.3.82.0: paid once it's done: a mod's error took the credits and left the project, and the colony's other buildings waited
+            try { ind.finishBuildingOrUpgrading(); }
+            catch (Throwable t) {
+                CAStep.warn("Tier V", "instant construction failed at " + m.getName(), t);
+                if (proj != null ? CATme.ongoing(ind) : ind.isBuilding()) continue;
+            }
             CABudget.pay(s, m.getId(), cost, 0f, 0f);
-            ind.finishBuildingOrUpgrading();
             CALog.did(m.getName() + ": " + ind.getCurrentName() + (proj != null ? "'s project (" + proj.name + ")" : "") + " finished at once for "
                     + Misc.getDGSCredits(cost) + " (Instant construction).", true);
         }

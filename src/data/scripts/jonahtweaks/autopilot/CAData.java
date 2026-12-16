@@ -66,6 +66,8 @@ public class CAData {
         /** 0.3.80.0 (CASequence): the buildings you queued here, in order (older saves: null), and whether the colony is left out of the steps. */
         public List<String> queue;
         public boolean seqSkip;
+        /** 0.3.82.0: the buildings you queued that stand here now: kept like a step's (null: none). */
+        public List<String> seqBuilt;
         public List<String> queue() { if (queue == null) queue = new ArrayList<String>(); return queue; }
 
         public Map<String, Integer> megaSet() { if (megaSet == null) megaSet = new HashMap<String, Integer>(); return megaSet; }

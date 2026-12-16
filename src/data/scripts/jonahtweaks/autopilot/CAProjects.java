@@ -386,15 +386,25 @@ public class CAProjects {
     static List<Host> hosts() {
         List<Host> hs = new ArrayList<Host>();
         CAData d = CAData.get();
-        // 0.3.17.7: how many of your colonies have each industry (a duplicate may make room for a producer)
+        Map<String, Integer> copies = copies(d);
+        for (MarketAPI m : Misc.getPlayerMarkets(false)) { Host h = host(m, d, copies); if (h != null) hs.add(h); }
+        return hs;
+    }
+
+    /** 0.3.17.7: how many of your colonies have each industry (a duplicate may make room for a producer); empty with making room off. */
+    static Map<String, Integer> copies(CAData d) {
         Map<String, Integer> copies = new HashMap<String, Integer>();
-        boolean makeRoom = d.settings.makeRoom != CATuning.MAKE_ROOM_OFF;
-        if (makeRoom) for (MarketAPI m : Misc.getPlayerMarkets(false)) for (Industry ind : m.getIndustries())
+        if (d.settings.makeRoom != CATuning.MAKE_ROOM_OFF) for (MarketAPI m : Misc.getPlayerMarkets(false)) for (Industry ind : m.getIndustries())
             if (ind.isIndustry() && !ind.isHidden()) copies.merge(ind.getId(), 1, Integer::sum);
-        for (MarketAPI m : Misc.getPlayerMarkets(false)) {
+        return copies;
+    }
+
+    /** One colony as a producer's host, or null (0.3.82.0: on its own, so the daily pass reads one colony a task). */
+    static Host host(MarketAPI m, CAData d, Map<String, Integer> copies) {
+            boolean makeRoom = d.settings.makeRoom != CATuning.MAKE_ROOM_OFF;
             CAData.Colony c = d.colony(m.getId());
             if ((c.mode != CAData.Mode.AUTO && c.mode != CAData.Mode.APPROVE) || CAEngine.isOutpost(m) || CAHypershunt.is(m)
-                    || m.hasTag("market_no_industries_allowed")) continue;
+                    || m.hasTag("market_no_industries_allowed")) return null;
             Host h = new Host();
             h.id = m.getId(); h.name = m.getName(); h.size = m.getSize(); h.auto = c.mode == CAData.Mode.AUTO;
             h.freeSlots = Math.max(0, CABuild.freeSlots(m));
@@ -432,9 +442,7 @@ public class CAProjects {
                     if (sp != null && sp.getNewPluginInstance(m).isAvailableToBuild() && (!CAAotD.enabled() || CAAotD.allows(p.id, m))) h.unlocked.add(p.id);
                 } catch (Throwable ignored) { }
             }
-            hs.add(h);
-        }
-        return hs;
+            return h;
     }
 
     /**
@@ -531,11 +539,56 @@ public class CAProjects {
             long sig;
             try { sig = planSig(missing, shortGoods, built, made, goods, ships, s); } catch (Throwable t) { sig = System.nanoTime(); }
             if (planKept(last != null, sig, plannedSig, plannedAt, now)) { stands = true; return; }
+            if (CAPass.draining()) { queueHosts(missing, shortGoods, built, made, ships, s, sig, now); stands = true; return; }   // 0.3.82.0
+            finishPlan(missing, shortGoods, hosts(), built, made, ships, s, sig, now);
+            stands = true;
+        } catch (Throwable t) {
+            broken = true;
+            stands = false;
+            CADiagnostics.LOG.warn(CADiagnostics.TAG + "can't read Vaults of Knowledge's special projects; their supply is left to you", t);
+        } finally {
+            computing = false;
+            if (!stands) { STEPS.clear(); last = null; plannedAt = Float.NaN; }   // plan 2026-11-30 (change 7): no plan stands
+        }
+    }
+
+    /**
+     * 0.3.82.0: the hosts as one pass task a colony, then the plan. One task read them all: 23 to 50 ms at 23 colonies. The old
+     * plan and its steps stay until the last task; the tasks run right after this step, before anything reads a plan.
+     */
+    static void queueHosts(final List<String> missing, final List<String> shortGoods, final Set<String> built, final Map<String, Integer> made, final int ships,
+                           final CASettings s, final long sig, final float now) {
+        final CAData d = CAData.get();
+        final Map<String, Integer> copies = copies(d);
+        final List<Host> hs = new ArrayList<Host>();
+        List<Runnable> parts = new ArrayList<Runnable>();
+        for (final MarketAPI m : Misc.getPlayerMarkets(false)) parts.add(() -> {
+            if (!m.isPlayerOwned() || !m.isInEconomy()) return;   // lost since the list was made
+            computing = true;   // stepsFor gives none, as while updateNow runs
+            try { CAMemo.scope(() -> { Host h = host(m, d, copies); if (h != null) hs.add(h); }); }
+            catch (Throwable t) { CAStep.warn("special project supply step", "special project host check failed at " + m.getName(), t); }
+            finally { computing = false; }
+        });
+        parts.add(() -> {
+            boolean ok = false;
+            computing = true;
+            try { CAMemo.scope(() -> finishPlan(missing, shortGoods, hs, built, made, ships, s, sig, now)); ok = true; }
+            catch (Throwable t) { CAStep.warn("special project supply step", "special project plan failed", t); }
+            finally {
+                computing = false;
+                if (!ok) { STEPS.clear(); last = null; plannedAt = Float.NaN; }
+            }
+        });
+        CAPass.parts("special project hosts (colony)", parts);
+    }
+
+    /** The plan from the hosts, its steps and its log lines. */
+    static void finishPlan(List<String> missing, List<String> shortGoods, List<Host> hosts, Set<String> built, Map<String, Integer> made, int ships,
+                           CASettings s, long sig, float now) {
             STEPS.clear();
             last = null;
             plannedSig = sig; plannedAt = now;
-            last = plan(missing, shortGoods, hosts(), built, made, ships);
-            stands = true;
+            last = plan(missing, shortGoods, hosts, built, made, ships);
             for (Plan pl : last.plans) {
                 String forWhat = forWhat(pl.good);
                 // a producer Auto doesn't build (not rated, or measured with measured buildings set to Ignore) would sit
@@ -558,14 +611,6 @@ public class CAProjects {
                 CALog.quiet(name(g) + " (" + forWhat(g) + "): no Auto colony can host " + hostText(g) + ".");   // 0.3.6.6: starsector.log only
             if (project != null && !other.isEmpty() && CALog.once("projo:" + project + ":" + other))
                 CALog.quiet(project + " also needs " + CAContracts.join(other) + ".");   // 0.3.6.6: starsector.log only
-        } catch (Throwable t) {
-            broken = true;
-            stands = false;
-            CADiagnostics.LOG.warn(CADiagnostics.TAG + "can't read Vaults of Knowledge's special projects; their supply is left to you", t);
-        } finally {
-            computing = false;
-            if (!stands) { STEPS.clear(); last = null; plannedAt = Float.NaN; }   // plan 2026-11-30 (change 7): no plan stands
-        }
     }
 
     /** plan 2026-11-30 (change 7): what the kept plan was made from (planSig), and the day of that full run (NaN: none). */

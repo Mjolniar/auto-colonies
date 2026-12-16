@@ -369,7 +369,11 @@ public class CADiagnostics {
     public static void reportLater() { dirty = true; }
 
     /** Writes the report if anything marked it since the last write. */
-    public static void flushReport() { if (dirty) writeReport(); }
+    public static void flushReport() {
+        if (!dirty) return;
+        if (CAPass.draining()) CAPass.parts("diagnostics report (part)", reportParts());   // 0.3.82.0: in the pass, its parts as their own tasks
+        else writeReport();
+    }
 
     /** 0.3.0.0 (07 H6): the session's error memory, cleared on load (CAReset.onLoad); the scan results are replaced by runScan. */
     public static void reset() { cmErrors.clear(); cmSeen.clear(); pausedStarts.clear(); loggedBases.clear(); dirty = false; }
@@ -383,7 +387,20 @@ public class CADiagnostics {
     }
 
     /** 0.3.20.2: the report being written in parts (reportParts). */
-    static final class Report { JSONObject root; final JSONArray colonies = new JSONArray(); boolean failed; }
+    static final class Report {
+        JSONObject root; boolean failed;
+        /** 0.3.82.0: each colony's text, made in its own task: the last task wrote 285 KB in one go. */
+        final java.util.List<String> colonies = new java.util.ArrayList<String>();
+    }
+
+    /** Pure (0.3.82.0): the report's text: the head's object with the colonies' objects as its last entry. */
+    static String join(String head, java.util.List<String> colonies) {
+        String h = head.substring(0, head.lastIndexOf('}')).trim();
+        StringBuilder b = new StringBuilder(h.length() + 1000);
+        b.append(h).append(h.endsWith("{") ? "\n" : ",\n").append("\"colonies\": [");
+        for (int i = 0; i < colonies.size(); i++) b.append(i > 0 ? ",\n" : "\n").append(colonies.get(i));
+        return b.append("\n]\n}").toString();
+    }
 
     /** The whole report at once (its parts in order). */
     public static void writeReport() { for (Runnable r : reportParts()) r.run(); }
@@ -405,15 +422,15 @@ public class CADiagnostics {
         if (Global.getSector() != null) {
             for (final MarketAPI m : Misc.getPlayerMarkets(false)) parts.add(() -> {
                 if (r.failed) return;
-                try { CAMemo.scope(() -> { try { r.colonies.put(colony(m, CAData.get())); } catch (Exception e) { throw new RuntimeException(e); } }); }
+                try { CAMemo.scope(() -> { try { r.colonies.add(colony(m, CAData.get()).toString(2)); } catch (Exception e) { throw new RuntimeException(e); } }); }
                 catch (Throwable t) { LOG.warn(TAG + "colony report failed", t); }
             });
         }
         parts.add(() -> {
             if (r.failed) return;
             try {
-                if (Global.getSector() != null) r.root.put("colonies", r.colonies);
-                Global.getSettings().writeTextFileToCommon(REPORT, r.root.toString(2));
+                String head = r.root.toString(2);
+                Global.getSettings().writeTextFileToCommon(REPORT, Global.getSector() != null ? join(head, r.colonies) : head);
             } catch (Throwable t) { LOG.warn(TAG + "could not write diagnostics report", t); }
         });
         return parts;

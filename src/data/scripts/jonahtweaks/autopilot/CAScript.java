@@ -41,7 +41,7 @@ public class CAScript implements EveryFrameScript {
         if (CAPass.running()) {
             try {
                 if (CAPass.behind(acc)) CAPass.catchUp(System.nanoTime(), CATuning.PASS_FRAME_MS, newFrame, contractsBusy(), CATuning.PASS_MAX_WAIT);
-                else CAPass.frame(System.nanoTime(), CATuning.PASS_FRAME_MS, newFrame, contractsBusy(), CATuning.PASS_MAX_WAIT);
+                else CAPass.frame(System.nanoTime(), CATuning.PASS_FRAME_MS, newFrame, contractsBusy(), CATuning.PASS_MAX_WAIT, acc);
             }
             catch (Throwable t) { CAStep.warn("daily pass", "daily pass failed", t); CAPass.stop(); }
             return;
@@ -57,7 +57,7 @@ public class CAScript implements EveryFrameScript {
         try {
             CAPass.start(() -> CAAuto.runPass(now));
             CAPass.clock(now);   // plan 2026-11-30 (review): every task of this pass reads this day (CADay.now)
-            CAPass.frame(System.nanoTime(), CATuning.PASS_FRAME_MS, newFrame, false, 0);   // the first share this frame
+            CAPass.frame(System.nanoTime(), CATuning.PASS_FRAME_MS, newFrame, false, 0, acc);   // the first share this frame
         } catch (Throwable t) { CAStep.warn("daily pass", "daily pass failed", t); CAPass.stop(); }
     }
 

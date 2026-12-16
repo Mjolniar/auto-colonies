@@ -368,6 +368,12 @@ public class CAConquest {
                 || CAWar.daysSince(d, CAWarPolicy.RETAKE + ":" + marketId) <= CAWarPolicy.OP_MEMORY_DAYS;
     }
 
+    /** An invasion of Auto Colonies' at this market came to nothing: a later capture there isn't its conquest. */
+    static void forget(CAData d, String marketId) {
+        d.warOps().remove(CAWarPolicy.INVASION + ":" + marketId);
+        d.warOps().remove(CAWarPolicy.RETAKE + ":" + marketId);
+    }
+
     /** CAMark key that holds the goal a conquered colony had before Auto Colonies set Security ("conqprof:<id>|<PROFILE>"). */
     static final String PROFILE_MARK = "conqprof:";
     /** 0.3.9.7 (E6): CAMark keys: the capture was checked for autonomy; Nexerelin made the colony autonomous at capture. */
@@ -388,6 +394,7 @@ public class CAConquest {
     static void record(CAData d, MarketAPI m, String from) {
         String id = m.getId();
         for (String k : new ArrayList<String>(d.warOps().keySet())) if (k.startsWith(CAWarPolicy.FAIL_KEY + id + ":")) d.warOps().remove(k);   // 0.3.56.0
+        d.siegeSystem().remove(id); d.siegeSystem().remove(id + CASiege.NEAR_KEY);   // 0.3.82.0: the hostiles there are new to it
         boolean known = d.colonies.containsKey(id);   // a colony that was yours keeps its own mode
         d.conquered().put(id, Global.getSector().getClock().getTimestamp());
         CAMark.set(CHECKED_MARK + id, CAMark.now());   // 0.3.9.7 (E6): whether Nexerelin made it autonomous at capture
@@ -544,6 +551,7 @@ public class CAConquest {
             if (d.warOps().containsKey(key)) continue;
             d.warOps().put(key, Global.getSector().getClock().getTimestamp());
             CALog.did(CAWarPolicy.failLine(t.getName(), out, CAWarPolicy.failures(d.warOps().keySet(), t.getId())), true);
+            if (!CAWar.oursAt(t)) forget(d, t.getId());   // 0.3.82.0: too few ships or a beaten fleet too, not only a lost ground battle
         }
     }
 

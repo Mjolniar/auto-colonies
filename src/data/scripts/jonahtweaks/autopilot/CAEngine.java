@@ -604,7 +604,7 @@ public class CAEngine {
     static boolean finish(MarketAPI m, Pick p, CAData.Profile profile, float minStability, CAPlan.Plan plan, Map<String, Integer> deficit) {
         // 0.3.2.1: Viable Slave Labor and Supercooled Cryo-Sinks hold a colony at 6 or more (CARogue.stabilityFloor)
         // 0.3.9.6 (B5): CAStability.floor (at least 3), as the planner and CABuild.start use
-        if (p.fx[1] < 0 && m.getStabilityValue() + CAStability.pending(m) + p.fx[1] < Math.max(CAStability.floor(minStability), CARogue.stabilityFloor(m))) return false;   // 0.3.9.6 (B3): costs under way count
+        if (p.fx[1] < 0 && m.getStabilityValue() - CAStability.iron(m) + CAStability.pending(m) + p.fx[1] < Math.max(CAStability.floor(minStability), CARogue.stabilityFloor(m))) return false;   // 0.3.9.6 (B3): costs under way count
         // the endgame economy (CAEndgame): money counts 5%, military and security at least its weights, and what the building
         // makes is valued as production chains
         boolean endgame = !profitOnly && CAEndgame.at(m);
@@ -1629,6 +1629,9 @@ public class CAEngine {
         return out;
     }
 
+    /** 0.3.82.0: how long one Refresh picks click may score colonies. */
+    static final long CLICK_NANOS = 400_000_000L;
+
     static int fill(CAData d, int maxStale, boolean daily) {
         int day = today();
         if (day < 0) return 0;
@@ -1681,7 +1684,9 @@ public class CAEngine {
             CAPass.parts("panel scores (colony)", parts);
             return order.size();
         }
+        long t0 = System.nanoTime();
         for (int i : order) {
+            if (n > 0 && System.nanoTime() - t0 > CLICK_NANOS) break;   // 0.3.82.0: a large empire's rest on the next click, or in the daily pass
             MarketAPI m = ms.get(i);
             CAData.Colony c = d.colony(m.getId());
             try { refresh(m, c.profile, minStability, buildoutRanking(c)); n++; }

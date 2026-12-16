@@ -531,6 +531,15 @@ public class CASurplus {
                         + "Setting: Settings, Money.");
             }
         }
+        if (CAPass.draining()) {   // 0.3.82.0: the waiting items first, one Autopilot Storage a task
+            List<Runnable> parts = CAItems.idleParts();
+            if (!parts.isEmpty()) {
+                parts.add(() -> CAStep.run("surplus investment step", () -> computeInPass(s, () -> afterCompute(s))));
+                CAPass.parts("waiting items (storage)", parts);
+                CAStep.more();
+                return;
+            }
+        }
         if (CAPass.draining()) { computeInPass(s, () -> afterCompute(s)); return; }   // 0.3.79.3: in the pass, one task per candidate
         compute(s);
         afterCompute(s);

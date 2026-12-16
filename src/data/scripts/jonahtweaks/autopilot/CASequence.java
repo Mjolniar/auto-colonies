@@ -109,8 +109,10 @@ public class CASequence {
     static boolean keeps(MarketAPI m, CAData.Colony c, Industry ind) {
         try {
             CAData d = CAData.get();
-            if (ind == null || c == null || !any(d, c)) return false;
+            if (ind == null || c == null) return false;
             String id = ind.getId();
+            if (c.seqBuilt != null) for (String b : c.seqBuilt) if (id.equals(b) || CAPlan.leadsTo(b, id)) return true;   // 0.3.82.0
+            if (!any(d, c)) return false;
             if (queues(c)) for (String q : c.queue) if (id.equals(q) || CAPlan.leadsTo(id, q) || CAPlan.leadsTo(q, id)) return true;
             if (!runs(d.settings, c)) return false;
             String goal = goal(c);
@@ -123,7 +125,8 @@ public class CASequence {
 
     /** Colony id -> building id -> the reason of its last look. Not saved; CAReset clears it. */
     static final Map<String, Map<String, String>> WHY = new HashMap<String, Map<String, String>>();
-    static final String UNDER_WAY = "under way", WAITS = "next", WAITING = "waiting", AFTER = "after", SIEGE = "under siege";
+    static final String UNDER_WAY = "under way", WAITS = "next", WAITING = "waiting", AFTER = "after", SIEGE = "under siege",
+            GONE = "not installed", NO_MENU = "not in the build menu";
     /** Colony id -> why a core a step wants isn't in yet, from the last placement. Not saved. */
     static final Map<String, String> CORE_WHY = new HashMap<String, String>();
 
@@ -166,10 +169,18 @@ public class CASequence {
                 String id = it.next();
                 if (id != null && !standing(m, id)) continue;
                 it.remove();
+                if (id != null) { if (c.seqBuilt == null) c.seqBuilt = new ArrayList<String>(); if (!c.seqBuilt.contains(id)) c.seqBuilt.add(id); }
                 version++; counts = null;
             }
             int n = 0;
             for (String id : c.queue) add(out, m, c, s, id, 0L, ++n, true, siege, seen, why);
+            for (java.util.Iterator<String> it = c.queue.iterator(); it.hasNext(); ) {   // 0.3.82.0: never possible: its mod is gone, or no menu has it
+                String id = it.next(), r = why.get(id);
+                if (!GONE.equals(r) && !NO_MENU.equals(r)) continue;
+                it.remove();
+                version++; counts = null;
+                CALog.quiet(m.getName() + ": " + id + " left the build queue: " + r);
+            }
         }
         if (runs(s, c)) {
             String goal = goal(c);
@@ -194,6 +205,20 @@ public class CASequence {
             x.append(x.length() > 0 ? ", " : "").append(e.getKey()).append(" (").append(r).append(")");
         }
         if (x.length() > 0) CADiagnostics.LOG.info(CADiagnostics.TAG + m.getName() + ": sequence steps that can't be built now: " + x);
+    }
+
+    /** 0.3.82.0: buildings you queued that are gone since are no longer kept. */
+    static void tidy(MarketAPI m, CAData.Colony c) {
+        if (c.seqBuilt == null) return;
+        for (java.util.Iterator<String> it = c.seqBuilt.iterator(); it.hasNext(); ) { String id = it.next(); if (id == null || !has(m, id)) it.remove(); }
+        if (c.seqBuilt.isEmpty()) c.seqBuilt = null;
+    }
+
+    /** 0.3.82.0: a queued building is under way, next or waiting for money (CARelocate.blocked); one that can't be built here isn't. */
+    static boolean queueMoves(String marketId, CAData.Colony c) {
+        if (!queues(c)) return false;
+        for (String id : c.queue) { String r = why(marketId, id); if (waits(r) || UNDER_WAY.equals(r) || SIEGE.equals(r)) return true; }
+        return false;
     }
 
     /** It stands and isn't being built. */
@@ -306,7 +331,7 @@ public class CASequence {
             CAAction a = it.next();
             if (a == null || a.marketId == null || SOURCE.equals(a.source) || a.kind != CAAction.Kind.BUILD && a.kind != CAAction.Kind.UPGRADE) continue;
             if (mine.contains(a.marketId + "|" + a.id) || a.building != null && mine.contains(a.marketId + "|^" + a.building)
-                    || only && !a.emergency && only(d, d.colony(a.marketId))) it.remove();
+                    || only && !a.emergency && any(d, d.colony(a.marketId)) && only(d, d.colony(a.marketId))) it.remove();   // 0.3.82.0: with no steps and no queue, Only is First
         }
     }
 
@@ -366,7 +391,7 @@ public class CASequence {
     /** A CAEngine.Pick to start for target at m, or the reason there is none (text for the page). */
     static Object resolve(MarketAPI m, CAData.Colony c, String target, long added, boolean queue) {
         IndustrySpecAPI spec = CAPlan.spec(target);
-        if (spec == null) return "not installed";
+        if (spec == null) return GONE;
         if (standing(m, target)) return UNDER_WAY;
         if ("farming".equals(target) && m.hasCondition("water_surface") && CAPlan.spec("aquaculture") != null) target = "aquaculture";
         if (!queue && yoursDown(m.getId(), target, added)) return "you took it down here";
@@ -378,7 +403,7 @@ public class CASequence {
             return upgrade(m, ind, toward(from, target));
         }
         String id = base(target);
-        if (id == null) return "not in the build menu";
+        if (id == null) return NO_MENU;
         if (c.locks.contains(id)) return "locked";
         if (CABuild.queued(m, id)) return UNDER_WAY;
         IndustrySpecAPI bs = CAPlan.spec(id);
@@ -416,7 +441,7 @@ public class CASequence {
     static CAEngine.Pick pick(MarketAPI m, IndustrySpecAPI spec, Industry inst, Industry from) {
         CAEngine.Pick p = null;
         try { p = CAEngine.effectsOf(m, spec.getId(), CAEngine.empireDeficits()); } catch (Throwable ignored) { }
-        if (p == null) p = new CAEngine.Pick();
+        if (p == null) { p = new CAEngine.Pick(); probe(m, spec.getId(), from, p); }
         p.id = spec.getId(); p.name = spec.getName();
         p.upgrade = from != null; p.existing = from;
         p.verb = from != null ? "Upgrade to" : "Build";
@@ -424,6 +449,17 @@ public class CASequence {
         p.ordered = true;
         try { CAEngine.upkeep(m, spec, from == null ? null : from.getSpec(), p); } catch (Throwable ignored) { }
         return p;
+    }
+
+    /** 0.3.82.0: a building the engine has no numbers for: read from the probe colony, else counted as 1 stability lost, so the floor holds for it. */
+    static void probe(MarketAPI m, String id, Industry from, CAEngine.Pick p) {
+        try {
+            if (CADiagnostics.industryLevel(id) == CADiagnostics.Level.MEASURED) {
+                CASimulator.Effects to = CASimulator.measure(m, id), was = from == null ? null : CASimulator.measure(m, from.getId());
+                if (to.error == null && (was == null || was.error == null)) { CASimulator.apply(m, to, was, p, CAEngine.empireDeficits()); return; }
+            }
+        } catch (Throwable t) { CAStep.warn("sequence", "stability of " + id + " not measured", t); }
+        p.fx[1] = Math.min(p.fx[1], -1f);
     }
 
     static String reason(Industry inst) {
@@ -520,33 +556,62 @@ public class CASequence {
                     break;
                 }
                 if (want == NO_CORE || !coreOk(c, ind)) continue;
-                int cur = CAItems.tier(ind.getAICoreId());
-                if (nextCore(want, cur, have) < 0) continue;
                 Want w = new Want();
-                w.m = m; w.ind = ind; w.order = n; w.want = want; w.cur = cur;
+                w.m = m; w.ind = ind; w.order = n; w.want = want; w.cur = CAItems.tier(ind.getAICoreId());
+                if (next(w, have, s) < 0) continue;
+                // 0.3.82.0: under Rural Polity a core in one more building costs 1 stability
+                if (w.cur < 0 && CAModContent.ruralPolity(m) && !CAStability.canLose(m, -1f + CAStability.pending(m), null)) {
+                    CORE_WHY.put(m.getId(), ind.getCurrentName() + " waits for its core: Rural Polity would take 1 stability for it");
+                    continue;
+                }
                 wants.add(w);
             }
         }
         Collections.sort(wants, WANTS);
         String none = CAItems.noInspections();
         int placed = 0;
+        Map<String, Integer> rural = new HashMap<String, Integer>();   // 0.3.82.0: the stability Rural Polity takes for the cores below
         for (Want w : wants) {
-            int k = nextCore(w.want, w.cur, have);
+            int k = next(w, have, s);
             if (k < 0) continue;
             if (placed >= CORES_A_DAY) { wanted[k]++; have[k]--; continue; }
             if (coming.contains(w.m.getId()) && CAStores.of(w.m).getCommodityQuantity(CAItems.CORES[k]) < 1f) { wanted[k]++; have[k]--; continue; }
-            if (!fitsLimit(d, s, w, k, none)) {
+            // 0.3.82.0: other cores make room only once this one is here and its move can be paid; until then only whether they could
+            boolean here = CAStores.of(w.m).getCommodityQuantity(CAItems.CORES[k]) >= 1f;
+            if (here && !CAItems.canMove(s, CABudget.fee(s, CAItems.STANDARD_MOVE_FEE))) { wanted[k]++; have[k]--; continue; }
+            boolean costs = w.cur < 0 && CAModContent.ruralPolity(w.m);
+            int went = rural.containsKey(w.m.getId()) ? rural.get(w.m.getId()) : 0;
+            if (costs && went > 0 && !CAStability.canLose(w.m, -1f - went + CAStability.pending(w.m), null)) { wanted[k]++; have[k]--; continue; }
+            if (!fitsLimit(d, s, w, k, none, here)) {
                 CORE_WHY.put(w.m.getId(), w.ind.getCurrentName() + " waits for its core: " + CAItems.limitWhy(s, w.m, none, CAItems.coreLimit(s, w.m, none)));
                 continue;
             }
             have[k]--;
-            if (place(s, w, k)) { placed++; coming.add(w.m.getId()); } else wanted[k]++;
+            if (place(s, w, k)) { placed++; coming.add(w.m.getId()); if (costs) rural.put(w.m.getId(), went + 1); } else wanted[k]++;
         }
         return placed;
     }
 
-    /** Room under the colony's core limit for k, after cores no step asks for went back to storage. */
-    static boolean fitsLimit(CAData d, CASettings s, Want w, int k, String none) {
+    /** nextCore under the Alpha cores setting: Best on hand keeps to it (0.3.82.0). A step that names Alpha is your word for it. */
+    static int next(Want w, int[] have, CASettings s) {
+        boolean alpha = w.want != BEST || s.alphaMode == 1 || s.alphaMode == 0 && CAItems.alphaRemovable(w.ind);
+        return nextCore(w.want, w.cur, alpha ? have : new int[]{0, have[1], have[2]});
+    }
+
+    /** Pure (0.3.82.0): which of these points to take out for `over`: the smallest that covers it, else the largest. */
+    static int pull(int[] points, int over) {
+        int best = -1;
+        for (int i = 0; i < points.length; i++) {
+            if (points[i] <= 0) continue;
+            if (best < 0) { best = i; continue; }
+            boolean a = points[i] >= over, b = points[best] >= over;
+            if (a && b ? points[i] < points[best] : a || !b && points[i] > points[best]) best = i;
+        }
+        return best;
+    }
+
+    /** Room under the colony's core limit for k, with cores no step asks for going back to storage: whether there is, or (move) making it. */
+    static boolean fitsLimit(CAData d, CASettings s, Want w, int k, String none, boolean move) {
         int lim = CAItems.coreLimit(s, w.m, none);
         if (lim == Integer.MAX_VALUE) return true;
         int extra = CAItems.points(k) - (w.cur >= 0 ? CAItems.points(w.cur) : 0);
@@ -563,11 +628,14 @@ public class CASequence {
             free += CAItems.points(t);
         }
         if (free < over) return false;
-        Collections.sort(loose, new Comparator<Industry>() {
-            public int compare(Industry a, Industry b) { return Integer.compare(CAItems.tier(b.getAICoreId()), CAItems.tier(a.getAICoreId())); }
-        });
-        for (Industry i : loose) {
-            if (over <= 0) break;
+        if (!move) return true;
+        int[] pts = new int[loose.size()];
+        for (int j = 0; j < pts.length; j++) pts[j] = CAItems.points(CAItems.tier(loose.get(j).getAICoreId()));
+        while (over > 0) {
+            int at = pull(pts, over);
+            if (at < 0) break;
+            pts[at] = 0;
+            Industry i = loose.get(at);
             int t = CAItems.tier(i.getAICoreId());
             if (!CAItems.pullCore(w.m, i)) continue;
             CAStores.of(w.m).addCommodity(CAItems.CORES[t], 1f);
@@ -755,7 +823,7 @@ public class CASequence {
     /** The starter list of Sequence mode: a port, defenses and relays first, Megaport and Cryorevival as colonies grow. */
     static List<Step> starter() {
         List<Step> out = new ArrayList<Step>();
-        starter(out, "spaceport", 3); starter(out, "grounddefenses", 3); starter(out, "patrolhq", 3); starter(out, "waystation", 4);
+        starter(out, "spaceport", 0); starter(out, "grounddefenses", 0); starter(out, "patrolhq", 0); starter(out, "waystation", 4);
         starter(out, "orbitalstation", 4); starter(out, "heavybatteries", 5); starter(out, "megaport", 5); starter(out, "commerce", 5);
         starter(out, "cryorevival", 5);
         return out;

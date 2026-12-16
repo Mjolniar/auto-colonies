@@ -208,7 +208,8 @@ public class CAExpansion {
         if (why == null) {
             why = gateRoom(d, s);
             // 0.3.19.2: only the colony limit or Most colonies stops it: a weak colony may make room (Relocate weak colonies)
-            if (why != null) CAStep.run("relocation", () -> CARelocate.look(d, s, auto, money));
+            // 0.3.82.0: a short wait for an administrator isn't it (hardRoom)
+            if (why != null && hardRoom(d, s)) CAStep.run("relocation", () -> CARelocate.look(d, s, auto, money));
         }
         if (why != null) { status(why, 0f); return; }
         boolean home = war != null;
@@ -424,6 +425,16 @@ public class CAExpansion {
     }
 
     /** 0.3.19.2: the colony maximum and the colony limit, the last part of the gate (CARelocate may make room). */
+    /** 0.3.82.0: what stops the next colony lasts (Most colonies, hiring off, story mode's managed colonies): relocation may make room. */
+    static boolean hardRoom(CAData d, CASettings s) {
+        int max = CASettings.EXPAND_MAX[Math.max(0, Math.min(CASettings.EXPAND_MAX.length - 1, s.expandMax))];
+        if (max > 0 && colonies().size() + d.expandOrders().size() >= max) return true;
+        return (!s.expandAdmins() || storyFull(d)) && room(d, s).why != null;
+    }
+
+    /** 0.3.82.0: story mode with every managed colony in use: a new one would be on Advisor. */
+    static boolean storyFull(CAData d) { return CASync.on() && freeManaged(d) <= 0; }
+
     static String gateRoom(CAData d, CASettings s) {
         int max = CASettings.EXPAND_MAX[Math.max(0, Math.min(CASettings.EXPAND_MAX.length - 1, s.expandMax))];
         if (max > 0 && colonies().size() + d.expandOrders().size() >= max) return "At the colony maximum (" + max + ").";
@@ -584,6 +595,8 @@ public class CAExpansion {
         if (shortBy == 0) return r;
         r.hire = true;
         if (!s.expandAdmins()) r.why = "New colony needs an administrator. Hiring one for it is off.";
+        // 0.3.82.0: no hire past the game's number for a colony story mode wouldn't manage
+        else if (storyFull(d) && r.admins >= CAItems.adminMax()) r.why = "Every managed colony is in use.";
         return r;
     }
 
@@ -1387,12 +1400,12 @@ public class CAExpansion {
         Set<StarSystemAPI> out = new LinkedHashSet<StarSystemAPI>(x.mine.keySet());
         if (x.scope < 1) return out;
         if (x.scope >= MAX_SCOPE) { out.addAll(Global.getSector().getStarSystems()); return out; }   // 0.3.54.0
-        StarSystemAPI capSys = x.capital == null ? null : x.capital.getStarSystem();
+        org.lwjgl.util.vector.Vector2f capAt = x.capital == null ? null : x.capital.getLocationInHyperspace();   // 0.3.82.0: also an Arkship's on its way
         for (StarSystemAPI sys : Global.getSector().getStarSystems()) {
             if (out.contains(sys)) continue;
             boolean in = false;
             for (StarSystemAPI m : x.mine.keySet()) if (Misc.getDistanceLY(sys.getLocation(), m.getLocation()) <= NEAR_LY) { in = true; break; }
-            if (!in && x.scope >= 2 && capSys != null && Misc.getDistanceLY(sys.getLocation(), capSys.getLocation()) <= CAPITAL_LY) in = true;
+            if (!in && x.scope >= 2 && capAt != null && Misc.getDistanceLY(sys.getLocation(), capAt) <= CAPITAL_LY) in = true;
             if (in) out.add(sys);
         }
         return out;
