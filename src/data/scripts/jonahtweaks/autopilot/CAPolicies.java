@@ -192,7 +192,7 @@ public class CAPolicies {
                         boolean want = hpWant.contains(m);
                         if (want != on) {
                             Growth g = growth.get(m);
-                            boolean atMax = m.getSize() >= Misc.getMaxMarketSize(m);
+                            boolean atMax = m.getSize() >= CAArkship.maxSize(m);
                             String why = atMax ? "max size" : emergency ? "net income is negative" : CAMods.growthUnsafe(m) ? "Astral Ascension can't grow a colony without a planet past size 10"
                                     : g == null || g.points <= 0f ? "it adds no growth here"
                                     : g.speedup < s.hazardPayColonyShare * 0.8f ? "it would only speed growth up by " + pct(g.speedup) + ", under the " + pct(s.hazardPayColonyShare) + " setting"
@@ -364,7 +364,7 @@ public class CAPolicies {
         lastShare = uncapped ? Float.MAX_VALUE : net > 0f ? cap / net : s.hazardPayEmpireShare;
         List<Growth> cands = new ArrayList<Growth>();
         for (MarketAPI m : auto) {
-            if (CAHypershunt.is(m) || CAMods.growthUnsafe(m) || m.getSize() >= Misc.getMaxMarketSize(m)) continue;
+            if (CAHypershunt.is(m) || CAMods.growthUnsafe(m) || m.getSize() >= CAArkship.maxSize(m)) continue;
             if (CARogue.hazardPayBuiltIn(m)) continue;   // 0.3.2.1: Rogue Planets' Diamond Core gives its effect and holds the toggle off
             Growth g = growth(m);
             info.put(m, g);

@@ -339,7 +339,7 @@ public class CAWar {
     static MarketAPI source(MarketAPI target) {
         MarketAPI best = null; float bestDist = Float.MAX_VALUE;
         for (MarketAPI m : Misc.getPlayerMarkets(false)) {
-            if (!NexUtilsMarket.hasWorkingSpaceport(m) || m.getPrimaryEntity() == null || target.getPrimaryEntity() == null) continue;
+            if (!NexUtilsMarket.hasWorkingSpaceport(m) || m.getPrimaryEntity() == null || CAArkship.travelling(m) || target.getPrimaryEntity() == null) continue;
             float dist = Misc.getDistanceLY(m.getPrimaryEntity(), target.getPrimaryEntity());
             if (dist < bestDist) { bestDist = dist; best = m; }
         }
@@ -355,7 +355,7 @@ public class CAWar {
         MarketAPI best = null; float bestW = 0f;
         try {
             for (MarketAPI m : Misc.getPlayerMarkets(false)) {
-                if (!NexUtilsMarket.hasWorkingSpaceport(m) || m.getPrimaryEntity() == null) continue;
+                if (!NexUtilsMarket.hasWorkingSpaceport(m) || m.getPrimaryEntity() == null || CAArkship.travelling(m)) continue;
                 float w = InvasionFleetManager.getMarketWeightForInvasionSource(m, target.getLocationInHyperspace());
                 if (w > bestW) { bestW = w; best = m; }
             }

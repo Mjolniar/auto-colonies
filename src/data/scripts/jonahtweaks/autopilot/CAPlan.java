@@ -237,7 +237,7 @@ public class CAPlan {
     /** What buildOwn reads from the colony and the save. */
     static long planSig(MarketAPI m) {
         long h = CACache.mix(m.getSize(), com.fs.starfarer.api.util.Misc.getMaxIndustries(m));
-        h = CACache.mix(h, com.fs.starfarer.api.util.Misc.getMaxMarketSize(m));
+        h = CACache.mix(h, CAArkship.maxSize(m));
         h = CACache.mix(h, m.hasTag("aotd_hypershunt") ? 1 : 0);
         long conds = 0L;
         for (com.fs.starfarer.api.campaign.econ.MarketConditionAPI c : m.getConditions()) conds += CACache.spread(c.getId());
@@ -888,7 +888,7 @@ public class CAPlan {
         p.steps.addAll(done.steps);
         p.steps.add(new Step(Kind.BUILD, UNIFICATION, CAWorldPlanner.industryName(UNIFICATION)));
         p.steps.add(new Step(Kind.COND, w, CAWorldPlanner.name(w)));
-        if (CAWorldPlanner.slotsNeeded(m, p) > CAWorldPlanner.slotsAt(m, com.fs.starfarer.api.util.Misc.getMaxMarketSize(m))) return null;
+        if (CAWorldPlanner.slotsNeeded(m, p) > CAWorldPlanner.slotsAt(m, CAArkship.maxSize(m))) return null;
         if (stepDropped(m, p)) return null;   // a structure it needs is out of reach here (0.3.0.0 test fix)
         return p;
     }

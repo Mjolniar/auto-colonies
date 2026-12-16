@@ -75,6 +75,7 @@ public final class CAStationConvert {
 
     static Industry station(MarketAPI m) {
         Industry st = null;
+        if (CAArkship.is(m)) return null;   // 0.3.81.0: its station is the ship
         for (Industry ind : m.getIndustries()) if (CAPlan.stationTier(ind.getSpec()) > 0) st = ind;
         return st;
     }

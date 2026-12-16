@@ -512,6 +512,7 @@ public class CAMods {
         // 0.3.3.2: Mod Index batch 1 (CAIndexMods): JaydeePiracy, Scy Nation, CJY's Toy Box, AI-Retrofits
         LEFT.putAll(CAIndexMods.left());
         LEFT.putAll(CAModContent.left());   // 0.3.35.0: mod content coverage
+        LEFT.putAll(CAArkship.left());   // 0.3.81.0
     }
 
     /** Why Autopilot leaves this building to you, or null. */

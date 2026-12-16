@@ -387,7 +387,7 @@ public class CAWorldPlanner {
             p.steps.add(new CAPlan.Step(CAPlan.Kind.COND, w, name(w)));
             if (CAPlan.stepDropped(m, p)) continue;   // a structure it needs is out of reach here: dropped with the world that found it (0.3.0.0 test fix)
             // the world's industries, plus the colony's other industries, must fit the slots it can have at its max size
-            if (slotsNeeded(m, p) > slotsAt(m, Misc.getMaxMarketSize(m))) continue;
+            if (slotsNeeded(m, p) > slotsAt(m, CAArkship.maxSize(m))) continue;
             int open = 0;
             for (CAPlan.Step st : p.steps) if (!st.done(m)) open++;
             // a year of what the end conditions change (hazard on upkeep and growth, deposits), so a world that keeps or adds

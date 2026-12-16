@@ -216,7 +216,7 @@ public final class CAOwnWar {
         MarketAPI best = null; float bestDist = Float.MAX_VALUE;
         if (target.getPrimaryEntity() == null) return null;
         for (MarketAPI m : Misc.getPlayerMarkets(false)) {
-            if (m.getPrimaryEntity() == null || !spaceport(m)) continue;
+            if (m.getPrimaryEntity() == null || !spaceport(m) || CAArkship.travelling(m)) continue;
             float dist = Misc.getDistanceLY(m.getPrimaryEntity(), target.getPrimaryEntity());
             if (dist < bestDist) { bestDist = dist; best = m; }
         }

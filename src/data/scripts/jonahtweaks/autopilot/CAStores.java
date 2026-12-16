@@ -245,7 +245,7 @@ public class CAStores {
     /** 0.3.0.0 fix (C4 review 2): as above, on the route from this source key (routeKey; fromName is for the log). */
     public static boolean ship(CargoAPI from, SectorEntityToken fromEntity, String fromId, String fromName, MarketAPI to, String commodity,
                                SpecialItemData special, int qty, String why) {
-        if (from == null || to == null || qty <= 0) return false;
+        if (from == null || to == null || qty <= 0 || CAArkship.travelling(to)) return false;
         CASettings s = CAData.settings();
         float ly = ly(fromEntity, to.getPrimaryEntity());
         List<Shipment> load = route(fromId, fromName, to.getId());

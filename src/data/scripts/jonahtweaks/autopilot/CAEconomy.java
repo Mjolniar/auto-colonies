@@ -288,7 +288,7 @@ public final class CAEconomy {
         CAPolicies.Growth g = CAPolicies.growth(m);
         float rate = g.base + g.points;
         if (!(rate > 0f)) return -1f;
-        float need = CoreImmigrationPluginImpl.getWeightForMarketSizeStatic(Misc.getMaxMarketSize(m)) - m.getPopulation().getWeightValue();
+        float need = CoreImmigrationPluginImpl.getWeightForMarketSizeStatic(CAArkship.maxSize(m)) - m.getPopulation().getWeightValue();
         return Math.max(0f, need) / rate;
     }
 
@@ -302,7 +302,7 @@ public final class CAEconomy {
     static float hazardPayScale(MarketAPI m) {
         try {
             if (m == null || CABudget.legacy(CAData.settings())) return 0f;
-            if (m.getSize() >= Misc.getMaxMarketSize(m) || CAHypershunt.is(m) || CAMods.growthUnsafe(m)) return 0f;
+            if (m.getSize() >= CAArkship.maxSize(m) || CAHypershunt.is(m) || CAMods.growthUnsafe(m)) return 0f;
             return hazardPayOverHorizon(1f, monthsToMaxSize(m), CAHorizon.months());
         } catch (Throwable t) { return 0f; }
     }

@@ -75,7 +75,7 @@ public class CAStability {
         if (growsWithSize && delta < 0f) {
             int size = m.getSize();
             boolean maxed = false;
-            try { maxed = size >= Misc.getMaxMarketSize(m); } catch (Throwable ignored) { }
+            try { maxed = size >= CAArkship.maxSize(m); } catch (Throwable ignored) { }
             if (size > 0 && !maxed) extra = -delta / size;   // a cost of k per size costs k more at the next size
         }
         return decide(m, now(m), delta, extra, why);

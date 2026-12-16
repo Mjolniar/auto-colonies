@@ -161,6 +161,8 @@ public class CACompat {
         ENTRIES.add(new Entry(CAIndexMods.TAHLAN, "Tahlan Shipworks", "1.4", NONE, a(CAIndexMods.KASSADARI), NONE, NONE, null));
         ENTRIES.add(new Entry(CAIndexMods.GLADIATOR, "Gladiator Society", "1.6.8", NONE, a(CAIndexMods.GULF), NONE, NONE, null));
         ENTRIES.add(new Entry(CAIndexMods.SCY, "Scy Nation", "1.11.1", a(CAIndexMods.SCY_INCOM), NONE, NONE, NONE, null));
+        ENTRIES.add(new Entry(CAArkship.MOD, "Arthr's Ships n Shit", "0.100-dev", a(CAArkship.BASE, CAArkship.MINING, CAArkship.UPGRADES[0], CAArkship.UPGRADES[1], CAArkship.UPGRADES[2]),
+                a(CAArkship.CONDITION, CAArkship.THREAT), NONE, NONE, null));   // 0.3.81.0
         ENTRIES.add(new Entry(CAIndexMods.RETROFITS, "AI-Retrofits", "0.10.1", a(CAIndexMods.RETROFITS_PURGE), NONE, NONE, NONE, null));
     }
 

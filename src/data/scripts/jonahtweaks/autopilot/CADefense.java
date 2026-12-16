@@ -106,6 +106,7 @@ public class CADefense {
 
     /** A defense fleet of yours is on its way to or at the colony's system. 0.3.0.9: yours only (requested by you, or of your faction). */
     static boolean defenseUnderWay(MarketAPI m) {
+        if (m.getStarSystem() == null) return false;   // 0.3.81.0: an Arkship on its way
         for (IntelInfoPlugin i : Global.getSector().getIntelManager().getIntel(DefenseFleetIntel.class)) {
             DefenseFleetIntel d = (DefenseFleetIntel) i;
             if (d.isEnded() || d.isEnding() || d.getTarget() == null || d.getTarget().getStarSystem() != m.getStarSystem()) continue;

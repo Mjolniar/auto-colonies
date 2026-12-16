@@ -3,6 +3,7 @@
 - [Adversary](https://fractalsoftworks.com/forum/index.php?topic=25821.0)
 - [AI-Retrofits](https://fractalsoftworks.com/forum/index.php?topic=22261.0)
 - [Arma Armatura](https://fractalsoftworks.com/forum/index.php?topic=18751.0)
+- [Arthr's Ships n' Shit](https://discord.com/channels/187635036525166592/1360395622280200344)
 - [Ashes of the Domain (Vaults of Knowledge, Theory of Toolbox)](https://fractalsoftworks.com/forum/index.php?topic=26307.0)
 - [Astral Ascension](https://fractalsoftworks.com/forum/index.php?topic=28273.0)
 - [Astral Ascension Renewed](https://fractalsoftworks.com/forum/index.php?topic=36167.0)

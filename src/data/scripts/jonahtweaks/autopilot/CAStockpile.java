@@ -309,7 +309,7 @@ public class CAStockpile {
         List<MarketAPI> out = new ArrayList<MarketAPI>();
         for (MarketAPI m : CAItems.autoMarkets()) {
             try {
-                if (CAHypershunt.is(m) || CASiege.held(m) || !m.isUseStockpilesForShortages() || localResources(m) == null) continue;
+                if (CAHypershunt.is(m) || CASiege.held(m) || CAArkship.travelling(m) || !m.isUseStockpilesForShortages() || localResources(m) == null) continue;
                 out.add(m);
             } catch (Throwable ignored) { }
         }

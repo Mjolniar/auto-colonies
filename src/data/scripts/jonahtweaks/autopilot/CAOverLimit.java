@@ -318,7 +318,7 @@ public class CAOverLimit {
         if (CALog.once(key + ":cause")) CALog.quiet(m.getName() + ": over the industry limit: " + cause(m, used, max));
         String over = used + " industries on " + max + " slots";
         int size = m.getSize();
-        boolean growsSoon = size < Misc.getMaxMarketSize(m) && Misc.getMarketSizeProgress(m) >= GROWS_SOON;
+        boolean growsSoon = size < CAArkship.maxSize(m) && Misc.getMarketSizeProgress(m) >= GROWS_SOON;
         int maxNext = max + PopulationAndInfrastructure.getMaxIndustries(size + 1) - PopulationAndInfrastructure.getMaxIndustries(size);
         Long last = d.overLimitAt().get(m.getId() + ":overlimit");
         float since = last == null ? -1f : Global.getSector().getClock().getElapsedDaysSince(last);

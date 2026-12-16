@@ -462,7 +462,7 @@ public class CARogue {
         f.portPenalty = portPenalty(m);
         try { f.gathering = Global.getSector().getPlayerFaction().getProduction().getGatheringPoint() == m; } catch (Throwable ignored) { }
         f.defense = (present(m, "grounddefenses") ? 1f : 0f) + (present(m, BATTERIES) ? 2f : 0f) + (present(m, "planetaryshield") ? 2f : 0f);
-        try { f.maxSize = m.getSize() >= Misc.getMaxMarketSize(m); } catch (Throwable ignored) { }
+        try { f.maxSize = m.getSize() >= CAArkship.maxSize(m); } catch (Throwable ignored) { }
         try {
             for (Industry ind : m.getIndustries()) {
                 if (ind.getAICoreId() != null) f.cores = true;

@@ -1,5 +1,14 @@
 # Patch notes
 
+## 0.3.81.0 - 2026-12-15
+
+- Arthr's Ships n' Shit: Added support for Arkship colonies. Suggested by lchronosl.
+- Arkships: Nothing is built, shipped or placed at an Arkship while it travels between systems. Its plans go on when it arrives.
+- Arkships: They get no station steps, station conversion or terraforming, and they are never abandoned.
+- Arkships: Their size limit is the hull's, so hazard pay and growth are not bought at it.
+- Arkships: Their Orbital Mining and Defence Installations are left to you. A step or a queue on the Sequence page builds them.
+- Sequence: A siege does not write its waiting steps to starsector.log.
+
 ## 0.3.80.0 - 2026-12-15
 
 - Sequence: Added a Sequence page to the Autopilot panel, with a button in its top row. Suggested by Darth Gravitas.

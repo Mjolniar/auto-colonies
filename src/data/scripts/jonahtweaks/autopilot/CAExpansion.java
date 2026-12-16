@@ -640,7 +640,7 @@ public class CAExpansion {
 
     static void crewCost(ExpansionCost c, PlanetAPI planet) {
         c.method = CREW; c.fp = 0f;
-        c.from = crewSource(planet, colonies());
+        c.from = crewSource(planet, CAArkship.settled(colonies()));
         c.ly = c.from == null ? 0f : Misc.getDistanceLY(c.from.getPrimaryEntity(), planet);
         c.price = crewCost(c.ly, goods());
         c.days = crewDays(c.ly);
@@ -1139,7 +1139,7 @@ public class CAExpansion {
      */
     static Ctx ctx(CAData d, CASettings s, boolean full) {
         Ctx x = new Ctx();
-        x.colonies.addAll(colonies());
+        x.colonies.addAll(CAArkship.settled(colonies()));
         for (MarketAPI m : x.colonies) {
             StarSystemAPI sys = m.getStarSystem();
             if (sys == null) continue;

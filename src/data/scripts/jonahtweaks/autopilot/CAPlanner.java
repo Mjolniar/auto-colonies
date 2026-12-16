@@ -1244,7 +1244,7 @@ public class CAPlanner {
         r.d = d; r.s = s;
         r.now = CATime.now();
         r.today = CATime.today();
-        r.auto = auto != null ? auto : CASiege.free(CAItems.autoMarkets());
+        r.auto = auto != null ? auto : CAArkship.settled(CASiege.free(CAItems.autoMarkets()));
         r.rich = CASurplus.rich(s);
         r.monthEnd = monthEnding();
         passDay = r.today;   // review: the readers outside the planner count an idle-wait colony's answer on the day of its look (idleNow)
@@ -1258,7 +1258,7 @@ public class CAPlanner {
     static void lookColony(Run r, MarketAPI m) {
         CAData d = r.d; CASettings s = r.s; float now = r.now; int today = r.today; boolean rich = r.rich;
         List<CAAction> all = r.all; Set<String> managed = r.managed;
-        if (m == null || !m.isPlayerOwned()) return;   // lost since the pass began
+        if (m == null || !m.isPlayerOwned() || CAArkship.travelling(m)) return;   // lost since the pass began; 0.3.81.0: an Arkship on its way
         {
             String id = m.getId();
             try {   // one colony's failure never skips the rest

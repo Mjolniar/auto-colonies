@@ -44,7 +44,7 @@ public class CALogistics {
     // ---------------- hubs ----------------
 
     static boolean access(MarketAPI m) {
-        if (m == null) return false;
+        if (m == null || CAArkship.travelling(m)) return false;
         try {
             if (m.getFaction() != null && m.getFaction().isHostileTo(Factions.PLAYER)) return false;
             return Misc.playerHasStorageAccess(m) && Misc.getStorageCargo(m) != null;
@@ -205,7 +205,7 @@ public class CALogistics {
         if (want <= 0) return;
         float price = Global.getSettings().getCommoditySpec("parts").getBasePrice() * CAFloors.setting("stockpileCostMult", 1f);
         for (MarketAPI m : Misc.getPlayerMarkets(false)) {
-            if (want <= 0 || m == cap) continue;
+            if (want <= 0 || m == cap || CAArkship.is(m)) continue;
             if (d.colony(m.getId()).mode == CAData.Mode.OFF) continue;   // 0.3.9.1 (K L7): an Off colony is left alone
             CargoAPI local = CAFloors.localCargo(m);
             float ly = CAStores.ly(m, cap), fee = CABudget.fee(s, CAStores.baseFee(ly));

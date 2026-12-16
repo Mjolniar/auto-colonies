@@ -106,8 +106,8 @@ public class CAOddisz {
     public static boolean apply(MarketAPI m, String id, CAEngine.Pick p, Map<String, Integer> deficit) {
         int t = tier(id), size = m.getSize();
         if (t < 0) return false;
-        if (size >= Misc.getMaxMarketSize(m)) {
-            p.lines.add("Cloning: already at its size limit (" + Misc.getMaxMarketSize(m) + "), so faster growth is worth nothing here");
+        if (size >= CAArkship.maxSize(m)) {
+            p.lines.add("Cloning: already at its size limit (" + CAArkship.maxSize(m) + "), so faster growth is worth nothing here");
             return false;
         }
         int was = p.upgrade && p.existing != null ? tier(p.existing.getId()) : -1;

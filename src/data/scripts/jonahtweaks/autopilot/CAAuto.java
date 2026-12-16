@@ -145,7 +145,7 @@ public class CAAuto {
         final List<MarketAPI> managed = new ArrayList<MarketAPI>();   // every colony not Off, for the Nexerelin and Floating City steps
         CAStep.guard("colony lists", () -> {
             allAuto.addAll(CAItems.autoMarkets());
-            auto.addAll(CASiege.free(allAuto));   // colonies under siege are left as they are
+            auto.addAll(CAArkship.settled(CASiege.free(allAuto)));   // colonies under siege are left as they are; 0.3.81.0: and an Arkship on its way
             for (MarketAPI m : Misc.getPlayerMarkets(false)) if (d.colony(m.getId()).mode != CAData.Mode.OFF) managed.add(m);
         });
         // more industries than slots (-5 stability), and colonies at 0 stability, sieges included (0.2.42.2). 0.3.0.0 (A1, 07 H3):

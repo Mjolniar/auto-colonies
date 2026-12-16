@@ -114,7 +114,7 @@ public class CATerraform {
         final CASettings s = d.settings;
         final Sweep w = new Sweep();
         List<Runnable> parts = new ArrayList<Runnable>();
-        for (final MarketAPI m : markets) parts.add(() -> {
+        for (final MarketAPI m : markets) if (!CAArkship.is(m)) parts.add(() -> {
             if (w.failed) return;
             try { CAMemo.scope(() -> look(m, d, s, w.cands)); }
             catch (Throwable t) { w.failed = true; CAStep.warn("terraforming planner", "terraforming planner failed at " + m.getName(), t); }

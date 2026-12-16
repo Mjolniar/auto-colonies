@@ -123,7 +123,7 @@ public class CASequence {
 
     /** Colony id -> building id -> the reason of its last look. Not saved; CAReset clears it. */
     static final Map<String, Map<String, String>> WHY = new HashMap<String, Map<String, String>>();
-    static final String UNDER_WAY = "under way", WAITS = "next", WAITING = "waiting", AFTER = "after";
+    static final String UNDER_WAY = "under way", WAITS = "next", WAITING = "waiting", AFTER = "after", SIEGE = "under siege";
     /** Colony id -> why a core a step wants isn't in yet, from the last placement. Not saved. */
     static final Map<String, String> CORE_WHY = new HashMap<String, String>();
 
@@ -190,7 +190,7 @@ public class CASequence {
         StringBuilder x = new StringBuilder();
         for (Map.Entry<String, String> e : now.entrySet()) {
             String r = e.getValue();
-            if (waits(r) || UNDER_WAY.equals(r) || old != null && r.equals(old.get(e.getKey()))) continue;
+            if (waits(r) || UNDER_WAY.equals(r) || SIEGE.equals(r) || old != null && r.equals(old.get(e.getKey()))) continue;
             x.append(x.length() > 0 ? ", " : "").append(e.getKey()).append(" (").append(r).append(")");
         }
         if (x.length() > 0) CADiagnostics.LOG.info(CADiagnostics.TAG + m.getName() + ": sequence steps that can't be built now: " + x);
@@ -206,7 +206,7 @@ public class CASequence {
     private static void add(List<CAAction> out, MarketAPI m, CAData.Colony c, CASettings s, String id, long added, int order, boolean queue,
                             boolean siege, Set<String> seen, Map<String, String> why) {
         if (id == null || why.containsKey(id)) return;
-        if (siege) { why.put(id, "under siege"); return; }
+        if (siege) { why.put(id, SIEGE); return; }
         if (out.size() >= OFFERS) { why.put(id, AFTER + " the ones before it"); return; }
         Object r;
         try { r = resolve(m, c, id, added, queue); }
@@ -509,7 +509,7 @@ public class CASequence {
         List<Want> wants = new ArrayList<Want>();
         for (MarketAPI m : com.fs.starfarer.api.util.Misc.getPlayerMarkets(false)) {
             CAData.Colony c = d.colony(m.getId());
-            if (frozen.contains(m) || !runs(s, c) || CARogue.noCores(m)) continue;
+            if (frozen.contains(m) || CAArkship.travelling(m) || !runs(s, c) || CARogue.noCores(m)) continue;
             String goal = goal(c);
             for (Industry ind : m.getIndustries()) {
                 int n = 0, want = NO_CORE;
@@ -605,7 +605,7 @@ public class CASequence {
         List<MarketAPI> out = new ArrayList<MarketAPI>(auto);
         for (MarketAPI m : com.fs.starfarer.api.util.Misc.getPlayerMarkets(false)) {
             CAData.Colony c = d.colony(m.getId());
-            if (c.mode == CAData.Mode.APPROVE && runs(d.settings, c) && !CASiege.held(m) && !out.contains(m)) out.add(m);
+            if (c.mode == CAData.Mode.APPROVE && runs(d.settings, c) && !CAArkship.travelling(m) && !CASiege.held(m) && !out.contains(m)) out.add(m);
         }
         return out;
     }

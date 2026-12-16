@@ -863,7 +863,7 @@ public class CAResearch {
     static float growthValue(boolean waterOnly, float hazardCut) {
         float v = 0f;
         for (MarketAPI m : Misc.getPlayerMarkets(false)) {
-            if (m.getSize() >= Misc.getMaxMarketSize(m)) continue;   // a colony at max size doesn't need it
+            if (m.getSize() >= CAArkship.maxSize(m)) continue;   // a colony at max size doesn't need it
             if (waterOnly && (m.getPlanetEntity() == null || !com.fs.starfarer.api.impl.campaign.econ.impl.Farming.AQUA_PLANETS.contains(m.getPlanetEntity().getTypeId()))) continue;
             float w6 = CAEngine.goalWeights(CAData.get().colony(m.getId()).profile)[6];
             v += hazardCut * 10f * w6 / 2f;   // as CAConditions.value counts a condition's hazard against growth

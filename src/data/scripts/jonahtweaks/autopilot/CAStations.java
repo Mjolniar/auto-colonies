@@ -37,7 +37,7 @@ public class CAStations {
     /** The colony's station steps, put in front of its own plan (CAPlan.build). */
     public static List<CAPlan.Step> stepsFor(MarketAPI m) {
         List<CAPlan.Step> out = new ArrayList<CAPlan.Step>();
-        if (m == null || CAData.settings().noStationPlan || CAEngine.isOutpost(m) || CAHypershunt.is(m) || m.hasTag("market_no_industries_allowed")) return out;
+        if (m == null || CAData.settings().noStationPlan || CAEngine.isOutpost(m) || CAHypershunt.is(m) || CAArkship.is(m) || m.hasTag("market_no_industries_allowed")) return out;
         if (CAData.get().colony(m.getId()).buildout) return out;   // a fast buildout makes money first
         int size = m.getSize();
         if (size < 4 && m.getDaysInExistence() < YOUNG_DAYS) return out;

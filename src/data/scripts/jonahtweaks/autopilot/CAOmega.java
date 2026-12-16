@@ -148,7 +148,7 @@ public class CAOmega {
         if (NO_X2.contains(id)) return null;   // 0.3.79.2
         float gross = Math.max(0f, m.getGrossIncome());
         if (id.equals("population") || id.equals("aotd_capital_complex")) {
-            if (m.getSize() >= Misc.getMaxMarketSize(m)) return null;
+            if (m.getSize() >= CAArkship.maxSize(m)) return null;
             fx[6] += 2f; why[0] = "growth x2";
         } else if (id.equals("spaceport") || id.equals("megaport")) {
             fx[0] += delivered(1000, "crew"); why[0] = "1,000 crew a month into storage";

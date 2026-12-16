@@ -102,7 +102,7 @@ public final class CAVulpoids {
         if (id.equals(TRADERS)) return percentWorth(gross, 25f, has ? percents(m) - 25f : percents(m));
         if (id.equals(CELEBS)) {
             float v = percentWorth(gross, 10f, has ? percents(m) - 10f : percents(m));
-            if (size < com.fs.starfarer.api.util.Misc.getMaxMarketSize(m)) {
+            if (size < CAArkship.maxSize(m)) {
                 CAPolicies.Growth g = CAPolicies.growth(m);
                 float own = g == null ? 0f : g.base;
                 v += w[6] * CAOddisz.growthFx(5f * size, has ? own - 5f * size : own);

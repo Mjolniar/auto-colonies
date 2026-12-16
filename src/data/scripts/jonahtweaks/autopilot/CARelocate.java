@@ -208,6 +208,7 @@ public final class CARelocate {
         if (capital != null && capital.getId().equals(m.getId())) return "it's the capital";
         CAData.Colony c = d.colony(m.getId());
         if (c.mode != CAData.Mode.AUTO) return "it's not on Auto";
+        if (CAArkship.is(m)) return "it's an Arkship";   // 0.3.81.0
         if (c.noAbandon) return "you set it to Never abandon";   // 0.3.34.0
         if (CASequence.queues(c)) return "you queued a building there";   // 0.3.80.0
         // 0.3.38.0: a colony over the game's own abandon size (a mod raised it) goes only on Ask first, never on Auto
@@ -389,7 +390,7 @@ public final class CARelocate {
         MarketAPI cap = CACapital.capital();
         if (cap != null && cap != m && cap.isPlayerOwned()) return cap;
         MarketAPI best = null;
-        for (MarketAPI o : CAExpansion.colonies()) if (o != m && (best == null || o.getSize() > best.getSize())) best = o;
+        for (MarketAPI o : CAArkship.settled(CAExpansion.colonies())) if (o != m && (best == null || o.getSize() > best.getSize())) best = o;
         return best;
     }
 
