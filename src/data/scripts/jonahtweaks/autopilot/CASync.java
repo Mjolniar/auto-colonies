@@ -455,6 +455,19 @@ public class CASync {
         return null;
     }
 
+    /** 0.3.82.1, pure: how many a "five at once" button buys: up to five of what the bandwidth and the room allow. */
+    static int buys(int free, int cost, int room) { return Math.max(0, Math.min(Math.min(5, room), cost <= 0 ? 5 : Math.max(0, free) / cost)); }
+
+    public static int coloniesNow() { return buys(free(), colonyCost(), CASyncCatalog.MAX_COLONIES - extraColonies()); }
+
+    public static int seatsNow() { return buys(free(), seatCost(), Math.min(CASyncCatalog.MAX_SEATS - extraSeats(), managedCap() - seats())); }
+
+    /** Up to five of one purchase; what stopped it only when none went through. */
+    static String five(java.util.function.Supplier<String> one) {
+        for (int i = 0; i < 5; i++) { String err = one.get(); if (err != null) return i == 0 ? err : null; }
+        return null;
+    }
+
     public static String removeColony() {
         if (extraColonies() <= 0) return "There are no bought colonies to remove.";
         dropColony();   // 0.3.10.3: its bandwidth back
@@ -1474,8 +1487,10 @@ public class CASync {
         String err = null;
         if (rest.startsWith("tick:")) err = toggle(rest.substring(5));
         else if (rest.equals("col+")) err = addColony();
+        else if (rest.equals("col+5")) err = five(CASync::addColony);   // 0.3.82.1
         else if (rest.equals("col-")) err = removeColony();
         else if (rest.equals("seat+")) err = addSeat();   // 0.3.8.0
+        else if (rest.equals("seat+5")) err = five(CASync::addSeat);   // 0.3.82.1
         else if (rest.equals("seat-")) err = removeSeat();
         else if (rest.startsWith("feed:")) {
             int[] h = onHand();

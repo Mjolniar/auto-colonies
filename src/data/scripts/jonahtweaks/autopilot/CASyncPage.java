@@ -48,6 +48,16 @@ public class CASyncPage {
         CALog.endRow(t, first);
     }
 
+    /** 0.3.82.1: +1, up to five at once (n of them now) and -1, in one row of the column. */
+    static void countRow(TooltipMakerAPI t, String key, int n, boolean any, float w) {
+        float bw = Math.min(120f, (w - 12f) / 3f);
+        ButtonAPI one = button(t, "+1 colony", key + "+", n > 0, bw, 4f);
+        ButtonAPI five = button(t, "+" + (n > 1 ? n : 5) + " colonies", key + "+5", n > 1, bw, 0f);
+        sameRow(t, one, five, 6f);
+        ButtonAPI less = button(t, "-1 colony", key + "-", any, bw, 0f);
+        sameRow(t, one, less, 12f + bw);
+    }
+
     /** 0.3.71.0: one kind's feed buttons: one core, and up to five at once (n of them for +five). */
     static void feedRow(TooltipMakerAPI L, String key, String kind, int one, int five, int have, int n, float fw, float pad) {
         ButtonAPI a = button(L, feedLabel(key + "1", "1 " + kind + " (+" + one + ")", one), "feed:" + key + "1", have > 0, fw, pad);
@@ -135,19 +145,14 @@ public class CASyncPage {
             R.addPara("It's managing %s of %s colonies, and the next one costs %s bandwidth.", 6f, hl,
                     "" + CAStoryLimit.managed(), "" + CASync.managedCap(), "" + CASync.colonyCost());
             R.addPara("You hold %s colonies, and your colony limit is %s.", 3f, hl, "" + CAExpansion.colonies().size(), "" + CAStoryLimit.total());
-            ButtonAPI plus = button(R, "+1 colony", "col+", CASync.free() >= CASync.colonyCost() && CASync.extraColonies() < CASyncCatalog.MAX_COLONIES, 120f, 4f);
-            ButtonAPI minus = button(R, "-1 colony", "col-", CASync.extraColonies() > 0, 120f, 0f);
-            sameRow(R, plus, minus, 6f);
+            countRow(R, "col", CASync.coloniesNow(), CASync.extraColonies() > 0, colW);
         }
         // 0.3.8.0: the Autarch administrator's colonies
         if (CASync.has("autarchAdmin")) {
             R.addSectionHeading("Autarch administrator", Alignment.MID, 12f);
             R.addPara("It's governing %s of %s colonies, and the next one costs %s bandwidth.", 6f, hl,   // 0.3.19.4: current of total
                     "" + CAAutarchAdmin.count(), "" + CASync.seats(), "" + CASync.seatCost());
-            ButtonAPI plus = button(R, "+1 colony", "seat+", CASync.free() >= CASync.seatCost() && CASync.seats() < CASync.managedCap()
-                    && CASync.extraSeats() < CASyncCatalog.MAX_SEATS, 120f, 4f);
-            ButtonAPI minus = button(R, "-1 colony", "seat-", CASync.extraSeats() > 0, 120f, 0f);
-            sameRow(R, plus, minus, 6f);
+            countRow(R, "seat", CASync.seatsNow(), CASync.extraSeats() > 0, colW);
         }
 
         }

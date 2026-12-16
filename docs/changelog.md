@@ -1,5 +1,11 @@
 # Patch notes
 
+## 0.3.82.1 - 2026-12-15
+
+- Story mode: Managed colonies have no limit of 30. Each one past the first costs bandwidth, as before.
+- Autarch administrator: Its colonies have no limit of 30. It governs up to as many colonies as are managed.
+- Story page: Added a button that buys up to five colonies at once, for managed colonies and for the Autarch administrator.
+
 ## 0.3.82.0 - 2026-12-15
 
 - Sequence: Only with no steps and no queue acts like First.

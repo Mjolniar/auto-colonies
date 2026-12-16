@@ -23,15 +23,15 @@ public class CASyncCatalog {
     public static final int OMEGA_PP = 50;
     public static int BASE_PP = 10, ALPHA_PP = 10, BETA_PP = 3, GAMMA_PP = 1;   // 0.3.7.4: the core's own 10, down from 20
     /**
-     * One more managed colony (Approve or Auto) past the first; at most MAX_COLONIES bought (30 in all with the first).
+     * One more managed colony (Approve or Auto) past the first; at most MAX_COLONIES bought (0.3.82.1: 999, was 29; bandwidth is what limits them).
      * 0.3.77.0: each costs the same (0.3.10.3 to 0.3.76.0: 3 more than the one before it).
      */
-    public static int COLONY_PP = 2, MAX_COLONIES = 29;
+    public static int COLONY_PP = 2, MAX_COLONIES = 999;
     /**
      * 0.3.8.0: one more colony the Autarch administrator governs, past the one its package gives ("autarchSeat" in "pp").
-     * 0.3.77.0: each costs the same (0.3.10.3 to 0.3.76.0: 5 more than the one before it), at most MAX_SEATS bought (30 in all).
+     * 0.3.77.0: each costs the same (0.3.10.3 to 0.3.76.0: 5 more than the one before it), at most MAX_SEATS bought (0.3.82.1: 999, was 29).
      */
-    public static int SEAT_PP = 10, MAX_SEATS = 29;
+    public static int SEAT_PP = 10, MAX_SEATS = 999;
     /** Breakdown: days it takes, and what it gives. Sale: days until a new core is placed. */
     public static int BREAKDOWN_DAYS = 365, BREAKDOWN_ALPHA = 3, BREAKDOWN_BETA = 2, RETURN_DAYS = 365;
     /** After a breakdown: at least RETURN_DAYS, then up to this many more, before salvage can hold one; then this chance per site. */
