@@ -107,7 +107,7 @@ ca_edicts,Senate edicts,Boolean,true,,Requires Industrial Evolution.,,,Advanced
 ,,,,,,,,
 ca_h_adv_people,People and diplomacy,Header,People and diplomacy,,,,,Advanced
 ca_admin,Administrator hiring,Boolean,true,,Administrators are hired for colonies without one.,,,Advanced
-ca_adminopt,Assign administrators optimally,Boolean,true,,Each administrator is assigned where their skills return the most.,,,Advanced
+ca_adminopt,Assign administrators optimally,Boolean,true,,Each administrator is assigned where their skills return the most. Specialists also get their skills and apprentices picked.,,,Advanced
 ca_ambfocus,"Among equal goals, first",Radio,Worst relations first,"Worst relations first, Strongest factions, Nearest neighbors, Priority list only",Ambassadors and agents serve these factions first among equal goals. Requires Industrial Evolution or Nexerelin.,,,Advanced
 ca_ambstop,Stop raising relations at,Radio,Cooperative,"Welcoming, Friendly, Cooperative, Never stop",Relations are raised no further than this level. Requires Industrial Evolution or Nexerelin.,,,Advanced
 ca_spyhire,Recruit agents,Boolean,true,,Agents are recruited automatically. Requires Nexerelin.,,,Advanced

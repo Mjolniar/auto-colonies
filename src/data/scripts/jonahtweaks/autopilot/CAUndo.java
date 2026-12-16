@@ -54,12 +54,15 @@ final class CAUndo {
      * what surplus terraforming added, or the reverse). An enabler (tectonic activity) may still be taken off once its deposit is in.
      */
     static boolean tfHeld(MarketAPI m, String cond, boolean add) {
-        return repeats(m, "tf", add, cond) || (!CATerraSim.ENABLERS.contains(cond) && undoes(m, "tf", add, cond));
+        return CASpecialists.undoes(m, cond, add) || repeats(m, "tf", add, cond) || (!CATerraSim.ENABLERS.contains(cond) && undoes(m, "tf", add, cond));
     }
 
     /** One starsector.log line a session for a held change. */
     static void held(MarketAPI m, String kind, boolean in, String target, String what) {
-        if (LOGGED.add(key(m.getId(), kind, in, target)))
+        if (!LOGGED.add(key(m.getId(), kind, in, target))) return;
+        if ("tf".equals(kind) && CASpecialists.undoes(m, target, in))   // 0.3.83.0
+            CADiagnostics.LOG.info(CADiagnostics.TAG + m.getName() + ": " + what + " is held. A skill of Administrator " + m.getAdmin().getNameString() + " would undo it.");
+        else
             CADiagnostics.LOG.info(CADiagnostics.TAG + m.getName() + ": " + what + " is held by the loop guard: Autopilot made this change or its opposite here within "
                     + Math.round(DAYS) + " days.");
     }

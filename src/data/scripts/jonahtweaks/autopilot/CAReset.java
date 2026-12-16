@@ -118,6 +118,7 @@ public class CAReset {
         failed += run("TASC", () -> { CATasc.availCache.clear(); CATasc.availDay = -1; CATasc.cache.clear(); CATasc.cacheDay.clear(); });
         failed += run("next-build card", () -> CANextCard.noStripLogged = false);   // 0.3.20.4: the no-room line, once a session
         failed += run("placement parts line", () -> CAItems.partLoggedDay = Integer.MIN_VALUE);   // 0.3.20.5: once a day
+        failed += run("specialists", CASpecialists::reset);   // 0.3.83.0
         failed += run("loop guard", CAUndo::reset);   // 0.3.22.0: the repeat watch and its log lines, per session
         failed += run("needs ledger", CANeeds::reset);   // 0.3.23.0
         failed += run("stalled restorations", CACommit::reset);   // 0.3.26.0

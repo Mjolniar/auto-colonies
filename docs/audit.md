@@ -11,6 +11,7 @@
 - Taking a building down is free. It takes down industries that lose money for 30 days, an industry over the limit, the building costing the most stability after 20 days at 0, endgame and capital swaps and structures it built. Locked and improved buildings, defenses, fleets and ship production stay.
 - Items and AI cores only come from Autopilot Storage, for a small fee, and replaced or removed ones go back there. Shipping between colonies costs 2,000 plus 300 a light-year, times the fee level, and takes 2 days plus a day a light-year.
 - Hiring an administrator costs its hiring cost and salary plus the fee, and they take 30 days to arrive. A move that would take a colony under the floor waits.
+- Specialists (JaydeeProficiencies) only use the skill points they've earned. Hypercognition uses up an Alpha Core from Autopilot Storage, and elite skills (they cost a story point) and Counternarrative Construction are left to you. It doesn't remove a skill that you picked.
 - Hazard pay, free port, story point improvements and Hegemony inspection orders (Resist only, with "Resist where defended") cost what the game charges, and story points are off unless you allow them.
 - Moving the production gathering point to the capital is free and on by default.
 - Storage logistics (off by default) and the capital's weekly gathering (on by default) ship Storage at non-hostile markets to a refit or sell hub for the shipment plus 1,000 a ship. Colony items and cores aren't shipped.

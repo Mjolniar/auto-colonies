@@ -30,6 +30,8 @@ public class CASimulator {
     public static class Effects {
         public Map<String, Integer> supply = new LinkedHashMap<String, Integer>(), demand = new LinkedHashMap<String, Integer>();
         public float stability, access, ground, fleet, quality, incomeMult, upkeepMult;
+        /** 0.3.83.0: hazard rating change, filled in for a skill only (measureSkill). */
+        public float hazard;
         public String error;
         /** 0.3.10.0: measured without the colony's conditions, since one of them failed on the probe and couldn't be named. */
         public boolean bare;
@@ -289,6 +291,7 @@ public class CASimulator {
      * (null when it worked), and the building is taken off the probe whatever happened.
      */
     static Effects attempt(MarketAPI colony, String industryId, boolean bare, Throwable[] err) {
+        if (industryId.startsWith(SKILL)) return attemptSkill(colony, industryId, bare, err);
         Effects e = new Effects();
         err[0] = null;
         MarketAPI p = null;
@@ -321,6 +324,71 @@ public class CASimulator {
             if (p != null) try { p.removeIndustry(industryId, null, false); } catch (Throwable ignored) { }   // even when it threw
         }
         return e;
+    }
+
+    static final String SKILL = "skill:";
+
+    /** 0.3.83.0: what an administrator's skill does at a colony with this one's size, conditions and vanilla buildings. Kept like a building's. */
+    static Effects measureSkill(MarketAPI colony, String skill) {
+        TreeSet<String> have = new TreeSet<String>();
+        for (Industry i : colony.getIndustries())
+            if (i.isFunctional() && i.getSpec().getSourceMod() == null) have.add(i.getId());
+        StringBuilder b = new StringBuilder(SKILL).append(skill);
+        for (String id : have) b.append('|').append(id);
+        return measure(colony, b.toString());
+    }
+
+    /** One try at a skill: the probe with the buildings named after it, read before and after its effects. what: SKILL + id + "|" + buildings. */
+    static Effects attemptSkill(MarketAPI colony, String what, boolean bare, Throwable[] err) {
+        Effects e = new Effects();
+        err[0] = null;
+        String[] parts = what.substring(SKILL.length()).split("\\|");
+        MarketAPI p = null;
+        List<com.fs.starfarer.api.characters.MarketSkillEffect> on = new ArrayList<com.fs.starfarer.api.characters.MarketSkillEffect>();
+        try {
+            p = probe(colony, bare);
+            for (int i = 1; i < parts.length; i++) p.addIndustry(parts[i]);
+            p.reapplyIndustries();
+            p.reapplyConditions();
+            float[] before = snapshot(p);
+            float hazard = p.getHazardValue();
+            Map<String, Integer> made = supply(p);
+            for (com.fs.starfarer.api.characters.SkillSpecAPI.SkillEffectSpecAPI ef : Global.getSettings().getSkillSpec(parts[0]).getEffectsAPI()) {
+                if (ef.getType() != com.fs.starfarer.api.characters.SkillEffectType.GOVERNED_OUTPOST) continue;
+                com.fs.starfarer.api.characters.MarketSkillEffect x = ef.getAsMarketEffect();
+                on.add(x);
+                x.apply(p, parts[0] + "_GO_" + (on.size() - 1), 1f);
+            }
+            p.reapplyIndustries();
+            p.reapplyConditions();
+            float[] after = snapshot(p);
+            for (Map.Entry<String, Integer> q : supply(p).entrySet()) {
+                int d = q.getValue() - (made.containsKey(q.getKey()) ? made.get(q.getKey()) : 0);
+                if (d != 0) e.supply.put(q.getKey(), d);
+            }
+            e.stability = after[0] - before[0]; e.access = after[1] - before[1]; e.ground = after[2] - before[2];
+            e.fleet = after[3] - before[3]; e.quality = after[4] - before[4]; e.incomeMult = after[5] - before[5];
+            e.upkeepMult = after[6] - before[6];   // the buildings are on both times
+            e.hazard = p.getHazardValue() - hazard;
+        } catch (Throwable t) {
+            err[0] = t;
+        } finally {
+            if (p != null) {
+                for (int i = 0; i < on.size(); i++) try { on.get(i).unapply(p, parts[0] + "_GO_" + i); } catch (Throwable ignored) { }
+                for (int i = 1; i < parts.length; i++) try { p.removeIndustry(parts[i], null, false); } catch (Throwable ignored) { }
+            }
+        }
+        return e;
+    }
+
+    /** Units made by every building of p, by commodity. */
+    static Map<String, Integer> supply(MarketAPI p) {
+        Map<String, Integer> n = new HashMap<String, Integer>();
+        for (Industry i : p.getIndustries()) for (MutableCommodityQuantity q : i.getAllSupply()) {
+            int u = q.getQuantity().getModifiedInt();
+            if (u > 0) n.put(q.getCommodityId(), u + (n.containsKey(q.getCommodityId()) ? n.get(q.getCommodityId()) : 0));
+        }
+        return n;
     }
 
     // 0.3.9.2 (J M1): the sector's lists the leak check compares, each read as a copy (empty when it can't be read)

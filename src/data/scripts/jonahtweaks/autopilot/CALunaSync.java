@@ -354,7 +354,7 @@ public final class CALunaSync {
 
         header("adv_people", "People and diplomacy");
         bool("admin", "Administrator hiring", "adminHiring", false, "Administrators are hired for colonies without one.");
-        bool("adminopt", "Assign administrators optimally", "adminOptimal", false, "Each administrator is assigned where their skills return the most.");
+        bool("adminopt", "Assign administrators optimally", "adminOptimal", false, "Each administrator is assigned where their skills return the most. Specialists also get their skills and apprentices picked.");
         radio("ambfocus", "Among equal goals, first", "ambassadorFocus", CASettings.FOCUS_NAMES, "Ambassadors and agents serve these factions first among equal goals. Requires Industrial Evolution or "
                 + "Nexerelin.");
         radio("ambstop", "Stop raising relations at", "ambassadorStopAt", CASettings.STOP_NAMES, "Relations are raised no further than this level. Requires Industrial Evolution or Nexerelin.");

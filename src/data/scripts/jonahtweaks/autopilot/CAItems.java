@@ -284,7 +284,7 @@ public class CAItems {
         boolean omega = CASync.has("omega");   // 0.3.6.0 story mode: Omega and IX cores
         if (omega && s.useAICores && !quiet && l.lap("Omega", CAOmega.run(d, s, markets))) return;   // Omega Core Everywhere / Astral Ascension Renewed (0.2.38.0)
         if (omega && s.useAICores && !quiet && l.lap("IX", CAPanopticon.run(d, s, markets))) return;   // Emergent Threats: IX Revival's Panopticon cores (0.2.39.3)
-        if (s.adminOptimal && l.lap("administrators", assignAdmin(d, markets) || moveAdmin(markets))) return;
+        if (s.adminOptimal && l.lap("administrators", CASpecialists.seat(d, markets) || assignAdmin(d, markets) || moveAdmin(markets))) return;
         if (s.adminHiring) l.lap("hiring", hireAdmin(d, s, markets));
         else if (adminsUncovered(d) > 0 && CALog.once("admin:need:off:" + adminsNeeded(d)))   // 0.3.0.0 (WS-D): not for an expedition's own administrator
             CALog.advise("Administrators: needed for " + limitText(adminsNeeded(d), expansionsComing(d)) + ". Administrator hiring: off. "
@@ -1287,7 +1287,7 @@ public class CAItems {
 
         // cores in any colony's Autopilot Storage: one at the colony goes straight in, one elsewhere is shipped there first (0.2.37.0)
         int[] have = new int[CORES.length];
-        for (int k = 0; k < CORES.length; k++) have[k] = Math.max(0, (int) CAStores.count(CORES[k]) - CASequence.wanted(k));   // 0.3.80.0: less what your steps still wait for
+        for (int k = 0; k < CORES.length; k++) have[k] = Math.max(0, (int) CAStores.count(CORES[k]) - CASequence.wanted(k) - CASpecialists.wanted(CORES[k], null));   // 0.3.80.0: less what your steps still wait for; 0.3.83.0: and a specialist's skill
         // 0.3.8.9: CASync.reserve is removed (it kept no cores since 0.3.7.5)
         if (s.alphaMode != 2 && makeRoom(slots, points, limit, have[0] > 0, s, none)) return true;
         CoreSlot bestTo = null, bestFrom = null;
@@ -1533,7 +1533,7 @@ public class CAItems {
         return Math.max(0f, m.getGrossIncome()) / Math.max(0.2f, mult);
     }
 
-    /** What p's skills add at m: Industrial Planning's +1 to every commodity the colony's industries make. Other mods' admin skills count as nothing. */
+    /** What p's skills add at m: Industrial Planning's +1 to every commodity the colony's industries make, and a specialist's skills (CASpecialists). Other mods' admin skills count as nothing. */
     static float skillWorth(MarketAPI m, PersonAPI p) {
         if (p == null || p.getStats() == null) return 0f;
         // Vulpoids' Profecto administrators: their own skill gives +1 stability and +20% accessibility (VulpoidBrain); they
@@ -1542,6 +1542,7 @@ public class CAItems {
         // 0.3.7.9: Hypercognition (AI administrators, the Autarch administrator): +1 stability and +10% accessibility
         if (p.getStats().getSkillLevel("hypercognition") > 0f) vulp += stabilityWorth(m, m.getStability().getModifiedValue(), 1f) + 0.1f * ACCESS_WORTH;
         if (p.getStats().getSkillLevel(CAAutarchSkill.ID) > 0f) vulp += autarchyWorth(m);   // 0.3.8.0
+        vulp += CASpecialists.worth(m, p);   // 0.3.83.0: Specialist Proficiencies
         if (p.getStats().getSkillLevel("industrial_planning") <= 0f) return vulp;
         return vulp + planningWorth(m);
     }
@@ -1595,10 +1596,15 @@ public class CAItems {
         return v;
     }
 
-    /** An administrator who has arrived (past the hiring delay) and governs nothing, or null. */
+    /** An administrator who has arrived (past the hiring delay) and governs nothing, or null. 0.3.83.0: a specialist only when there is no other. */
     static AdminData idleAdmin(CAData d) {
-        for (AdminData a : Global.getSector().getCharacterData().getAdmins()) if (arrived(d, a)) return a;   // 0.3.8.9: one test with assignAdmin
-        return null;
+        AdminData spec = null;
+        for (AdminData a : Global.getSector().getCharacterData().getAdmins()) {
+            if (!arrived(d, a)) continue;   // 0.3.8.9: one test with assignAdmin
+            if (!CASpecialists.guarded(a.getPerson())) return a;
+            if (spec == null) spec = a;
+        }
+        return spec;
     }
 
     /** 0.3.8.9: a hired administrator who governs nothing and has arrived (past the hiring delay): idleAdmin and assignAdmin. */
@@ -1656,6 +1662,7 @@ public class CAItems {
         try {
             bestM.setAdmin(bestA.getPerson());
             bestA.setMarket(bestM);
+            CASpecialists.seated(bestA.getPerson());
             CALog.forget("admin:idle:" + bestA.getPerson().getId());
             CALog.forget("admin:need");
             CALog.did(bestM.getName() + ": Administrator " + bestA.getPerson().getNameString() + " assigned. " + (need > 0 ? "Needed for " + limitText(need) + ". "
@@ -1684,6 +1691,7 @@ public class CAItems {
             AdminData a = adminAt(from);
             if (a == null || a.getPerson() == null || a.getPerson().isAICore()) continue;
             if (CARuins.restoring(from) && CARuins.historian(a.getPerson())) continue;   // 0.3.10.7: a restoration halts without them
+            if (CASpecialists.stays(from, a.getPerson())) continue;   // 0.3.83.0
             float own = CAStability.adminOwn(a.getPerson());
             if (!CAStability.canLose(from, CAStability.adminLeaves(own, penalty), null)) continue;
             float here = adminWorth(from, a.getPerson());
@@ -1700,6 +1708,7 @@ public class CAItems {
             from.setAdmin(Global.getSector().getPlayerPerson());
             bestM.setAdmin(bestA.getPerson());
             bestA.setMarket(bestM);
+            CASpecialists.seated(bestA.getPerson());
             CALog.did("Administrator " + bestA.getPerson().getNameString() + ": moved from " + from.getName() + " to " + bestM.getName() + " (+" + Misc.getDGSCredits(bestGain) + "/month).");
             return true;
         } catch (Throwable t) {

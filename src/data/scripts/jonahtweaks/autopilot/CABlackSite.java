@@ -159,9 +159,9 @@ public final class CABlackSite {
         }
     }
 
-    /** 0.3.78.0: a commodity in a colony's normal Storage. The cores sat there and no stage counted them. */
+    /** 0.3.78.0: a commodity in a colony's normal Storage. The cores sat there and no stage counted them. 0.3.83.0: or a colony item. */
     static int stored(MarketAPI m, String id) {
-        try { com.fs.starfarer.api.campaign.CargoAPI c = Misc.getStorageCargo(m); return c == null ? 0 : (int) c.getCommodityQuantity(id); }
+        try { return (int) CAStores.count(Misc.getStorageCargo(m), id); }
         catch (Throwable t) { return 0; }
     }
 
@@ -212,18 +212,22 @@ public final class CABlackSite {
 
     /** The first stage VoK lets start now with its credits, items and ships ready, or null. */
     @SuppressWarnings("unchecked")
-    // ---------------- 0.3.72.2: a stage's AI cores ----------------
+    // ---------------- 0.3.72.2: a stage's AI cores, 0.3.83.0: and colony items ----------------
     // Vaults of Knowledge takes a stage's other costs from your colonies' Research Facility tabs (BlackSiteProjectManager.marketId,
-    // "researchfacil"). Cores in Autopilot Storage were not counted, so a project with its cores on hand never started.
+    // "researchfacil"). Cores in Autopilot Storage were not counted, so a project with its cores on hand never started. Colony
+    // items (Shrouded Substrate) were not either until 0.3.83.0.
+
+    /** Pure (0.3.83.0): costs Autopilot moves into the tab. Ships, weapons and fighters are only taken from the tab. */
+    static boolean movable(String type) { return "COMMODITY".equals(type) || "ITEM".equals(type); }
 
     /**
-     * Stage.items and supply(): Vaults of Knowledge has everything (MET); the stage can start once the cores at the facility's
-     * colony are moved into the tab (READY); some are shipped first or are on their way (WAIT); your colonies don't hold them (NO).
+     * Stage.items and supply(): Vaults of Knowledge has everything (MET); the stage can start once what is at the facility's
+     * colony is moved into the tab (READY); some is shipped first or is on its way (WAIT); your colonies don't hold it (NO).
      */
     static final int MET = 2, READY = 1, WAIT = 0, NO = -1;
 
     /**
-     * Pure: one commodity a stage takes. {moved into the tab now from the facility colony's Autopilot Storage, shipped from
+     * Pure: one commodity or item a stage takes. {moved into the tab now from the facility colony's Autopilot Storage, shipped from
      * other colonies, 1 when the stage can start after the move}, or null when your colonies don't hold enough. What is on
      * its way counts, and nothing is moved in before all of it is at the facility's colony.
      */
@@ -236,20 +240,56 @@ public final class CABlackSite {
         return elsewhere >= rest ? new int[]{0, rest, 0} : null;
     }
 
-    /** How many of a commodity your colonies' Research Facility tabs hold: what Vaults of Knowledge counts. */
+    /** How many of a commodity or item your colonies' Research Facility tabs hold: what Vaults of Knowledge counts. */
     static int inTabs(String id) {
         float n = 0f;
         for (MarketAPI m : Misc.getPlayerMarkets(false)) {
             com.fs.starfarer.api.campaign.econ.SubmarketAPI sm = m.getSubmarket(CAResearch.SUBMARKET);
-            if (sm != null && sm.getCargo() != null) n += sm.getCargo().getCommodityQuantity(id);
+            if (sm != null && sm.getCargo() != null) n += CAStores.count(sm.getCargo(), id);
         }
         return (int) n;
     }
 
+    /** 0.3.83.0: n of a commodity or item out of a cargo, or into one. Vaults of Knowledge counts items with no data of their own, as CAStores.count does. */
+    static void take(com.fs.starfarer.api.campaign.CargoAPI c, String id, int n) {
+        if (CAStores.isCommodity(id)) c.removeCommodity(id, n);
+        else c.removeItems(com.fs.starfarer.api.campaign.CargoAPI.CargoItemType.SPECIAL, new com.fs.starfarer.api.campaign.SpecialItemData(id, null), n);
+    }
+
+    static String itemName(String id) {
+        try { return CAStores.isCommodity(id) ? Global.getSettings().getCommoditySpec(id).getName() : CAItems.name(id); } catch (Throwable t) { return id; }
+    }
+
+    static void put(com.fs.starfarer.api.campaign.CargoAPI c, String id, int n) {
+        if (CAStores.isCommodity(id)) c.addCommodity(id, n);
+        else c.addSpecial(new com.fs.starfarer.api.campaign.SpecialItemData(id, null), n);
+    }
+
     /**
-     * A stage's other costs. what 0: looks only. 1: moves the commodities at the facility's colony from its Autopilot Storage
-     * into the Research Facility tab. 2: also ships what other colonies' Autopilot Storage holds to that colony, for the fee
-     * and the days any shipment takes. Ships, weapons, fighters and colony items are yours to put in a Research Facility tab.
+     * 0.3.83.0: how many of an item the project selected at the Black Site still takes, past what the tabs hold: Exomatter
+     * Processing leaves them in Autopilot Storage (CAExomatter). 0 with no project selected or Special projects off.
+     */
+    @SuppressWarnings("unchecked")
+    static int reserved(String id) {
+        if (broken || CAData.settings().projectAsks != 0) return 0;
+        try {
+            Object mgr = mgr(), p = mgr == null ? null : CARefl.call(mgr, "getCurrentlyOnGoingProject");
+            if (p == null) return 0;
+            int n = 0;
+            for (Object st : stages(p)) {
+                if (done(st) || Boolean.TRUE.equals(CARefl.call(st, "isPaidForStage"))) continue;
+                Object l = CARefl.call(CARefl.call(st, "getSpec"), "getOtherCosts");
+                if (l instanceof List) for (Object o : (List<Object>) l)
+                    if (id.equals(CARefl.call(o, "getId")) && movable(String.valueOf(CARefl.call(o, "getCostType")))) n += Math.max(0, ((Number) CARefl.call(o, "getAmount")).intValue());
+            }
+            return Math.max(0, n - inTabs(id));
+        } catch (Throwable t) { return 0; }
+    }
+
+    /**
+     * A stage's other costs. what 0: looks only. 1: moves the commodities and items at the facility's colony from its Autopilot
+     * Storage and Storage into the Research Facility tab. 2: also ships what other colonies hold to that colony, for the fee
+     * and the days any shipment takes. Ships, weapons and fighters are yours to put in a Research Facility tab.
      * Nothing moves unless every cost is covered.
      */
     @SuppressWarnings("unchecked")
@@ -265,7 +305,7 @@ public final class CABlackSite {
             String id = String.valueOf(CARefl.call(o, "getId"));
             int amount = ((Number) CARefl.call(o, "getAmount")).intValue();
             if (amount <= 0) continue;
-            if (!"COMMODITY".equals(String.valueOf(type))) {
+            if (!movable(String.valueOf(type))) {
                 Object met = CARefl.invoke(CARefl.method(cls(CAProjects.MGR), "haveMetReqForItem", String.class, float.class, ((Enum<?>) type).getDeclaringClass()),
                         null, id, (float) amount, type);
                 if (!Boolean.TRUE.equals(met)) return NO;
@@ -286,9 +326,10 @@ public final class CABlackSite {
                 int n = plans.get(i)[0];
                 if (n <= 0) continue;
                 int[] from = split(n, (int) CAStores.count(CAStores.of(tab.getMarket()), ids.get(i)));
-                if (from[0] > 0) CAStores.of(tab.getMarket()).removeCommodity(ids.get(i), from[0]);
-                if (from[1] > 0) Misc.getStorageCargo(tab.getMarket()).removeCommodity(ids.get(i), from[1]);
-                tab.getCargo().addCommodity(ids.get(i), n);
+                if (from[0] > 0) take(CAStores.of(tab.getMarket()), ids.get(i), from[0]);
+                if (from[1] > 0) take(Misc.getStorageCargo(tab.getMarket()), ids.get(i), from[1]);
+                put(tab.getCargo(), ids.get(i), n);
+                CALog.quiet(tab.getMarket().getName() + ": " + n + " " + itemName(ids.get(i)) + " moved to the Research Facility tab for " + why);
             }
             return READY;
         }
@@ -296,19 +337,21 @@ public final class CABlackSite {
         return WAIT;
     }
 
-    /** Ships n of a commodity to the facility's colony from the other colonies' Autopilot Storage, the nearest first. */
+    /** Ships n of a commodity or item to the facility's colony from the other colonies' Autopilot Storage, the nearest first. */
     static void shipTo(MarketAPI to, String id, int n, String why) {
+        String com = CAStores.isCommodity(id) ? id : null;
+        com.fs.starfarer.api.campaign.SpecialItemData item = com != null ? null : new com.fs.starfarer.api.campaign.SpecialItemData(id, null);
         for (CAStores.Store st : CAStores.nearest(to)) {
             if (n <= 0) break;
             if (st.market == null || st.market.getId().equals(to.getId())) continue;
             int k = Math.min(n, (int) CAStores.count(st.cargo, id));
-            if (k > 0 && CAStores.ship(st.market, to, id, null, k, why)) n -= k;
+            if (k > 0 && CAStores.ship(st.market, to, com, item, k, why)) n -= k;
         }
         for (MarketAPI m : CAStores.byDistance(Misc.getPlayerMarkets(false), to)) {   // 0.3.78.0: then their normal Storage
             if (n <= 0) break;
             if (m == to || m.getPrimaryEntity() == null) continue;
             int k = Math.min(n, stored(m, id));
-            if (k > 0 && CAStores.ship(Misc.getStorageCargo(m), m.getPrimaryEntity(), m.getId(), m.getName() + "'s Storage", to, id, null, k, why)) n -= k;
+            if (k > 0 && CAStores.ship(Misc.getStorageCargo(m), m.getPrimaryEntity(), m.getId(), m.getName() + "'s Storage", to, com, item, k, why)) n -= k;
         }
     }
 
@@ -323,7 +366,7 @@ public final class CABlackSite {
             Object spec = CARefl.call(st, "getSpec");
             int items = MET;
             if (!Boolean.TRUE.equals(CARefl.call(st, "haveMetCriteriaToStartOrResumeStage"))) {
-                // 0.3.72.2: you have the credits and Autopilot Storage has the cores: they can be moved in
+                // 0.3.72.2: you have the credits and Autopilot Storage has the cores and items: they can be moved in
                 if (CABuild.credits() < ((Number) CARefl.call(spec, "getCreditCosts")).floatValue()) continue;
                 items = supply(st, 0, null);
                 if (items == NO) continue;
@@ -351,9 +394,18 @@ public final class CABlackSite {
         return n;
     }
 
-    /** 0.3.33.1: what the stages not done or paid take besides credits (Vaults of Knowledge's other costs), as "2 Paragon". */
+    /** Pure (0.3.83.0): the other costs and where they are taken from: "2 Alpha Core from ..., and 1 Radiant from a Research Facility tab". "" for none. */
+    static String costText(List<String> moved, List<String> tabOnly) {
+        String a = moved.isEmpty() ? "" : CAContracts.join(moved) + " from a Research Facility tab, Autopilot Storage or Storage";
+        String b = tabOnly.isEmpty() ? "" : CAContracts.join(tabOnly) + " from a Research Facility tab";
+        return a.isEmpty() ? b : b.isEmpty() ? a : a + ", and " + b;
+    }
+
+    static String costText(Object p) { return costText(otherCosts(p, true), otherCosts(p, false)); }
+
+    /** 0.3.33.1: what the stages not done or paid take besides credits (Vaults of Knowledge's other costs), as "2 Paragon". 0.3.83.0: the ones Autopilot moves, or the others. */
     @SuppressWarnings("unchecked")
-    static List<String> otherCosts(Object p) {
+    static List<String> otherCosts(Object p, boolean moved) {
         Map<String, Integer> n = new LinkedHashMap<String, Integer>();
         try {
             for (Object st : stages(p)) {
@@ -363,7 +415,7 @@ public final class CABlackSite {
                 for (Object o : (List<Object>) l) {
                     String type = String.valueOf(CARefl.call(o, "getCostType")), id = String.valueOf(CARefl.call(o, "getId"));
                     int amount = ((Number) CARefl.call(o, "getAmount")).intValue();
-                    if (amount <= 0) continue;
+                    if (amount <= 0 || movable(type) != moved) continue;
                     String name = id;
                     try {
                         if ("SHIP".equals(type)) name = Global.getSettings().getHullSpec(id).getHullName();
@@ -454,13 +506,12 @@ public final class CABlackSite {
             Stage st = nextStage(p);
             if (st == null) {
                 if (CALog.once("bsproj:wait:" + id)) {
-                    List<String> other = otherCosts(p);
+                    String other = costText(p);
                     CADiagnostics.LOG.info(CADiagnostics.TAG + "special project " + projectName(p) + " waits: no stage can start. Its stages take credits"
-                            + (other.isEmpty() ? "" : " and " + CAContracts.join(other) + ", from a Research Facility tab or Autopilot Storage"));
+                            + (other.isEmpty() ? "" : ", " + other));
                 }
                 continue;
             }
-            if (st.items == WAIT && !autoStart(s.researchMode)) continue;   // 0.3.72.2: proposed once its cores are at the facility's colony
             List<String> unmade = new ArrayList<String>(), shortGoods = new ArrayList<String>();
             for (Map.Entry<String, Integer> e : st.goods.entrySet()) {
                 CANeeds.Good g = CANeeds.get().get(e.getKey());
@@ -499,18 +550,24 @@ public final class CABlackSite {
         d.add("The Black Site at " + site.getName() + " will start " + name + ", which has " + count + (count == 1 ? " stage" : " stages") + ".");
         d.add("Stage " + st.index + " costs " + Misc.getDGSCredits(st.credits) + " now" + (st.goods.isEmpty() ? "." : ", then " + goodsText(st.goods) + " a month from your exports until it's done."));
         if (later > 0f) d.add("The other stages cost " + Misc.getDGSCredits(later) + " in all, paid as each one starts, and each one starts once the last is done.");
-        List<String> other = otherCosts(p);   // 0.3.33.1: Vaults of Knowledge takes these from your colonies' storage as each stage starts
-        if (!other.isEmpty()) d.add("The stages also take " + CAContracts.join(other) + " from your Research Facility tab or Autopilot Storage, each part as its stage starts.");
+        String other = costText(p);   // 0.3.33.1: Vaults of Knowledge takes these from your colonies' storage as each stage starts
+        if (!other.isEmpty()) d.add("The stages also take " + other + ". Each part is taken as its stage starts.");
+        if (st.items == WAIT) d.add("What stage " + st.index + " takes is shipped to the Research Facility first.");   // 0.3.83.0
         List<String> r = rewards(p);
         if (!r.isEmpty()) d.add("When it's done you get " + CAContracts.join(r) + ".");
         if (!shortGoods.isEmpty()) d.add(CAContracts.join(shortGoods) + (shortGoods.size() == 1 ? " is" : " are") + " short at your colonies, so it'll go slower until there's more of it.");
         d.add("If you reject it, it won't be offered again for " + CAApprovals.holdText("project") + ".");
         CAApprovals.dropLive("project:", "project:" + id);
-        CAApprovals.offer("project:" + id, "project", site, "Start the " + name + " special project", st.credits, 0f, null, () -> start(id), d.toArray(new String[0]));
+        CAApprovals.offer("project:" + id, "project", site, "Start the " + name + " special project", st.credits, 0f, null, () -> start(id, true), d.toArray(new String[0]));
     }
 
-    /** The approval: the project, then its first stage that can start. */
-    static String start(String id) {
+    static String start(String id) { return start(id, false); }
+
+    /**
+     * The approval, or Research on Auto: the project, then its first stage that can start. 0.3.83.0: one you approved whose
+     * items are shipped first is selected now, and next() starts its stage once they are at the facility.
+     */
+    static String start(String id, boolean approved) {
         try {
             Object mgr = mgr();
             MarketAPI site = blackSite();
@@ -521,8 +578,14 @@ public final class CABlackSite {
             if (p == null) return "That project is gone";
             Stage st = nextStage(p);
             if (st == null) return "No stage can start now: credits, items or ships are missing";
-            // 0.3.72.2: its cores go into the Research Facility tab; from another colony they are shipped first
-            if (st.items != MET && supply(st.raw, 2, "special project " + projectName(p)) != READY) return "Its AI cores are on their way to the Research Facility";
+            // 0.3.72.2: its cores and items go into the Research Facility tab; from another colony they are shipped first
+            if (st.items != MET && supply(st.raw, 2, "special project " + projectName(p)) != READY) {
+                if (!approved) return "Its items are on their way to the Research Facility";
+                CARefl.invoke(CARefl.method(cls(CAProjects.MGR), "setCurrentlyOnGoingProject", cls(PROJECT)), mgr, p);
+                CAMark.set(STARTED + id, CAMark.now());
+                CALog.did("Black Site: " + projectName(p) + " selected. Stage " + st.index + " (" + st.name + ") starts when its items reach the Research Facility.", true);
+                return null;
+            }
             CARefl.invoke(CARefl.method(cls(CAProjects.MGR), "setCurrentlyOnGoingProject", cls(PROJECT)), mgr, p);
             CAMark.set(STARTED + id, CAMark.now());
             startStage(CAData.settings(), mgr, p, id, st, site);

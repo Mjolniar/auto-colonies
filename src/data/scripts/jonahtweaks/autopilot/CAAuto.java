@@ -232,6 +232,7 @@ public class CAAuto {
         // the session: it closes free ports below the stability floor and stops hazard pay in a cash emergency
         CAStep.guard("colony policy step", () -> CAPolicies.run(allAuto));
         CAStep.run("story point step", () -> CAStory.run(auto));
+        if (mods.isModEnabled(CASpecialists.MOD)) CAStep.run("specialist step", () -> CASpecialists.run(d, s, managed));   // 0.3.83.0: skills and apprentices
         CAStep.run("stable location step", () -> CAObjectives.run(d, s, auto));   // stable locations: comm relays, nav buoys, sensor arrays, receivers (0.2.40.0)
         if (mods.isModEnabled(CATasc.MOD)) {
             CAStep.run("TASC station step", () -> CATascStations.run(d, s, auto));   // TASC mining and siphon stations (0.2.40.1)

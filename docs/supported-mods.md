@@ -24,6 +24,7 @@
 - [Industrial Evolution](https://fractalsoftworks.com/forum/index.php?topic=18011.0)
 - [Interstellar Imperium](https://fractalsoftworks.com/forum/index.php?topic=8007.0)
 - [JaydeePiracy](https://fractalsoftworks.com/forum/index.php?topic=36201.0)
+- [JaydeeProficiencies](https://github.com/Jaydee8652/JaydeeProficiencies)
 - [Junk Yard Dogs](https://fractalsoftworks.com/forum/index.php?topic=22826.0)
 - [Kadur Remnant](https://fractalsoftworks.com/forum/index.php?topic=35145.0)
 - [Knights of Ludd](https://fractalsoftworks.com/forum/index.php?topic=29124.0)

@@ -20,7 +20,8 @@ import java.util.Map;
  * - Building: the facility is valued by the cells that substrate makes (apply), so the planner builds one while at least
  *   MIN_BATCHES batches are there. Only one: a second is worth nothing while one is built or on the way.
  * - Feeding (run, Auto colonies): each day a facility's tab is topped up to one batch from Autopilot Storage: its own colony's
- *   first, else shipped from the nearest other colony's Autopilot Storage (CAStores.ship, with its fee and days).
+ *   first, else shipped from the nearest other colony's Autopilot Storage (CAStores.ship, with its fee and days). 0.3.83.0:
+ *   what the special project selected at the Black Site still takes is left there (CABlackSite.reserved), and not valued.
  * - Cells: with no gathering point set, cells in the facility colony's storage are moved to the capital's storage.
  * - AI cores: CAItems counts the faster batches (coreGain) while substrate is left.
  */
@@ -81,7 +82,7 @@ public class CAExomatter {
     static float stock() {
         float n = inTabs() + CAStores.count(SUBSTRATE);
         for (MarketAPI m : Misc.getPlayerMarkets(false)) n += CAStores.inTransit(SUBSTRATE, m.getId());
-        return n;
+        return Math.max(0f, n - CABlackSite.reserved(SUBSTRATE));
     }
 
     /** Another colony of yours has the facility, or is building it. */
@@ -106,7 +107,7 @@ public class CAExomatter {
         float v = monthly(stock, batch(improved), core, cellPrice());
         CAEngine.demand(p, "marines", MARINES, deficit);
         if (v <= 0f) {
-            p.lines.add("Needs " + batch(improved) * MIN_BATCHES + " " + itemName(SUBSTRATE) + " in Autopilot Storage; " + Math.round(stock) + " there");
+            p.lines.add("Needs " + batch(improved) * MIN_BATCHES + " " + itemName(SUBSTRATE) + " in Autopilot Storage; " + Math.round(stock) + " spare");
             return false;
         }
         p.fx[0] += v;
@@ -137,11 +138,14 @@ public class CAExomatter {
         catch (Throwable t) { CAStep.warn("exomatter step", "moving Tenebrium Cells failed", t); }
     }
 
+    /** Pure (0.3.83.0): how many go into the tab: up to one batch, and none of what the special project still takes. */
+    static int feed(int batch, int inTabs, int stored, int reserved) { return Math.max(0, Math.min(batch - inTabs, stored - reserved)); }
+
     /** Tops the facility's tab up to one batch: from this colony's Autopilot Storage, else shipped from another's. */
     static void feed(MarketAPI m, Industry ind) {
         CargoAPI tab = tab(m);
         if (tab == null) return;   // VoK adds the tab when the building applies
-        int need = batch(ind.isImproved()) - (int) inTabs();
+        int need = feed(batch(ind.isImproved()), (int) inTabs(), (int) CAStores.count(SUBSTRATE), CABlackSite.reserved(SUBSTRATE));
         if (need <= 0) return;
         SpecialItemData sub = new SpecialItemData(SUBSTRATE, null);
         CargoAPI own = CAStores.of(m);

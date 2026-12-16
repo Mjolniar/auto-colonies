@@ -92,6 +92,7 @@ final class CAAutonomy {
         for (MarketAPI m : Misc.getPlayerMarkets(false)) {
             if (!eligible(d, m, autoOnly)) continue;
             if (CARogue.adminLocked(m)) continue;   // 0.3.2.1: autonomy would unseat Rogue Planets' Trash King
+            if (CASpecialists.holds(m, m.getAdmin())) continue;   // 0.3.83.0: their solar array falls once they leave
             float v = moneySaved(colonyNet(m), mult);
             if (v <= 0f) continue;
             Cand k = new Cand(); k.m = m; k.saving = v;

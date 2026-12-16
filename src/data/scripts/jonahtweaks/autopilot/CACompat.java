@@ -157,6 +157,7 @@ public class CACompat {
         // 0.3.3.2: Mod Index batch 1, by ids and setting names (CAIndexMods)
         ENTRIES.add(new Entry(CAIndexMods.JDP, "JaydeePiracy", "6.1.0", a(CAIndexMods.PLANETKILLER_SITE),
                 a(CAIndexMods.QUARRY, CAIndexMods.MESHUGATRON, CAIndexMods.EUTROPHIC), a(CAIndexMods.PLANETKILLER), NONE, null));
+        ENTRIES.add(new Entry(CASpecialists.MOD, "JaydeeProficiencies", "2.1.0", NONE, NONE, NONE, NONE, () -> CASpecialists.link()));   // 0.3.83.0
         ENTRIES.add(new Entry(CAIndexMods.CORRUPT, "Corrupt.Officials", "1.0.b", NONE, a(CAIndexMods.CORRUPT_COND), NONE, NONE, null));
         ENTRIES.add(new Entry(CAIndexMods.TAHLAN, "Tahlan Shipworks", "1.4", NONE, a(CAIndexMods.KASSADARI), NONE, NONE, null));
         ENTRIES.add(new Entry(CAIndexMods.GLADIATOR, "Gladiator Society", "1.6.8", NONE, a(CAIndexMods.GULF), NONE, NONE, null));

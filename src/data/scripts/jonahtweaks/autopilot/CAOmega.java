@@ -267,7 +267,7 @@ public class CAOmega {
             float[] w = CAItems.coreWeights(m, c);
             // 0.3.2.1: never at a Rogue Planets Trash King colony (he governs) or Pilgrim World (an AI core breaks its bonus)
             // 0.3.8.9: never where the Autarch AI Core governs (story mode)
-            if (admins != null && (m.getAdmin() == null || !m.getAdmin().isAICore()) && !CAAutarchAdmin.governs(m) && !CARogue.adminLocked(m) && !CARogue.noCores(m)) {
+            if (admins != null && (m.getAdmin() == null || !m.getAdmin().isAICore()) && !CAAutarchAdmin.governs(m) && !CASpecialists.guarded(m.getAdmin()) && !CARogue.adminLocked(m) && !CARogue.noCores(m)) {
                 int pts = CAItems.aiPoints(m), lim = CAItems.coreLimit(s, m, none);
                 float v = weigh(w, adminFx(m, deficit));
                 if (CAItems.adminAt(m) != null) v -= w[0] * CAItems.adminWorth(m, m.getAdmin());   // 0.3.8.9: less what the hired administrator adds

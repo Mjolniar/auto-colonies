@@ -157,7 +157,7 @@ public final class CAAutarchAdmin {
     static float gain(MarketAPI m, PersonAPI core) {
         if (CAItems.governedByYou(m)) return CAItems.adminWorth(m, core);
         PersonAPI now = m.getAdmin();
-        if (now == null || now.isAICore() || CAItems.adminAt(m) == null) return 0f;
+        if (now == null || now.isAICore() || CAItems.adminAt(m) == null || CASpecialists.guarded(now)) return 0f;   // 0.3.83.0: never a specialist's place
         return CAItems.adminWorth(m, core) - CAItems.adminWorth(m, now);
     }
 

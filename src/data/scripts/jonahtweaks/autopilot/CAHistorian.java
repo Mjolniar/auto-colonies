@@ -63,7 +63,7 @@ public final class CAHistorian {
         for (MarketAPI m : Misc.getPlayerMarkets(false)) {
             if (m == at || !CARuins.restorable(m) || !CARuins.auto(m) || CARogue.noCores(m) || CARogue.adminLocked(m)) continue;
             if (CARuins.historian(m.getAdmin())) continue;   // Sophia governs it already
-            if (!replaceable(CAItems.governedByYou(m), CAItems.adminAt(m) != null)) continue;
+            if (!replaceable(CAItems.governedByYou(m), CAItems.adminAt(m) != null) || CASpecialists.guarded(m.getAdmin())) continue;   // 0.3.83.0
             float v = CARuins.expected(m);
             if (v > bestV) { bestV = v; best = m; }
         }

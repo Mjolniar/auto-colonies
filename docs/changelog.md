@@ -1,5 +1,22 @@
 # Patch notes
 
+## 0.3.83.0 - 2026-12-16
+
+- Specialists: Added support for the specialist administrators of JaydeeProficiencies and JaydeePiracy, the Terraformer and the Instrument. Other mods' types are read from the library.
+- Specialists: The Autarch AI Core, the Historian AI Core and Omega cores do not take a specialist's or an apprentice's colony.
+- Administrators: A specialist's worth at a colony counts each of their skills: output, tech-mining, accessibility, hazard, income, Pather interest, inputs and permanent planet changes.
+- Administrators: A specialist can trade places with another administrator when the two colonies gain from it together. They stay at least 120 days.
+- Specialists: At Auto colonies a free skill point goes to the skill that is worth the most there. At Approve colonies the skill is a proposal.
+- Specialists: A skill Auto picked is dropped when it starts to cost the colony more than it adds. Its item goes back to Autopilot Storage. Skills picked by the player stay.
+- Specialists: Hypercognition uses up one Alpha Core from Autopilot Storage, after AI core placement.
+- Specialists: A specialist with Mentorship gets an administrator as an apprentice.
+- Terraforming: Projects that a governor's skill would undo wait while they govern.
+- Autonomy: A colony with a Makeshift Solar Array, finished or under construction, is not granted autonomy while its specialist governs it.
+- Special projects: Fixed colony items in Autopilot Storage not reaching the Research Facility, such as the Shrouded Substrate that Vaults of Knowledge's Shroud projects take. Items at the facility's colony are moved to its tab when the stage starts. Items at other colonies are shipped there first.
+- Special projects: A project whose AI cores or items are at another colony is proposed. Approving it ships them, and its stage starts when they arrive.
+- Special projects: Proposals state where each cost is taken from. Ships, weapons and fighters are taken from a Research Facility tab only.
+- Exomatter Processing: Items that the selected special project still takes stay in Autopilot Storage.
+
 ## 0.3.82.3 - 2026-12-16
 
 - Nebula Skimming: Fixed it counting as no output. Its volatiles are estimated from the share of the colony's orbit that is inside a nebula.
