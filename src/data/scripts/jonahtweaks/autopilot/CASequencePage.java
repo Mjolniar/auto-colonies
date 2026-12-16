@@ -137,7 +137,9 @@ final class CASequencePage {
                     new boolean[]{st.size > 3, st.goal != null, st.build, st.core > 0, st.improve, false, false, false}, w(width, 8), 22f);
         }
         pager(t, stepPage, steps.size(), STEPS_A_PAGE, "spage", width);
-        rowEnd(t, new String[][]{{"Add building", "pick", "step"}, {"Save list", "save", ""}, {"Load saved list", "load", ""}, {"Clear steps", "clear", ""}}, null, w(width, 4), 24f);
+        rowEnd(t, new String[][]{{"Add building", "pick", "step"}, {"Save list", "save", ""}, {"Load saved list", "load", ""},
+                {"Sample list", "sample", ""}, {"Clear steps", "clear", ""}}, null, w(width, 5), 24f);   // 0.3.82.2: the sample list
+        if (CASync.devMode()) rowEnd(t, new String[][]{{"Test list (dev mode)", "limits", ""}}, null, w(width, 5), 24f);
     }
 
     static String goalLabel(String g) {
@@ -311,10 +313,12 @@ final class CASequencePage {
 
     // ---------------- clicks ----------------
 
-    static boolean needsConfirm(String action) { return "clear".equals(action) || "load".equals(action) && !CASequence.steps().isEmpty(); }
+    static boolean needsConfirm(String action) { return "clear".equals(action) || "limits".equals(action) || ("load".equals(action) || "sample".equals(action)) && !CASequence.steps().isEmpty(); }
 
     static void confirmPrompt(TooltipMakerAPI t, String action) {
-        t.addPara("clear".equals(action) ? "Every step goes. Queues stay." : "Your saved list takes the place of the steps here.", 0f);
+        t.addPara("clear".equals(action) ? "Every step goes. Queues stay."
+                : "limits".equals(action) ? "Every building in the menu becomes a step, with settings that clash. Use a save you can lose."
+                : "sample".equals(action) ? "The sample list takes the place of the steps here." : "Your saved list takes the place of the steps here.", 0f);
     }
 
     static void handle(String[] a, CAData d) {
@@ -333,8 +337,9 @@ final class CASequencePage {
         if (act.equals("unpick")) { picking = null; return; }
         if (act.equals("take")) { take(d, arg); return; }
         if (act.equals("save")) { note = CASequence.save() ? steps.size() + " steps saved. A new game can start with them." : "The list was not saved. See starsector.log."; return; }
-        if (act.equals("load")) {
-            List<CASequence.Step> l = CASequence.saved();
+        if (act.equals("limits") && !CASync.devMode()) return;
+        if (act.equals("load") || act.equals("sample") || act.equals("limits")) {
+            List<CASequence.Step> l = act.equals("load") ? CASequence.saved() : act.equals("sample") ? CASequenceLists.sample() : CASequenceLists.limits();
             if (l.isEmpty()) { note = "No saved list."; return; }
             CASequence.replace(l);
             CALunaSync.sync();

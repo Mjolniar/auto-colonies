@@ -101,8 +101,14 @@ public class CASequence {
     /** The building, or what it was upgraded into, stands here (under construction counts). */
     static boolean has(MarketAPI m, String id) {
         if (m.hasIndustry(id)) return true;
-        for (Industry i : m.getIndustries()) if (CAPlan.leadsTo(id, i.getId())) return true;
-        return "farming".equals(id) && m.hasIndustry("aquaculture");   // a water world's farming
+        for (Industry i : m.getIndustries()) if (covers(id, i.getId())) return true;
+        return false;
+    }
+
+    /** 0.3.82.2: a step (or queue entry) for `target` is about the building `id`: the same one, what it's upgraded into, or a water world's farming. */
+    static boolean covers(String target, String id) {
+        if (target == null || id == null) return false;
+        return id.equals(target) || CAPlan.leadsTo(target, id) || "farming".equals(target) && (id.equals("aquaculture") || CAPlan.leadsTo("aquaculture", id));
     }
 
     /** A building of a step or the queue, or one on the way to it: prune, replacements and conversions leave it. */
@@ -111,12 +117,12 @@ public class CASequence {
             CAData d = CAData.get();
             if (ind == null || c == null) return false;
             String id = ind.getId();
-            if (c.seqBuilt != null) for (String b : c.seqBuilt) if (id.equals(b) || CAPlan.leadsTo(b, id)) return true;   // 0.3.82.0
+            if (c.seqBuilt != null) for (String b : c.seqBuilt) if (covers(b, id)) return true;   // 0.3.82.0
             if (!any(d, c)) return false;
-            if (queues(c)) for (String q : c.queue) if (id.equals(q) || CAPlan.leadsTo(id, q) || CAPlan.leadsTo(q, id)) return true;
+            if (queues(c)) for (String q : c.queue) if (covers(q, id) || CAPlan.leadsTo(id, q)) return true;
             if (!runs(d.settings, c)) return false;
             String goal = goal(c);
-            for (Step s : d.sequence()) if (fits(s, m.getSize(), goal) && (id.equals(s.id) || CAPlan.leadsTo(id, s.id) || CAPlan.leadsTo(s.id, id))) return true;
+            for (Step s : d.sequence()) if (fits(s, m.getSize(), goal) && (covers(s.id, id) || CAPlan.leadsTo(id, s.id))) return true;
         } catch (Throwable t) { CAStep.warn("sequence", "sequence protection check failed", t); }
         return false;
     }
@@ -196,15 +202,19 @@ public class CASequence {
         return out;
     }
 
+    static final int LOGGED = 20;   // 0.3.82.2: reasons in one log line; the page has them all
+
     /** starsector.log: one line a colony with the reasons that are new since its last look. Waits (money, its turn) are left out. */
     private static void logNew(MarketAPI m, Map<String, String> old, Map<String, String> now) {
         StringBuilder x = new StringBuilder();
+        int n = 0;
         for (Map.Entry<String, String> e : now.entrySet()) {
             String r = e.getValue();
             if (waits(r) || UNDER_WAY.equals(r) || SIEGE.equals(r) || old != null && r.equals(old.get(e.getKey()))) continue;
+            if (++n > LOGGED) continue;
             x.append(x.length() > 0 ? ", " : "").append(e.getKey()).append(" (").append(r).append(")");
         }
-        if (x.length() > 0) CADiagnostics.LOG.info(CADiagnostics.TAG + m.getName() + ": sequence steps that can't be built now: " + x);
+        if (x.length() > 0) CADiagnostics.LOG.info(CADiagnostics.TAG + m.getName() + ": sequence steps that can't be built now: " + x + (n > LOGGED ? " and " + (n - LOGGED) + " more" : ""));
     }
 
     /** 0.3.82.0: buildings you queued that are gone since are no longer kept. */
@@ -502,7 +512,7 @@ public class CASequence {
         CAData d = CAData.get();
         if (d.sequence == null || d.sequence.isEmpty() || !runs(d.settings, c)) return NO_CORE;
         String goal = goal(c), id = ind.getId();
-        for (Step s : d.sequence()) if (s.core != NO_CORE && fits(s, m.getSize(), goal) && (id.equals(s.id) || CAPlan.leadsTo(s.id, id))) return s.core;
+        for (Step s : d.sequence()) if (s.core != NO_CORE && fits(s, m.getSize(), goal) && covers(s.id, id)) return s.core;
         return NO_CORE;
     }
 
@@ -686,7 +696,7 @@ public class CASequence {
         for (Step s : d.sequence()) {
             if (!s.improve || !fits(s, m.getSize(), goal)) continue;
             for (Industry i : m.getIndustries()) {
-                if (!i.getId().equals(s.id) && !CAPlan.leadsTo(s.id, i.getId())) continue;
+                if (!covers(s.id, i.getId())) continue;
                 try {
                     if (!i.isHidden() && i.isFunctional() && !i.isImproved() && i.canImprove() && !c.locks.contains(i.getId()) && !CAMods.noImprove(i.getId())) return i;
                 } catch (Throwable t) { CADiagnostics.quarantine(i.getId(), "improvement check", t); }

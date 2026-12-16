@@ -17,6 +17,8 @@ A step is one building for all of your Approve and Auto colonies. They go up in 
 
 Each step shows how many colonies have it, how many are building it and how many can't build it yet. If a colony can't build one, the next step goes instead.
 
+Sample list puts a full list on the page that uses every choice in the table at least once, so you can see how one looks and change it from there. Buildings that take up an industry slot are split up by goal in it, and buildings from mods you don't have are left out.
+
 The setting has three options:
 - Off: your steps wait. Queues still run.
 - First: your steps go up first, then the Autopilot picks the rest. Adding your first step turns this on.

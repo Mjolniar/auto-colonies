@@ -1,5 +1,12 @@
 # Patch notes
 
+## 0.3.82.2 - 2026-12-15
+
+- Sequence: Added a Sample list button. It loads a list for a whole empire that uses every choice a step has.
+- Sequence: Added a test list in dev mode. It makes every building of the build menu a step.
+- Sequence: A Farming step covers Aquaculture on water worlds for its AI core, its improvement and its protection from take-downs.
+- Log: The line about steps that can't be built now lists up to 20 of them.
+
 ## 0.3.82.1 - 2026-12-15
 
 - Story mode: Managed colonies have no limit of 30. Each one past the first costs bandwidth, as before.
