@@ -1082,7 +1082,7 @@ public final class CAValue {
         if (flat <= 0f || m == null || ind == null) return 0f;
         Map<String, Integer> units = itemUnits(ind, itemId, effect);
         if (units.isEmpty()) return flatItemCredits(flat);
-        return itemMoney(m, lineChange(m, ind, units, Collections.<String, Integer>emptyMap(), deficit), profile) + quality(itemId, flat);
+        return itemMoney(m, lineChange(m, ind, units, Collections.<String, Integer>emptyMap(), deficit), profile) + quality(m, itemId, flat, CAEngine.units(units, "ships"));
     }
 
     /** What the item installed in ind adds now (what taking it out would lose), on itemPlacement's scale: a swap's "now". */
@@ -1091,7 +1091,7 @@ public final class CAValue {
         if (flat <= 0f || m == null || ind == null) return 0f;
         Map<String, Integer> units = itemUnits(ind, itemId, effect);
         if (units.isEmpty()) return flatItemCredits(flat);
-        return itemMoney(m, -lineChange(m, ind, Collections.<String, Integer>emptyMap(), units, deficit), profile) + quality(itemId, flat);
+        return itemMoney(m, -lineChange(m, ind, Collections.<String, Integer>emptyMap(), units, deficit), profile) + quality(m, itemId, flat, 0);
     }
 
     /**
@@ -1106,7 +1106,7 @@ public final class CAValue {
         if (units.isEmpty()) return flatItemCredits(flat);
         Map<String, Integer> was = itemUnits(ind, old, oldEffect);
         float money = -lineChange(m, ind, Collections.<String, Integer>emptyMap(), was, deficit) + lineChange(m, ind, units, was, deficit);
-        return itemMoney(m, money, profile) + quality(itemId, flat);
+        return itemMoney(m, money, profile) + quality(m, itemId, flat, CAEngine.units(units, "ships") - CAEngine.units(was, "ships"));
     }
 
     /**
@@ -1146,8 +1146,29 @@ public final class CAValue {
         return CAIndexMods.corruptKept(m, CASurvival.kept(credits)) * weights(profile, endgame)[0] * moneyWeight(m, endgame);   // 0.3.0.4: corruption, as add(); 0.3.3.2: Corrupt.Officials too
     }
 
-    /** A nanoforge's ship and weapon quality, which isn't output: its flat score, as before. 0 for any other item. */
-    static float quality(String itemId, float flat) { return itemId != null && itemId.endsWith("nanoforge") ? flatItemCredits(flat) : 0f; }
+    /**
+     * A nanoforge's ship and weapon quality, which isn't output: its flat score. 0 for any other item, and (0.3.84.0) at a
+     * colony your ships don't come from: the game takes quality from the one colony that makes the most ship hulls
+     * (ShipQuality). adds: the ship hulls a month this item would add there.
+     */
+    static float quality(MarketAPI m, String itemId, float flat, int adds) {
+        return itemId != null && itemId.endsWith("nanoforge") && shipSource(m, adds) ? flatItemCredits(flat) : 0f;
+    }
+
+    /** m makes the most ship hulls of your colonies, or would with adds more. */
+    static boolean shipSource(MarketAPI m, int adds) {
+        int most = 0;
+        try { for (MarketAPI o : Misc.getPlayerMarkets(false)) if (o != m && !o.getId().equals(m.getId())) most = Math.max(most, ships(o)); }
+        catch (Throwable t) { return true; }
+        return source(ships(m) + adds, most);
+    }
+
+    /** Pure: this many ship hulls make a colony the source next to the most another one makes. A tie counts. */
+    static boolean source(int mine, int most) { return mine >= most; }
+
+    private static int ships(MarketAPI m) {
+        try { com.fs.starfarer.api.campaign.econ.CommodityOnMarketAPI c = m.getCommodityData("ships"); return Math.min(c.getAvailable(), c.getMaxSupply()); } catch (Throwable t) { return 0; }
+    }
 
     /** CAItems.itemScore points as credits a month (CAItems.POINT_CREDITS at the unit value, as itemWorth). */
     static float flatItemCredits(float points) { return points * CAItems.POINT_CREDITS * CAEngine.unitValue / 100f; }

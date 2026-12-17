@@ -92,6 +92,37 @@ public class CAEstimates {
                 : "Research needs one, though no plan step waits on it now; 10,000 a month");
     }
 
+    static int tariffDay = Integer.MIN_VALUE;
+    static boolean tariffOn = false;
+
+    /** 0.3.84.0: Industrial Evolution's Commerce Adjustments are on (CommerceBalancePatch, 5.1.c): an Alpha core in Commerce cuts your tariff and adds no income. */
+    static boolean commerceTariff() {
+        int day = CAEngine.today();
+        if (day >= 0 && day == tariffDay) return tariffOn;   // asked once a game day
+        boolean on = false;
+        try {
+            if (com.fs.starfarer.api.Global.getSettings().getModManager().isModEnabled("IndEvo"))
+                on = Boolean.TRUE.equals(CARefl.invoke(CARefl.method(CARefl.type("indevo.industries.patches.CommerceBalancePatch"), "isActive"), null));
+        } catch (Throwable ignored) { }   // an older version without it
+        tariffDay = day; tariffOn = on;
+        return on;
+    }
+
+    /** Industrial Evolution's world wonders (industries.csv, indevo.industries.worldwonder). */
+    static final String[] WONDERS = {"IndEvo_LightPalace", "IndEvo_DarkPalace", "IndEvo_Memorial", "IndEvo_LeisureOrbitals", "IndEvo_Megachurch", "IndEvo_IcePalace",
+            "IndEvo_LavaFortress", "IndEvo_CloudPainter", "IndEvo_LifeTree"};
+
+    /** 0.3.84.0: a colony of yours in m's star system (m counts too) that has one of these buildings, under construction included, or null. */
+    static MarketAPI inSystem(MarketAPI m, String... ids) {
+        try {
+            for (MarketAPI o : com.fs.starfarer.api.util.Misc.getPlayerMarkets(false)) {
+                if (o != m && !CALimits.sameSystem(o, m)) continue;
+                for (String id : ids) if (o.hasIndustry(id) || CABuild.queued(o, id)) return o;
+            }
+        } catch (Throwable ignored) { }
+        return null;
+    }
+
     static void note(CAEngine.Pick p, String text) { p.lines.add(text + " (estimated)"); }
 
     /** Pure (0.3.40.0): the Supercomputer's income bonus by the planet's cold. */
@@ -158,7 +189,10 @@ public class CAEstimates {
         } else if (id.equals("IndEvo_ComArray")) {
             p.fx[4] += 0.25f; note(p, "Larger local fleets, shared across relays in the system");
         } else if (id.equals("IndEvo_IntArray")) {
-            p.fx[4] += 0.35f; note(p, "Shares fleet size between allied star systems");
+            // 0.3.84.0: one links the whole star system (RelayNetworkBrain groups by system): a second one there adds nothing
+            boolean linked = !m.hasIndustry(id) && inSystem(m, id) != null;
+            if (!linked) p.fx[4] += 0.35f;
+            note(p, linked ? "Another Interstellar Relay already links this star system" : "Shares fleet size between allied star systems");
         } else if (id.equals("IndEvo_senate")) {
             p.fx[1] += 1f; note(p, "Unlocks edicts for this system; you choose them");
         } else if (id.equals("IndEvo_embassy")) {
@@ -192,14 +226,19 @@ public class CAEstimates {
         } else if (id.startsWith("IndEvo_") && (id.endsWith("Palace") || id.equals("IndEvo_Memorial") || id.equals("IndEvo_LeisureOrbitals")
                 || id.equals("IndEvo_Megachurch") || id.equals("IndEvo_LavaFortress") || id.equals("IndEvo_CloudPainter")
                 || id.equals("IndEvo_LifeTree"))) {   // 0.3.44.0: the World Tree is a world wonder too; its code needs a star system, so it could not be probed
-            p.fx[1] += 1f; p.fx[6] += 0.5f; note(p, "World symbol: stability and prestige");
+            // 0.3.84.0 (WorldWonderCondition): +1 stability at every colony of yours in the star system, once however many stand there
+            boolean second = !m.hasIndustry(id) && inSystem(m, WONDERS) != null;
+            if (!second) p.fx[1] += 1f;
+            p.fx[6] += 0.5f; note(p, second ? "World symbol: prestige. Another one already gives this star system its stability" : "World symbol: stability and prestige");
         } else if (id.startsWith("IndEvo_")) {
             p.fx[0] += 500f; note(p, "Utility building for you, little effect on the colony itself");
         } else if (id.equals("ix_surveillance_center")) {
             // 0.3.35.0 (IXSurveillanceCenter): stability +2 without a core, no ground defense; supplies, crew and marines at the colony's size
-            p.fx[1] += 2f;
+            // 0.3.84.0: none of it at a colony a Panopticon Instance monitors already. One that stands keeps its worth
+            boolean watched = !m.hasIndustry(id) && CAPanopticon.watched(m);
+            if (!watched) p.fx[1] += 2f;
             CAEngine.demand(p, "supplies", s, deficit); CAEngine.demand(p, "crew", s, deficit); CAEngine.demand(p, "marines", s, deficit);
-            note(p, "Surveillance: stability +2, Pather cells removed");
+            note(p, watched ? "Surveillance: no stability, a Panopticon Instance already monitors this colony" : "Surveillance: stability +2, Pather cells removed");
         } else if (id.equals("tw_tributary_port")) {
             // 0.3.35.0 (IXMarzannaBase, tribute branch): works from 0.25 relations with Trinity Worlds; income and accessibility
             // +5%, +10%, +15% and one light, medium or heavy patrol at 0.25, 0.50, 0.75

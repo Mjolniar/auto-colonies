@@ -405,17 +405,24 @@ public class CASequence {
         if (standing(m, target)) return UNDER_WAY;
         if ("farming".equals(target) && m.hasCondition("water_surface") && CAPlan.spec("aquaculture") != null) target = "aquaculture";
         if (!queue && yoursDown(m.getId(), target, added)) return "you took it down here";
+        String limit = queue ? null : CALimits.why(m, target);   // 0.3.84.0: your building limits; a queue entry is your order for this colony
+        if (limit != null) return limit;
         for (Industry ind : m.getIndustries()) {
             String from = ind.getId();
             if (!from.equals(target) && !CAPlan.leadsTo(from, target)) continue;
             if (ind.isBuilding() || ind.isUpgrading()) return UNDER_WAY;
             if (c.locks.contains(from)) return ind.getCurrentName() + " is locked";
-            return upgrade(m, ind, toward(from, target));
+            String step = toward(from, target);
+            limit = queue ? null : CALimits.why(m, step);
+            if (limit != null) return CASequencePage.name(step) + ": " + limit;
+            return yours(upgrade(m, ind, step), queue);
         }
         String id = base(target);
         if (id == null) return NO_MENU;
         if (c.locks.contains(id)) return "locked";
         if (CABuild.queued(m, id)) return UNDER_WAY;
+        limit = queue ? null : CALimits.why(m, id);
+        if (limit != null) return CASequencePage.name(id) + ": " + limit;
         IndustrySpecAPI bs = CAPlan.spec(id);
         if (!CASync.mayBuild(id)) return "needs " + CASyncCatalog.buy("stations");
         if (CADiagnostics.industryLevel(id) == CADiagnostics.Level.QUARANTINED) return "set aside after an error, see Diagnostics";
@@ -427,7 +434,13 @@ public class CASequence {
         if (!open) return reason(inst);
         if (CAAotD.enabled() && !CAAotD.allows(id, m)) return lower(CAAotD.lockReason(id, m), "not researched");
         if (inst.isIndustry() && CABuild.freeSlots(m) <= 0) return "no free industry slot";
-        return pick(m, bs, inst, null);
+        return yours(pick(m, bs, inst, null), queue);
+    }
+
+    /** 0.3.84.0: a queue entry's pick goes past your building limits (CABuild.start). */
+    private static Object yours(Object r, boolean queue) {
+        if (queue && r instanceof CAEngine.Pick) ((CAEngine.Pick) r).yours = true;
+        return r;
     }
 
     static Object upgrade(MarketAPI m, Industry ind, String up) {
@@ -757,8 +770,10 @@ public class CASequence {
             for (int i = 0; i < out.length; i++) {
                 Step s = steps.get(i);
                 if (!fits(s, m.getSize(), goal)) continue;
+                boolean up = standing(m, s.id);
+                if (!up && CALimits.why(m, s.id) != null) continue;   // 0.3.84.0: your limit leaves this colony out of the step
                 out[i][3]++;
-                if (standing(m, s.id)) { out[i][0]++; continue; }
+                if (up) { out[i][0]++; continue; }
                 String w = why(m.getId(), s.id);
                 if (UNDER_WAY.equals(w)) out[i][1]++;
                 else if (!waits(w)) out[i][2]++;
@@ -773,7 +788,10 @@ public class CASequence {
 
     static final String FILE = "auto_colonies_sequence.json";
 
-    static String toText(List<Step> steps) throws Exception {
+    static String toText(List<Step> steps) throws Exception { return toText(steps, null); }
+
+    /** limits: the building limits saved with the steps (0.3.84.0); null leaves them out of the file. */
+    static String toText(List<Step> steps, Map<String, Integer> limits) throws Exception {
         org.json.JSONArray a = new org.json.JSONArray();
         for (Step s : steps) {
             org.json.JSONObject o = new org.json.JSONObject();
@@ -783,6 +801,7 @@ public class CASequence {
         }
         org.json.JSONObject all = new org.json.JSONObject();
         all.put("steps", a);
+        if (limits != null) all.put("limits", CALimits.toJson(limits));
         return all.toString(2);
     }
 
@@ -809,7 +828,7 @@ public class CASequence {
     }
 
     static boolean save() {
-        try { Global.getSettings().writeTextFileToCommon(FILE, toText(steps())); return true; }
+        try { Global.getSettings().writeTextFileToCommon(FILE, toText(steps(), CALimits.all() == null ? new HashMap<String, Integer>() : CALimits.all())); return true; }
         catch (Throwable t) { CADiagnostics.LOG.warn(CADiagnostics.TAG + "sequence list not saved", t); return false; }
     }
 

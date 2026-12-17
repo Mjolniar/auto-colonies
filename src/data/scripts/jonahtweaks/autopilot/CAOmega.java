@@ -175,6 +175,7 @@ public class CAOmega {
         } else if (id.equals("IndEvo_SupCom")) {
             float sys = 0f;
             for (MarketAPI o : Misc.getPlayerMarkets(false)) if (o.getStarSystem() != null && o.getStarSystem() == m.getStarSystem()) sys += Math.max(0f, o.getGrossIncome());
+            if (elsewhere(m, ind, true)) return null;   // 0.3.84.0: one such core a star system counts (OmegaEffects, one modifier id)
             fx[0] += 0.5f * sys; why[0] = "income x1.5 at every colony in the system";
         } else if (id.equals("waystation")) {
             fx[0] += delivered(1000, "fuel", "supplies", "heavy_machinery", "metals", "food"); why[0] = "1,000 fuel, supplies, heavy machinery, metals and food a month into storage";
@@ -185,6 +186,7 @@ public class CAOmega {
         } else if (id.equals("aotd_research_facility") || id.equals("aotd_blacksite")) {
             fx[0] += 10f * CAResearch.DATABANK_VALUE; why[0] = "research x4 and 10 databanks a month";
         } else if (id.equals("IndEvo_Academy")) {
+            if (elsewhere(m, ind, false)) return null;   // 0.3.84.0: one such core trains for all of them (OmegaEffects, Training.tick once)
             fx[0] += 20000f; why[0] = "officers to their top level, administrators learn Hypercognition";
         } else if (id.equals("aotd_exomatter_processing") || id.equals("IndEvo_ComForge")) {
             return null;   // 0.3.42.0: Omega Core Everywhere 1.3.1 gives these their own effect (Tenebrium batches, assembler output), not output x2: no value counted
@@ -212,6 +214,18 @@ public class CAOmega {
      * else: fleet size for Patrol HQ and High Command, income for Commerce, and so on (0.2.39.0: mod watch expected doubled
      * output from those and warned).
      */
+    /** 0.3.84.0: another colony of yours (in m's star system only: system) has an Omega core in this kind of building, or one on its way. */
+    static boolean elsewhere(MarketAPI m, Industry ind, boolean system) {
+        try {
+            for (MarketAPI o : Misc.getPlayerMarkets(false)) {
+                if (o == m || system && !CALimits.sameSystem(o, m)) continue;
+                Industry i = o.getIndustry(ind.getId());
+                if (i != null && (CORE.equals(i.getAICoreId()) || CAStores.inTransit(CORE, o.getId()) > 0)) return true;
+            }
+        } catch (Throwable ignored) { }
+        return false;
+    }
+
     /** The building's own flat change to the colony's stability (the game's "ind_" + id modifier), 0 with none. */
     static float ownStability(MarketAPI m, Industry ind) {
         try {

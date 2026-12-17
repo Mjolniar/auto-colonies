@@ -481,6 +481,8 @@ public class CAPlan {
             wp = st.plan;
             k = st.commit;
         } catch (Throwable t) { CAStep.warn("plan building", "world plan stability failed at " + m.getName(), t); }
+        // 0.3.84.0: no special world with Terraforming Off, nor one that needs a building your limits hold back here
+        if (wp != null && !m.hasCondition(wp.world) && (CALimits.terraOff() || CALimits.holdsPlan(m, wp))) wp = null;
         if (wp != null) {
             Plan p = new Plan();
             p.name = wp.name; p.world = wp.world; p.exact = wp.exact; p.keep = wp.keep;

@@ -1188,8 +1188,9 @@ public class CAItems {
             else if (st.equals("station")) fx[4] += 0.15f;    // station combat effectiveness
             else if (st.equals("ground")) fx[3] += 0.5f;      // ground defense x1.5
             else if (st.equals("port")) fx[2] += 0.2f;        // +20% accessibility (Spaceport)
-            else if (st.equals("growth")) fx[6] += 1f;        // more immigration (Cryorevival)
-            else if (st.equals("commerce")) {                 // +25% to the colony's income multiplier (TradeCenter)
+            else if (st.equals("growth")) fx[6] += CAEngine.full(m) ? 0f : 1f;        // more immigration (Cryorevival). 0.3.84.0: none at the size limit
+            // 0.3.84.0: with Industrial Evolution's Commerce Adjustments it takes 25% off the colony's tariff and adds no income
+            else if (st.equals("commerce") && !CAEstimates.commerceTariff()) {                 // +25% to the colony's income multiplier (TradeCenter)
                 float income = 0f;
                 for (Industry o : m.getIndustries()) income += Math.max(0f, o.getIncome().getModifiedValue());
                 fx[0] += 0.25f * income;

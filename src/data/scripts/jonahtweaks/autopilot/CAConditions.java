@@ -129,13 +129,59 @@ public class CAConditions {
      * 0.3.21.0: change() with a deposit no building uses (depositUsed) counted at 0, added or removed. For surplus terraforming:
      * farmland at a colony with no farm adds nothing.
      */
-    public static float changeUsed(MarketAPI m, Collection<String> after, CAData.Profile p, CAPlan.Plan plan) {
+    public static float changeUsed(MarketAPI m, Collection<String> after, CAData.Profile p, CAPlan.Plan plan) { return changeUsed(m, after, p, plan, null); }
+
+    /** 0.3.84.0: lines: what it adds and removes, one line each (null: none wanted). */
+    static float changeUsed(MarketAPI m, Collection<String> after, CAData.Profile p, CAPlan.Plan plan, List<String> lines) {
         Set<String> now = new HashSet<String>();
         for (MarketConditionAPI c : m.getConditions()) now.add(c.getId());
         float v = 0f;
-        for (String c : after) if (!now.contains(c) && depositUsed(m, c, plan)) v += value(m, c, p);
-        for (String c : now) if (!after.contains(c) && depositUsed(m, c, plan)) v -= value(m, c, p);
+        for (String c : after) if (!now.contains(c) && depositUsed(m, c, plan)) { float x = value(m, c, p); v += x; line(lines, "Adds ", c, x); }
+        for (String c : now) if (!after.contains(c) && depositUsed(m, c, plan)) { float x = -value(m, c, p); v += x; line(lines, "Removes ", c, x); }
         return v;
+    }
+
+    private static void line(List<String> lines, String verb, String cond, float x) {
+        if (lines != null && Math.abs(x) >= 1f) lines.add(verb + name(cond) + ": " + CAEngine.valueText(x));
+    }
+
+    /**
+     * 0.3.84.0: what the colony's buildings need from the planet: {keep, keep away}. The installed colony items' own
+     * requirements (a Catalytic Core works without an atmosphere only, a Mantle Bore not on a habitable world), and the water
+     * surface while Aquaculture or what it was upgraded into stands or is planned.
+     */
+    @SuppressWarnings("unchecked")
+    static Set<String>[] needs(MarketAPI m, CAPlan.Plan plan) {
+        Set<String> keep = new HashSet<String>(), avoid = new HashSet<String>();
+        for (Industry ind : m.getIndustries()) {
+            if (aquatic(ind.getId())) keep.add("water_surface");
+            try {
+                if (ind.getSpecialItem() == null) continue;
+                Object e = com.fs.starfarer.api.impl.campaign.econ.impl.ItemEffectsRepo.ITEM_EFFECTS.get(ind.getSpecialItem().getId());
+                if (!(e instanceof com.fs.starfarer.api.impl.campaign.econ.impl.BaseInstallableItemEffect)) continue;
+                String[] reqs = ((com.fs.starfarer.api.impl.campaign.econ.impl.BaseInstallableItemEffect) e).getSimpleReqs(ind);
+                if (reqs != null) for (String r : reqs) need(r, keep, avoid);
+            } catch (Throwable ignored) { }   // a mod's item that can't be asked here needs nothing Autopilot knows of
+        }
+        if (plan != null) for (CAPlan.Step st : plan.steps) if (st.kind == CAPlan.Kind.BUILD && st.id != null && aquatic(st.id)) keep.add("water_surface");
+        return new Set[]{keep, avoid};
+    }
+
+    static boolean aquatic(String id) { return "aquaculture".equals(id) || CAPlan.leadsTo("aquaculture", id); }
+
+    /** Pure: a requirement of ItemEffectsRepo as conditions to keep or keep away. */
+    static void need(String req, Set<String> keep, Set<String> avoid) {
+        if (req == null) return;
+        if (req.equals(com.fs.starfarer.api.impl.campaign.econ.impl.ItemEffectsRepo.NO_ATMOSPHERE)) keep.add("no_atmosphere");
+        else if (req.equals(com.fs.starfarer.api.impl.campaign.econ.impl.ItemEffectsRepo.HABITABLE)) keep.add("habitable");
+        else if (req.equals(com.fs.starfarer.api.impl.campaign.econ.impl.ItemEffectsRepo.NOT_HABITABLE)) avoid.add("habitable");
+        else if (req.equals(com.fs.starfarer.api.impl.campaign.econ.impl.ItemEffectsRepo.NOT_EXTREME_WEATHER)) avoid.add("extreme_weather");
+        else if (req.equals(com.fs.starfarer.api.impl.campaign.econ.impl.ItemEffectsRepo.NOT_EXTREME_TECTONIC_ACTIVITY)) avoid.add("extreme_tectonic_activity");
+        else if (req.equals(com.fs.starfarer.api.impl.campaign.econ.impl.ItemEffectsRepo.NO_TRANSPLUTONIC_ORE_DEPOSITS))
+            avoid.addAll(Arrays.asList("rare_ore_sparse", "rare_ore_moderate", "rare_ore_abundant", "rare_ore_rich", "rare_ore_ultrarich"));
+        else if (req.equals(com.fs.starfarer.api.impl.campaign.econ.impl.ItemEffectsRepo.NO_VOLATILES_DEPOSITS)) avoid.addAll(Arrays.asList("volatiles_trace", "volatiles_diffuse", "volatiles_abundant", "volatiles_plentiful"));
+        else if (req.equals(com.fs.starfarer.api.impl.campaign.econ.impl.ItemEffectsRepo.HOT_OR_EXTREME_HEAT)) { keep.add("hot"); keep.add("very_hot"); }
+        else if (req.equals(com.fs.starfarer.api.impl.campaign.econ.impl.ItemEffectsRepo.COLD_OR_EXTREME_COLD)) { keep.add("cold"); keep.add("very_cold"); }
     }
 
     /**

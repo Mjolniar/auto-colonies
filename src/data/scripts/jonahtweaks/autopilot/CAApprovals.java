@@ -158,6 +158,7 @@ public final class CAApprovals {
         else if ("hypershunt".equals(k)) out.add("The Coronal Hypershunt's range will change.");
         else if ("megastructure".equals(k)) out.add("The recommended settings will be applied.");
         else if ("tasc".equals(k)) out.add("This Terraforming & Station Construction project will start at " + it.place + ".");
+        else if ("terraform".equals(k)) out.add("This Terraforming Made Easy project will start at " + it.place + ".");   // 0.3.84.0
         if (it.total() > 0f) {
             if ("expand".equals(k)) out.add("It costs " + Misc.getDGSCredits(it.total()) + ", fee included.");
             else out.add("It costs " + Misc.getDGSCredits(it.cost) + (it.fee > 0f ? ", plus a " + Misc.getDGSCredits(it.fee) + " fee" : "") + ".");

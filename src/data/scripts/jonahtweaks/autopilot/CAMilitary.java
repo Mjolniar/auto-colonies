@@ -202,7 +202,7 @@ public final class CAMilitary {
                     String next = ind.getSpec().getUpgrade();
                     if (next == null) continue;
                     IndustrySpecAPI spec = CAPlan.spec(next);
-                    if (spec == null || !CADiagnostics.usable(next)) continue;
+                    if (spec == null || !CADiagnostics.usable(next) || CALimits.why(m, next) != null) continue;   // 0.3.84.0: your building limits
                     boolean station = ind.getSpec().hasTag("station");
                     if (station) {
                         int t = CAPlan.stationTier(spec);

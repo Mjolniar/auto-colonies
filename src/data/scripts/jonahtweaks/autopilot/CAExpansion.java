@@ -1301,6 +1301,7 @@ public class CAExpansion {
         if (!Global.getSettings().getModManager().isModEnabled("terraformingmadeeasy")) return;
         CASettings s = CAData.settings();
         if (s == null || !terraforms(s.surplusTerraform, CASurplus.line(s))) return;   // Surplus terraforming runs the projects at the new colony
+        if (CALimits.terraOff()) return;   // 0.3.84.0
         MarketAPI cap = CACapital.capital();
         if (cap == null) return;
         Map<String, Float> days = new HashMap<String, Float>();

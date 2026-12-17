@@ -118,6 +118,7 @@ public class CAStoryPrompt implements InteractionDialogPlugin {
             CAModeTable.setEmpire(s, CAData.Mode.AUTO);
             if (sequence) {
                 CASequence.replace(d.endsWith("saved") && saved != null ? saved : d.endsWith("starter") ? CASequence.starter() : new java.util.ArrayList<CASequence.Step>());
+                if (d.endsWith("saved") && saved != null) CALimits.load();   // 0.3.84.0: the building limits saved with it
                 s.sequence = CASequence.FIRST;
             }
             CALunaSync.sync();   // LunaLib's Story mode, Balance and Profile follow the choices

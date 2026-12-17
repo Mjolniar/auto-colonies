@@ -18,8 +18,11 @@ import java.util.*;
 /**
  * Terraforming and Station Construction (Boggled, 10.0.9). Terraforming projects cost nothing but time (200 days, 400
  * for a planet type change) and need prerequisite buildings, so Autopilot values each project by the conditions it
- * leaves (CAConditions: hazard, deposits, habitability) and, in Auto, starts the best one when none is running, the way
- * TASC's own Start button does. A running project is never cancelled. The Atmosphere Processor and Stellar Reflector
+ * leaves (CAConditions: hazard, deposits a building uses, habitability) and, in Auto, starts the best one when none is
+ * running, the way TASC's own Start button does. A running project is never cancelled. 0.3.84.0 (forum): the setting
+ * Terraforming (Auto, Ask first, Off) and, for the projects that turn the planet into another type, Planet type changes (Ask
+ * first, Auto, Never). A project that takes away what the plan, an installed item or Aquaculture needs isn't counted, and one
+ * you stop isn't started or offered again for 180 days. The Atmosphere Processor and Stellar Reflector
  * Array are scored by the projects they unlock; a few other TASC buildings get estimates. The rest (station projects,
  * self-removing and one-shot buildings, the Remnant Station) are left to you, and none of TASC's buildings except
  * plain output ones is ever built on the probe colony: some spawn entities, remove themselves or fail without a planet.
@@ -192,6 +195,9 @@ public class CATasc {
         if (id.equals("BOGGLED_MESOZOIC_PARK")) {
             float access = Math.max(0f, m.getAccessibilityMod().computeEffective(0f));
             float v = 1500f * s * access * Math.max(0f, m.getStabilityValue()) / 10f;
+            // 0.3.84.0: not where Terraforming Made Easy clears that biosphere again
+            if (CAPlan.tme() && !CALimits.terraOff() && !m.hasCondition("inimical_biosphere")
+                    && CATerraform.keepAvoid(m, CAPlan.build(m, prof), CATerraform.conditions(m))[1].contains("inimical_biosphere")) return false;
             v += CAConditions.value(m, "inimical_biosphere", prof);   // added for good when it's built
             if (v <= 0f) return false;
             p.fx[0] += v;
@@ -220,6 +226,10 @@ public class CATasc {
         public String name;
         public float value, days;
         public boolean startable;
+        /** 0.3.84.0: it turns the planet into another type. */
+        public boolean type;
+        /** The colony's conditions once it's done. */
+        Set<String> after;
         public String blockedBy;   // the one missing TASC building that stops it, if that's all
         public List<String> lines = new ArrayList<String>();
         Object raw;
@@ -227,6 +237,15 @@ public class CATasc {
 
     static final Map<String, List<Proj>> cache = new HashMap<String, List<Proj>>();
     static final Map<String, Integer> cacheDay = new HashMap<String, Integer>();
+
+    /** 0.3.84.0: a setting changed: the projects are listed again. */
+    static void forget() { cache.clear(); cacheDay.clear(); }
+
+    /** Pure: a project class that turns the planet into another type (TASC's PlanetTypeChange classes and their base). */
+    static boolean typeChange(Class<?> c) {
+        for (; c != null; c = c.getSuperclass()) if (c.getSimpleName().contains("PlanetTypeChange")) return true;
+        return false;
+    }
 
     /** Every project TASC offers here, valued, best first; cached for the day. Empty for stations or with terraforming off. */
     @SuppressWarnings("unchecked")
@@ -237,6 +256,10 @@ public class CATasc {
         List<Proj> out = new ArrayList<Proj>();
         if (link() && setting("boggledTerraformingContentEnabled") && planet(m)) {
             try {
+                // 0.3.84.0: as Terraforming Made Easy's projects: what the colony's plan, items and Aquaculture need stays
+                CAPlan.Plan plan = CAPlan.build(m, prof);
+                Set<String> now = CATerraform.conditions(m);
+                Set<String>[] ka = CATerraform.keepAvoid(m, plan, now);
                 for (Object raw : (List<Object>) projects.invokeWithArguments(m)) {
                     try {
                         Proj p = new Proj();
@@ -252,7 +275,11 @@ public class CATasc {
                             else if (unmet.size() == 1 && unmet.get(0).endsWith("has a stellar reflector array")) p.blockedBy = REFLECTOR;
                             else continue;   // blocked by something Autopilot doesn't build
                         }
-                        p.value = CAConditions.change(m, (Collection<String>) CARefl.invoke(after, raw), prof, p.lines);
+                        p.type = typeChange(raw.getClass());
+                        if (p.type && plan.world != null) continue;
+                        p.after = new HashSet<String>((Collection<String>) CARefl.invoke(after, raw));
+                        if (!CATerraSim.valid(now, p.after, ka[0], ka[1])) continue;
+                        p.value = CAConditions.changeUsed(m, p.after, prof, plan, p.lines);   // a deposit nobody works adds nothing
                         if (p.value > 0f) out.add(p);
                     } catch (Throwable t) {
                         CAStep.warn("TASC projects", "a TASC project could not be read at " + m.getName(), t);
@@ -269,9 +296,98 @@ public class CATasc {
 
     static Proj blockedOnlyBy(MarketAPI m, String building, CAData.Profile prof) {
         if (m.hasIndustry(building)) return null;
+        if (CALimits.terraOff()) return null;   // 0.3.84.0
         Proj best = null;
-        for (Proj p : projects(m, prof)) if (building.equals(p.blockedBy) && (best == null || p.value > best.value)) best = p;
+        for (Proj p : projects(m, prof)) {
+            if (!building.equals(p.blockedBy) || best != null && p.value <= best.value) continue;
+            if (p.type && CAData.settings().tascTypes != TYPES_AUTO) continue;   // not built for a project you may turn down
+            best = p;
+        }
         return best;
+    }
+
+    // ---------------- 0.3.84.0: what may start, and what you stopped ----------------
+
+    static final int TYPES_ASK = 0, TYPES_AUTO = 1, TYPES_NEVER = 2;
+    /** Marks: the day a project started here ends ("tascend:<market>|<id>"), and the day you stopped one ("tascno:<market>|<id>"). */
+    static final String END = "tascend:", STOPPED = "tascno:";
+    /** Days short of its end that a project no longer running counts as stopped by you. */
+    static final float EARLY = 3f;
+
+    /** The id a project's marks and rejection use: every planet type change shares one. */
+    static String id(Proj p) { return p.type ? "type" : p.name; }
+
+    static String askKey(MarketAPI m, Proj p) { return "tasc:" + m.getId() + ":" + id(p); }
+
+    /** Pure: a project that isn't running any more was stopped before its time. */
+    static boolean stopped(Long end, long now) { return end != null && end - now > (long) (EARLY * CAMark.DAY_MS); }
+
+    /** Keeps a running project's end day current, and marks one that stopped before it (marks: every END mark, read once a pass). */
+    static void watch(MarketAPI m, List<String> marks) {
+        String mine = END + m.getId() + "|";
+        Object cur = null;
+        boolean read = false;
+        for (String k : marks) {
+            if (!k.startsWith(mine)) continue;
+            if (!read) { cur = currentProject(m); read = true; }
+            String id = k.substring(mine.length());
+            Long at = CAMark.at(k);
+            if (cur != null && (typeChange(cur.getClass()) ? "type" : projectName(cur)).equals(id)) {
+                try {
+                    long end = CAMark.now() + (long) (((Number) CARefl.invoke(daysLeft, cur)).floatValue() * CAMark.DAY_MS);
+                    if (at == null || Math.abs(end - at) > (long) CAMark.DAY_MS) CAMark.set(k, end);   // it waits, or Rapid terraforming cut it
+                } catch (Throwable ignored) { }
+                continue;
+            }
+            CAMark.clear(k);
+            if (!stopped(at, CAMark.now())) continue;
+            CAMark.set(STOPPED + m.getId() + "|" + id, CAMark.now());
+            CALog.quiet(m.getName() + ": a TASC project (" + id + ") stopped before its end; it is not started again for " + Math.round(CATuning.ASK_HOLD_DAYS) + " days");
+        }
+    }
+
+    /** You stopped this project here (for a type change: any type change) within the hold. */
+    static boolean stoppedHere(MarketAPI m, Proj p) {
+        String k = STOPPED + m.getId() + "|" + id(p);
+        Long at = CAMark.at(k);
+        if (at == null) return false;
+        if (CAMark.days(at, CAMark.now()) < CATuning.ASK_HOLD_DAYS) return true;
+        CAMark.clear(k);
+        return false;
+    }
+
+    /** It would put back a condition Autopilot changed here within the year. Deposits are left out: each step up replaces the last. */
+    static boolean undoes(MarketAPI m, Proj p) {
+        Set<String> now = CATerraform.conditions(m);
+        for (String c : p.after) if (!now.contains(c) && undoes(m, c, true)) return true;
+        for (String c : now) if (!p.after.contains(c) && undoes(m, c, false)) return true;
+        return false;
+    }
+
+    private static boolean undoes(MarketAPI m, String cond, boolean add) {
+        return CAConditions.depositCommodity(cond) == null && (CASpecialists.undoes(m, cond, add) || CAUndo.undoes(m, "tf", add, cond));
+    }
+
+    /** The stamps of a start: what it changes (CAUndo, as Terraforming Made Easy's projects), a type change, and its end day. */
+    static void stamp(MarketAPI m, Proj p, Set<String> now) {
+        if (p.after != null) {
+            for (String c : p.after) if (!now.contains(c) && CAConditions.depositCommodity(c) == null) CAUndo.did(m, "tf", true, c);
+            for (String c : now) if (!p.after.contains(c) && CAConditions.depositCommodity(c) == null) CAUndo.did(m, "tf", false, c);
+        }
+        if (p.type) CAUndo.did(m, "tasctype", true, "type");
+        CAMark.clear(STOPPED + m.getId() + "|" + id(p));
+        CAMark.set(END + m.getId() + "|" + id(p), CAMark.now() + (long) (p.days * CAMark.DAY_MS));
+    }
+
+    /** The decision's text: what the project does and what it changes. */
+    static String[] details(String place, Proj p) {
+        List<String> l = new ArrayList<String>();
+        l.add("Terraforming & Station Construction's " + p.name + " project will start at " + place + " and run for " + Math.round(p.days) + " days.");
+        if (p.type) l.add("It turns the planet into another type for good, and its farmland, organics and volatiles start over at what the new type has.");
+        for (int i = 0; i < Math.min(4, p.lines.size()); i++) l.add(p.lines.get(i) + ".");
+        l.add("Once it's done it's worth about " + CAEngine.valueText(p.value) + ".");
+        l.add(p.type ? "If you reject it, no planet type change is offered here for 180 days." : "If you reject it, it won't be offered again for 180 days.");
+        return l.toArray(new String[0]);
     }
 
     /** The project TASC is running here and its days left, or null. */
@@ -313,6 +429,7 @@ public class CATasc {
     static String startProject(MarketAPI m, Proj p, String who) {
         if (running(m) != null) return "A TASC project is already running here";
         if (!CABreaker.allowed(START)) return "Paused for this session: starting TASC projects didn't take effect three times";
+        Set<String> before = CATerraform.conditions(m);
         try { CARefl.invoke(start, p.raw); }
         catch (Throwable t) {
             CADiagnostics.LOG.warn(CADiagnostics.TAG + "starting TASC project failed at " + m.getName(), t);
@@ -320,6 +437,7 @@ public class CATasc {
         }
         cache.remove(m.getId());
         if (!CABreaker.check(START, running(m) != null, m.getName())) return "TASC didn't start it";
+        try { stamp(m, p, before); } catch (Throwable t) { CADiagnostics.LOG.warn(CADiagnostics.TAG + "TASC start record failed at " + m.getName(), t); }   // 0.3.84.0
         CALog.did(m.getName() + ": " + who + " started TASC's " + p.name + " (" + Math.round(p.days) + " days, " + CAEngine.valueText(p.value) + " once done).");
         return null;
     }
@@ -328,27 +446,48 @@ public class CATasc {
     public static void run(List<MarketAPI> markets) {
         if (!enabled()) return;   // 0.3.9.7 (G9): no TASC, nothing to read (link() logged a warning each session)
         CAData d = CAData.get();
+        int mode = CALimits.terraform(), types = d.settings.tascTypes;   // 0.3.84.0
+        List<String> marks = CAMark.keys(END);
         for (MarketAPI m : markets) {
             CAData.Colony c = d.colony(m.getId());
             if (c.mode != CAData.Mode.APPROVE && c.mode != CAData.Mode.AUTO) continue;
             try {
+                if (!marks.isEmpty()) watch(m, marks);
                 String mine = "tasc:" + m.getId() + ":";   // 0.3.9.2 (I L4): this colony's TASC asks
-                if (running(m) != null) { CAApprovals.dropLive(mine, null); continue; }
-                Proj best = null;
-                for (Proj p : projects(m, c.profile)) if (p.startable && p.value >= MIN_PROJECT) { best = p; break; }
-                if (best == null) { CAApprovals.dropLive(mine, null); continue; }
-                if (c.mode == CAData.Mode.AUTO) startProject(m, best, "Auto");
-                else {
-                    CAApprovals.dropLive(mine, mine + best.name);   // 0.3.9.2 (I L4): an ask for a project that is no longer the best goes
-                    if (!CAApprovals.held("tasc:" + m.getId() + ":" + best.name, "tasc") && CALog.once("tasc:" + m.getId() + ":" + best.name)) CAApprovals.say(m.getName() + ": Recommends TASC's " + best.name + ". Start it in the colony panel.", false);
-                    // 0.3.3.0: a decision in the approval summary
-                    final MarketAPI mm = m; final Proj pp = best;
-                    CAApprovals.offer("tasc:" + m.getId() + ":" + best.name, "tasc", m, "TASC: " + best.name, 0f, 0f, null, () -> startProject(mm, pp, "you"));
+                if (mode == CALimits.OFF || running(m) != null) { CAApprovals.dropLive(mine, null); continue; }
+                Proj best = null, ask = null;   // 0.3.84.0: the best one that may start by itself, and the best one to ask about
+                for (Proj p : projects(m, c.profile)) {
+                    if (!p.startable || p.value < MIN_PROJECT || stoppedHere(m, p) || undoes(m, p)) continue;
+                    if (p.type && (types == TYPES_NEVER || CAUndo.repeats(m, "tasctype", true, "type"))) continue;   // one type change a year
+                    if (asks(c.mode, mode, p.type, types)) { if (ask == null && !CAApprovals.held(askKey(m, p), "tasc")) ask = p; }
+                    else { best = p; break; }
                 }
+                if (best != null) { CAApprovals.dropLive(mine, null); startProject(m, best, "Auto"); continue; }
+                if (ask == null) { CAApprovals.dropLive(mine, null); continue; }
+                String key = askKey(m, ask);
+                CAApprovals.dropLive(mine, key);   // 0.3.9.2 (I L4): an ask for a project that is no longer the best goes
+                if (CALog.once(key)) CAApprovals.say(m.getName() + ": Recommends TASC's " + ask.name + ". Start it in the colony panel.", false);
+                // 0.3.3.0: a decision in the approval summary
+                final MarketAPI mm = m; final Proj pp = ask;
+                CAApprovals.offer(key, "tasc", m, "TASC: " + ask.name, 0f, 0f, null, () -> startProject(mm, pp, "you"), details(m.getName(), ask));
             } catch (Throwable t) {
                 CADiagnostics.LOG.warn(CADiagnostics.TAG + "TASC step failed at " + m.getName(), t);
             }
         }
+    }
+
+    /** Pure: this project waits for your OK: an Approve colony, Terraforming on Ask first, or a type change unless those are on Auto. */
+    static boolean asks(CAData.Mode colony, int terraform, boolean type, int types) {
+        return colony != CAData.Mode.AUTO || terraform == CALimits.ASK || type && types != TYPES_AUTO;
+    }
+
+    /** Pure: the colony panel's last line: what Autopilot does with the list. */
+    static String panelLine(boolean auto, int terraform, int types) {
+        if (terraform == CALimits.OFF) return "Terraforming is Off, so Autopilot starts none of these.";
+        if (!auto) return "Auto colonies start them.";
+        if (terraform == CALimits.ASK) return "Autopilot asks you before it starts one.";
+        return types == TYPES_AUTO ? "Auto starts the best one." : types == TYPES_NEVER ? "Auto starts the best one and leaves the planet type alone."
+                : "Auto starts the best one, and asks you before it changes the planet type.";
     }
 
     /** A colony panel button: start <project name>. */
@@ -373,6 +512,6 @@ public class CATasc {
             for (int j = 0; j < Math.min(3, p.lines.size()); j++) t.addPara("    " + p.lines.get(j), gray, 2f);   // 0.3.8.6: no CALog.esc: plain addPara text and highlight values show as is
             if (p.startable && run == null) t.addButton("Start", CAColonyDialog.TASC + p.name, base, dark, Alignment.MID, CutStyle.TL_BR, 120f, 22f, 4f);
         }
-        t.addPara(c.mode == CAData.Mode.AUTO ? "Auto starts the best one." : "Auto colonies start them.", gray, 6f);
+        t.addPara(panelLine(c.mode == CAData.Mode.AUTO, CALimits.terraform(), CAData.settings().tascTypes), gray, 6f);
     }
 }

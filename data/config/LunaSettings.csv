@@ -155,7 +155,9 @@ ca_logiall,Gather everything at the capital,Boolean,false,,"Every Storage you ca
 ,,,,,,,,
 ca_h_adv_extras,Extras,Header,Extras,,,,,Advanced
 ca_objectives,Stable locations,Radio,Recommend only,"Auto, Recommend only, Off","Comm relays, nav buoys and sensor arrays are built at stable locations.",,,Advanced
-ca_measured,Measured mod buildings,Radio,Build when best,"Build when best, Recommend only, Ignore",Mod buildings are scored from probe-colony measurements.,,,Advanced
+ca_terraform,Terraforming,Radio,Auto,"Auto, Ask first, Off","Ask first asks you before each terraforming project, and Off starts none of them and builds no terraforming structures. Requires Terraforming Made Easy or Terraforming and Station Construction.",,,Advanced
+ca_tasctypes,Planet type changes,Radio,Ask first,"Ask first, Auto, Never","These projects turn a planet into another type, like a jungle world into a Terran one, and the planet's farmland, organics and volatiles start over. Requires Terraforming and Station Construction.",,,Advanced
+ca_measured,Measured mod buildings,Radio,Build when best,"Build when best, Recommend only, Ignore","Mod buildings are scored from probe-colony measurements. If you want fewer of one building, set a limit for it on the Sequence page of the Autopilot panel.",,,Advanced
 ca_contract,Trade contracts,Radio,Advisor,"Advisor, Auto, Off",Requires Theory of Toolbox.,,,Advanced
 ca_research,Research,Radio,Advisor,"Advisor, Auto, Off",Requires Vaults of Knowledge.,,,Advanced
 ca_projsupply,Special project supply,Radio,Warn only,"Auto, Warn only, Off",A producer is constructed for any special project good no colony makes. Requires Vaults of Knowledge.,,,Advanced

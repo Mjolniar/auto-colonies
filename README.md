@@ -23,7 +23,7 @@ With LunaLib, the settings are in its menu (F3) under Auto Colonies, and without
 
 ## Sequence
 
-If you'd rather pick the buildings yourself, open Sequence in the panel. You make one list of buildings for the whole empire and every colony puts them up in that order when there's money, and each step can ask for an AI core or an improvement too. There's also a colony list where you can queue a building at as many colonies as you want at once. [Sequence](docs/sequence.md) has the details.
+If you'd rather pick the buildings yourself, open Sequence in the panel. You make one list of buildings for the whole empire and every colony puts them up in that order when there's money, and each step can ask for an AI core or an improvement too. There's also a colony list where you can queue a building at as many colonies as you want at once, and a list of limits for buildings you only want one of, or none. [Sequence](docs/sequence.md) has the details.
 
 ## Story mode
 

@@ -59,7 +59,7 @@ public class CATerraformSurplus {
     static boolean buildable(MarketAPI m, String id) {
         try {
             IndustrySpecAPI sp = spec(id);
-            if (sp == null || !CADiagnostics.usable(id)) return false;
+            if (sp == null || !CADiagnostics.usable(id) || CALimits.why(m, id) != null) return false;   // 0.3.84.0: your building limits
             if (CAAotD.enabled() && !CAAotD.allows(id, m)) return false;
             Industry probe = sp.getNewPluginInstance(m);
             return probe != null && probe.isAvailableToBuild();
@@ -146,7 +146,10 @@ public class CATerraformSurplus {
         // spending freely: tectonic activity may go in first for the richer deposits that need it (CATerraSim.enablerOk), and the
         // best is what adds most, not most per credit
         boolean rich = CASurplus.rich(s);
-        if (rich && plan.world == null) avoid.removeAll(CATerraSim.ENABLERS);
+        if (rich && plan.world == null) {
+            avoid.removeAll(CATerraSim.ENABLERS);
+            for (String e : CAConditions.needs(m, plan)[1]) if (!keep.contains(e)) avoid.add(e);   // 0.3.84.0: not where an installed item can't stand it
+        }
         boolean gas = CATerraform.gasGiant(m);
         Map<String, CAWorldPlanner.Row> all = CAWorldPlanner.rows();
         Set<String> start = conds, running = new HashSet<String>(), runningHate = new HashSet<String>();
@@ -183,6 +186,20 @@ public class CATerraformSurplus {
     /** 0.3.11.8: days a colony's surplus terraforming plan is kept while what it was made from stays the same. */
     static final float PLAN_DAYS = 7f;
 
+    /** 0.3.84.0: no surplus terraforming: its own setting, or Terraforming, is Off. */
+    static boolean off(CASettings s) { return s.surplusTerraform >= 2 || CALimits.terraOff(); }
+
+    /** 0.3.84.0: Terraforming on Ask first: the colony's next move as a decision of yours, once the surplus covers it. */
+    static void ask(final CAAction a, CASettings s) {
+        CATerraSim.Seq q = (CATerraSim.Seq) a.payload;
+        CATerraSim.Move mv = q.moves.get(0);
+        String key = CALimits.key(a.marketId, true, mv.structure, mv.add, mv.condition);
+        CAApprovals.dropLive("tf:" + a.marketId + ":s:", key);
+        if (a.tombstone > 0f || a.total() > CASurplus.amount(s)) return;
+        CAApprovals.offer(key, "terraform", a.market, a.kind == CAAction.Kind.BUILD ? "Build " + a.name : a.name, a.cost, a.fee,
+                q.text() + ", " + CAEngine.valueText(q.gain) + " once done", () -> a.starter.start(a));
+    }
+
     /** Pure (plan 2026-11-30): a kept plan made on day `at` has not run out by age on day `now` (planNow's age test). */
     static boolean planKept(Float at, float now) { return at != null && now >= at && now - at < PLAN_DAYS; }
 
@@ -196,7 +213,7 @@ public class CATerraformSurplus {
         List<Runnable> out = new ArrayList<Runnable>();
         final CAData d = CAData.get();
         final CASettings s = d.settings;
-        if (s.surplusTerraform >= 2 || CASurplus.line(s) <= 0f) return out;
+        if (off(s) || CASurplus.line(s) <= 0f) return out;   // 0.3.84.0: the Terraforming setting too
         if (!CAEconomy.buyerOpen(s)) return out;
         for (final MarketAPI m : auto) {
             if (CAHypershunt.is(m) || CAEngine.isOutpost(m) || m.getPlanetEntity() == null) continue;
@@ -221,9 +238,9 @@ public class CATerraformSurplus {
         final CASettings s = d.settings;
         CATerraSim.lockedValue.clear();
         // marks first: with surplus terraforming off they never expired, and a marked hazard stayed protected for good (0.2.38.0)
-        if (s.surplusTerraform >= 2) { d.enablers().clear(); d.enablerAt().clear(); }
+        if (off(s)) { d.enablers().clear(); d.enablerAt().clear(); }
         expireEnablers(d);
-        if (s.surplusTerraform >= 2 || CASurplus.line(s) <= 0f) { CATerraSim.summary = null; return; }
+        if (off(s) || CASurplus.line(s) <= 0f) { CATerraSim.summary = null; return; }
         final Sweep w = new Sweep();
         List<Runnable> parts = new ArrayList<Runnable>();
         for (final MarketAPI m : auto) {
@@ -271,7 +288,7 @@ public class CATerraformSurplus {
         // 0.3.0.0 (B3): the planner starts these from its one queue (offer), ranked with every other build; this keeps the plan,
         // the summary and the clean-up. With legacyPlanner (or the planner stopped for the session) it spends as in 0.2.45
         if (CAPlanner.inCharge()) return;
-        if (closed != null) return;   // 0.3.0.0 fix (C4 review 2): act() under the same gate as the planner's offer
+        if (closed != null || CALimits.terraAsk()) return;   // 0.3.0.0 fix (C4 review 2): act() under the same gate as the planner's offer. 0.3.84.0: nothing unasked
         float budget = CASurplus.amount(s);
         Set<String> acted = new HashSet<String>();
         for (Cand k : cands) {
@@ -459,7 +476,8 @@ public class CATerraformSurplus {
         List<CAAction> out = new ArrayList<CAAction>();
         CAData d = CAData.get();
         CASettings s = d.settings;
-        if (s.surplusTerraform >= 2 || CASurplus.line(s) <= 0f) return out;
+        if (off(s) || CASurplus.line(s) <= 0f) return out;
+        boolean ask = CALimits.terraAsk();   // 0.3.84.0
         // 0.3.0.0 (C4): none with the money ladder's Economy rung Off. 0.3.0.0 fix (C4 review 2): nor below the money tier Surplus
         // or with the rung on Recommend only (CAEconomy.buyerOpen, as act() and the other Economy buyers)
         if (!CAEconomy.buyerOpen(s)) return out;
@@ -472,7 +490,7 @@ public class CATerraformSurplus {
                 CATerraSim.Result r = plan(m, c, s);
                 if (r.best == null) continue;
                 CAAction a = action(m, c, r.best, s, h, rich, 0);
-                if (a != null) out.add(a);
+                if (a != null) { if (ask) ask(a, s); else out.add(a); }
             } catch (Throwable t) { CAStep.warn("planner", "surplus terraforming offer failed at " + m.getName(), t); }
         }
         return out;

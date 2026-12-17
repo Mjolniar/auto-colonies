@@ -1,5 +1,27 @@
 # Patch notes
 
+## 0.3.84.0 - 2026-12-16
+
+- Sequence: Added Limits, a third view on the Sequence page. Any building can be limited to Never, One a star system or One in all.
+- Limits: They hold for Autopilot's own picks, plans, production floors and the steps of the list. Buildings that already stand are kept. A queued building or a Build click goes past a limit.
+- Limits: Save list and Load saved list include them.
+- Settings: Added Terraforming (Auto, Ask first, Off) for Terraforming Made Easy and Terraforming and Station Construction. Off also builds no terraforming structures.
+- Settings: Added Planet type changes (Ask first, Auto, Never) for Terraforming and Station Construction. The default is Ask first. One rejection holds every type change at that colony for 180 days.
+- Terraforming and Station Construction: Fixed planet type changes valued by deposits that no building works, such as a jungle world turned into a Terran one for its volatiles.
+- Terraforming and Station Construction: Fixed a water world with Aquaculture losing its water surface.
+- Terraforming and Station Construction: A project stopped by the player is not started again for 180 days. A colony gets one planet type change a year at most.
+- Terraforming: Projects keep the conditions that installed colony items need, such as no atmosphere for a Catalytic Core.
+- Terraforming: Fixed Terraforming Made Easy projects valued by deposits that no building works.
+- Panopticon Instance: One is placed in each star system. A second one at an Auto colony's Surveillance Center goes back to Autopilot Storage.
+- Surveillance Center: Counts no stability at a colony that a Panopticon Instance already monitors.
+- World wonders: A second wonder of Industrial Evolution in a star system counts no stability.
+- Interstellar Relay: A second one in a star system counts as 0. No makeshift comm relay is built where one already works.
+- Nanoforge: Ship quality counts only at the colony that makes the most ship hulls.
+- Omega cores: A second one in an Academy, or in a Supercomputer of the same star system, counts as 0.
+- Commerce: An Alpha Core counts no income while Industrial Evolution's Commerce Adjustments are on.
+- Cryorevival Facility: Counts no growth at a colony at its size limit.
+- Tech-Mining: Not built again at a colony where the player took it down.
+
 ## 0.3.83.0 - 2026-12-16
 
 - Specialists: Added support for the specialist administrators of JaydeeProficiencies and JaydeePiracy, the Terraformer and the Instrument. Other mods' types are read from the library.

@@ -178,6 +178,9 @@ public class CAObjectives {
             SectorEntityToken had = x.mine.get(k);
             if (had == null || (had.hasTag(MAKESHIFT) && !e.hasTag(MAKESHIFT))) x.mine.put(k, e);
         }
+        // 0.3.84.0: Industrial Evolution's Interstellar Relay is a makeshift comm relay in orbit without the game's objective tag: one of ours adds nothing next to it
+        if (!x.mine.containsKey("comm_relay")) for (SectorEntityToken e : sys.getEntitiesWithTag("IndEvo_intArray"))
+            if (e.isAlive() && Factions.PLAYER.equals(e.getFaction().getId())) x.pending.add("comm_relay");
         return x;
     }
 

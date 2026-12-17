@@ -77,6 +77,8 @@ public class CAData {
     /** 0.3.80.0: the sequence's steps, in order (CASequence). Older saves: null. */
     public List<CASequence.Step> sequence;
     public List<CASequence.Step> sequence() { if (sequence == null) sequence = new ArrayList<CASequence.Step>(); return sequence; }
+    /** 0.3.84.0: your building limits, building id -> CALimits.NEVER, SYSTEM or ONE. Older saves and none set: null. */
+    public Map<String, Integer> limits;
     // calibration against your colonies (CACalibrate): building id -> smoothed actual/predicted ratio, and readings taken
     public Map<String, Float> calOut, calUp;
     public Map<String, Integer> calOutN, calUpN;

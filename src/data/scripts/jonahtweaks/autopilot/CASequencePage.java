@@ -35,7 +35,9 @@ final class CASequencePage {
             "Autopilot builds your steps and queues and nothing else. Defenses still go up in a siege."};
 
     static boolean colonies = false;      // the Colonies view
-    static String picking = null;         // null, "step" or "queue": the building picker is open
+    static boolean limits = false;        // 0.3.84.0: the Limits view (CALimits)
+    static int limitPage = 0;
+    static String picking = null;         // null, "step", "queue" or "limit": the building picker is open
     static String bulk = null;            // null, "goal" or "mode": the choice for the selected colonies
     static int stepPage = 0, colonyPage = 0, pickPage = 0;
     static int fGoal = -1, fSize = 0, fMode = -1, fShow = 0;
@@ -47,7 +49,7 @@ final class CASequencePage {
     private CASequencePage() { }
 
     static void reset() {
-        colonies = false; picking = null; bulk = null; stepPage = 0; colonyPage = 0; pickPage = 0;
+        colonies = false; limits = false; limitPage = 0; picking = null; bulk = null; stepPage = 0; colonyPage = 0; pickPage = 0;
         fGoal = -1; fSize = 0; fMode = -1; fShow = 0; search = ""; pickSearch = ""; selected.clear(); note = null; field = null;
         pickable = null;
     }
@@ -105,9 +107,33 @@ final class CASequencePage {
         field = null;
         if (picking != null) { picker(t, width); return; }
         CATheme.heading(t, "Sequence", 0f);
-        rowEnd(t, new String[][]{{"Steps", "view", "steps"}, {"Colonies", "view", "colonies"}}, new boolean[]{!colonies, colonies}, w(width, 2), 24f);
+        rowEnd(t, new String[][]{{"Steps", "view", "steps"}, {"Colonies", "view", "colonies"}, {"Limits", "view", "limits"}},
+                new boolean[]{!colonies && !limits, colonies, limits}, w(width, 3), 24f);
         if (note != null) t.addPara(note, Misc.getHighlightColor(), 4f);
-        if (colonies) list(t, d, s, width); else steps(t, d, s, width);
+        if (limits) limits(t, d, width); else if (colonies) list(t, d, s, width); else steps(t, d, s, width);
+    }
+
+    /** 0.3.84.0: your building limits (CALimits): one line a building with the colonies that have it, and its limit. */
+    static void limits(TooltipMakerAPI t, CAData d, float width) {
+        Color hl = Misc.getHighlightColor(), gray = Misc.getGrayColor();
+        t.addPara("Autopilot and your steps keep to these limits. Buildings that are already up stay, and you can still queue one at a colony.", gray, 4f);
+        List<String> ids = new ArrayList<String>();
+        if (d.limits != null) ids.addAll(d.limits.keySet());
+        limitPage = clampPage(limitPage, ids.size(), STEPS_A_PAGE);
+        if (ids.isEmpty()) t.addPara("Add a building here to keep it to one a star system, one in all, or none.", 8f);
+        for (int i = limitPage * STEPS_A_PAGE; i < ids.size() && i < (limitPage + 1) * STEPS_A_PAGE; i++) {
+            String id = ids.get(i);
+            int v = CALimits.of(id);
+            if (CAPlan.spec(id) == null) t.addPara("%s: the mod it comes from isn't installed.", 8f, hl, id);
+            else {
+                int n = CALimits.count(id);
+                t.addPara("%s: %s " + (n == 1 ? "colony has it." : "colonies have it."), 8f, hl, name(id), String.valueOf(n));
+            }
+            rowEnd(t, new String[][]{{CALimits.NAMES[1], "lset", "1|" + id}, {CALimits.NAMES[2], "lset", "2|" + id}, {CALimits.NAMES[3], "lset", "3|" + id}, {"Remove", "lset", "0|" + id}},
+                    new boolean[]{v == 1, v == 2, v == 3, false}, w(width, 4), 22f);
+        }
+        pager(t, limitPage, ids.size(), STEPS_A_PAGE, "lpage", width);
+        rowEnd(t, new String[][]{{"Add building", "pick", "limit"}, {"Save with my list", "save", ""}}, null, w(width, 4), 24f);
     }
 
     static void steps(TooltipMakerAPI t, CAData d, CASettings s, float width) {
@@ -164,7 +190,7 @@ final class CASequencePage {
     static boolean isShort(CAData d, CASettings s, MarketAPI m, CAData.Colony c) {
         if (!CASequence.runs(s, c)) return false;
         for (CASequence.Step st : d.sequence())
-            if (st.build && CASequence.fits(st, m.getSize(), CASequence.goal(c)) && !CASequence.standing(m, st.id)) return true;
+            if (st.build && CASequence.fits(st, m.getSize(), CASequence.goal(c)) && !CASequence.standing(m, st.id) && CALimits.why(m, st.id) == null) return true;
         return false;
     }
 
@@ -239,7 +265,7 @@ final class CASequencePage {
         if (c.seqSkip) return x.append(" Left out of the steps.").toString();
         if (!CASequence.runs(s, c) || d.sequence().isEmpty()) return x.toString();
         for (CASequence.Step st : d.sequence()) {
-            if (!st.build || !CASequence.fits(st, m.getSize(), CASequence.goal(c)) || CASequence.standing(m, st.id)) continue;
+            if (!st.build || !CASequence.fits(st, m.getSize(), CASequence.goal(c)) || CASequence.standing(m, st.id) || CALimits.why(m, st.id) != null) continue;
             String why = CASequence.why(m.getId(), st.id);
             return x.append(" Step: ").append(name(st.id)).append(why == null ? "" : " (" + why + ")").append(".").toString();
         }
@@ -292,7 +318,7 @@ final class CASequencePage {
 
     static void picker(TooltipMakerAPI t, float width) {
         boolean queue = "queue".equals(picking);
-        CATheme.heading(t, queue ? "Queue a building at " + selected.size() + (selected.size() == 1 ? " colony" : " colonies") : "Add a building to the steps", 0f);
+        CATheme.heading(t, "limit".equals(picking) ? "Limit a building" : queue ? "Queue a building at " + selected.size() + (selected.size() == 1 ? " colony" : " colonies") : "Add a building to the steps", 0f);
         searchRow(t, pickSearch, "pfind", width);
         String q = pickSearch.toLowerCase(Locale.ROOT);
         List<IndustrySpecAPI> l = new ArrayList<IndustrySpecAPI>();
@@ -316,9 +342,9 @@ final class CASequencePage {
     static boolean needsConfirm(String action) { return "clear".equals(action) || "limits".equals(action) || ("load".equals(action) || "sample".equals(action)) && !CASequence.steps().isEmpty(); }
 
     static void confirmPrompt(TooltipMakerAPI t, String action) {
-        t.addPara("clear".equals(action) ? "Every step goes. Queues stay."
+        t.addPara("clear".equals(action) ? "Every step goes. Queues and limits stay."
                 : "limits".equals(action) ? "Every building in the menu becomes a step, with settings that clash. Use a save you can lose."
-                : "sample".equals(action) ? "The sample list takes the place of the steps here." : "Your saved list takes the place of the steps here.", 0f);
+                : "sample".equals(action) ? "The sample list takes the place of the steps here." : "Your saved list takes the place of the steps and limits here.", 0f);
     }
 
     static void handle(String[] a, CAData d) {
@@ -326,7 +352,9 @@ final class CASequencePage {
         String act = a[1], arg = a.length > 2 ? a[2] : "";
         note = null;
         List<CASequence.Step> steps = d.sequence();
-        if (act.equals("view")) { colonies = arg.equals("colonies"); bulk = null; return; }
+        if (act.equals("view")) { colonies = arg.equals("colonies"); limits = arg.equals("limits"); bulk = null; return; }
+        if (act.equals("lpage")) { limitPage = num(arg); return; }
+        if (act.equals("lset")) { int at = arg.indexOf('|'); if (at > 0) CALimits.set(arg.substring(at + 1), num(arg.substring(0, at))); return; }
         if (act.equals("mode")) { s.sequence = num(arg); CASequence.changed(); CALunaSync.sync(); return; }
         if (act.equals("spage")) { stepPage = num(arg); return; }
         if (act.equals("cpage")) { colonyPage = num(arg); return; }
@@ -336,14 +364,15 @@ final class CASequencePage {
         if (act.equals("pick")) { picking = arg; pickPage = 0; return; }
         if (act.equals("unpick")) { picking = null; return; }
         if (act.equals("take")) { take(d, arg); return; }
-        if (act.equals("save")) { note = CASequence.save() ? steps.size() + " steps saved. A new game can start with them." : "The list was not saved. See starsector.log."; return; }
+        if (act.equals("save")) { note = CASequence.save() ? steps.size() + " steps" + (CALimits.all() == null ? "" : " and " + CALimits.all().size() + (CALimits.all().size() == 1 ? " limit" : " limits")) + " saved. A new game can start with them." : "The list was not saved. See starsector.log."; return; }
         if (act.equals("limits") && !CASync.devMode()) return;
         if (act.equals("load") || act.equals("sample") || act.equals("limits")) {
             List<CASequence.Step> l = act.equals("load") ? CASequence.saved() : act.equals("sample") ? CASequenceLists.sample() : CASequenceLists.limits();
-            if (l.isEmpty()) { note = "No saved list."; return; }
+            int kept = act.equals("load") ? CALimits.load() : -1;   // 0.3.84.0: the limits saved with it
+            if (l.isEmpty()) { note = kept > 0 ? kept + (kept == 1 ? " limit loaded." : " limits loaded.") : "No saved list."; return; }
             CASequence.replace(l);
             CALunaSync.sync();
-            note = l.size() + " steps loaded.";
+            note = l.size() + " steps" + (kept > 0 ? " and " + kept + (kept == 1 ? " limit" : " limits") : "") + " loaded.";
             return;
         }
         if (act.equals("clear")) { steps.clear(); CASequence.changed(); return; }
@@ -382,7 +411,11 @@ final class CASequencePage {
     }
 
     static void take(CAData d, String id) {
-        if ("queue".equals(picking)) {
+        if ("limit".equals(picking)) {   // 0.3.84.0
+            if (CALimits.of(id) == 0) CALimits.set(id, CALimits.SYSTEM);
+            limitPage = pages(d.limits == null ? 0 : d.limits.size(), STEPS_A_PAGE) - 1;
+            note = name(id) + ": " + CALimits.NAMES[CALimits.of(id)].toLowerCase(Locale.ROOT) + ".";
+        } else if ("queue".equals(picking)) {
             int n = 0;
             for (MarketAPI m : chosen()) if (CASequence.queue(m, id)) n++;
             note = name(id) + " queued at " + n + (n == 1 ? " colony." : " colonies.");

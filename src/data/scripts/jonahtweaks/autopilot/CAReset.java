@@ -115,6 +115,7 @@ public class CAReset {
         failed += run("Expedition Hub", () -> CARatHub.ratHub = null);   // 0.3.10.0: whether RAT's hub is there, read again once per load
         failed += run("fast buildout offer", () -> CABuildout.checkTimer = 0f);
         failed += run("siege check", () -> { CASiege.cache.clear(); CASiege.cachedDay = -1f; });
+        failed += run("Commerce Adjustments", () -> { CAEstimates.tariffDay = Integer.MIN_VALUE; CAEstimates.tariffOn = false; });   // 0.3.84.0
         failed += run("TASC", () -> { CATasc.availCache.clear(); CATasc.availDay = -1; CATasc.cache.clear(); CATasc.cacheDay.clear(); });
         failed += run("next-build card", () -> CANextCard.noStripLogged = false);   // 0.3.20.4: the no-room line, once a session
         failed += run("placement parts line", () -> CAItems.partLoggedDay = Integer.MIN_VALUE);   // 0.3.20.5: once a day

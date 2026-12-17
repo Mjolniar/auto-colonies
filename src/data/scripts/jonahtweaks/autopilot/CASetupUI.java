@@ -581,6 +581,9 @@ public class CASetupUI {
             row(t, "Supplies, fuel, crew, marines too", s.logisticsSupplies ? yes : "No", yes, "logigoods", true);
         } else if ("adv_extras".equals(id)) {
             row(t, "Stable locations", CASettings.OBJECTIVE_NAMES[clamp(s.objectiveMode, 3)], modeName("objectiveMode", CASettings.OBJECTIVE_NAMES), "objectives", true);
+            if (mod("terraformingmadeeasy") || CATasc.enabled())   // 0.3.84.0
+                row(t, "Terraforming", CASettings.TERRAFORM_NAMES[CALimits.terraform()], CASettings.TERRAFORM_NAMES[0], "terraform", true);
+            if (CATasc.enabled()) row(t, "Planet type changes", CASettings.TASC_TYPE_NAMES[clamp(s.tascTypes, 3)], CASettings.TASC_TYPE_NAMES[0], "tasctypes", true);
             row(t, "Measured mod buildings", CASettings.MEASURED_NAMES[clamp(s.measuredMode, 3)], CASettings.MEASURED_NAMES[0], "measured", true);
             if (mod(CAPresets.TOT)) row(t, "Trade contracts", CASettings.CONTRACT_NAMES[clamp(s.contractMode, 3)], modeName("contractMode", CASettings.CONTRACT_NAMES), "contract", true);
             if (vok) {
@@ -1013,6 +1016,8 @@ public class CASetupUI {
         else if (k.equals("hints")) s.buildHints = (Math.max(0, Math.min(2, s.buildHints)) + 1) % 3;
         else if (k.equals("hintscore")) s.hintScoreOnOpen = !s.hintScoreOnOpen;
         else if (k.equals("objectives")) s.objectiveMode = (Math.max(0, Math.min(2, s.objectiveMode)) + 1) % 3;
+        else if (k.equals("terraform")) { s.terraformMode = (CALimits.terraform() + 1) % 3; CATerraSim.reset(); CATasc.forget(); CALimits.changed(); }   // 0.3.84.0
+        else if (k.equals("tasctypes")) { s.tascTypes = (clamp(s.tascTypes, 3) + 1) % 3; CATasc.forget(); CALimits.changed(); }
         else if (k.equals("tascst")) s.stationMode = (Math.max(0, Math.min(2, s.stationMode)) + 1) % 3;
         else if (k.equals("logihub")) s.logisticsHub = CALogistics.next(s.logisticsHub);
         else if (k.equals("logisell")) s.logisticsSellHub = CALogistics.next(s.logisticsSellHub);

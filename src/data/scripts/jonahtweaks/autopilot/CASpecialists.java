@@ -359,6 +359,16 @@ public final class CASpecialists {
         return k;
     }
 
+    /** 0.3.84.0: one of these changes the planet itself, and not only who lives on it. */
+    static boolean terraforms(Collection<Proc> open, Set<String> now) {
+        for (Proc p : open) {
+            Set<String> after = p.after(now);
+            for (String c : after) if (!now.contains(c) && !c.equals(MINORITY) && !c.equals(SUBPOP)) return true;
+            for (String c : now) if (!after.contains(c) && !c.equals(MINORITY) && !c.equals(SUBPOP)) return true;
+        }
+        return false;
+    }
+
     static final Map<String, Object[]> PLANS = new HashMap<String, Object[]>();
     static int planDay = Integer.MIN_VALUE;
 
@@ -368,6 +378,7 @@ public final class CASpecialists {
         if (all.isEmpty()) return 0f;
         final Set<String> now = CATerraform.conditions(m);
         if (open(all, now).isEmpty()) return 0f;
+        if (CALimits.terraOff() && terraforms(open(all, now), now)) return -PLAN_UNDO;   // 0.3.84.0: no skill that changes the planet
         Object[] kept = plan(m, prof, now);
         final CAPlan.Plan pl = (CAPlan.Plan) kept[0];
         final Set<String> keep = (Set<String>) kept[1], avoid = (Set<String>) kept[2];

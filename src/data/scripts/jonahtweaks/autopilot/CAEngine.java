@@ -122,6 +122,8 @@ public class CAEngine {
     public static class Pick {
         public String id, name, verb;
         public boolean upgrade;
+        /** 0.3.84.0: your own order for this colony (a queue entry, your Build click): it goes past your building limits. */
+        public boolean yours;
         public Industry existing;
         public float cost, days, score, upkeep;
         /** How score is made up (finish()): the effects valued with the goal's weights, the plan bonus, and the build cost
@@ -444,6 +446,7 @@ public class CAEngine {
         // plan 2026-11-30 (change 10): story mode's Stations ability, read on first need and once for the evaluation: 1 on, 0 off.
         // It was read for every spec and upgrade, and each read worked out the running tier from every package
         int stations = -1;
+        boolean terraOff = CALimits.terraOff(), limits = CALimits.all() != null;   // 0.3.84.0
         // 0.3.0.0 (A4): the specs filtered once per load (buildable()) instead of every spec and an upgrade-target loop each time
         for (IndustrySpecAPI spec : buildable()) {
             if (full != null) break;
@@ -457,6 +460,7 @@ public class CAEngine {
             if (spec.hasTag("station") && !"score".equals(line) && !stationMatches(id, line) && lineOpen(m, line, menu)) continue;
             if (id.equals(CAWonders.SITE)) continue;   // a Grand Wonder site is only ever built for a wonder (CAWonders)
             if (rog != null && CARogue.forbids(rog, id, null) != null) continue;   // 0.3.2.1: Fragile Biosphere, the reactor pair, the vault's Tech-Mining
+            if ((terraOff || limits) && CALimits.leavesOut(m, id, terraOff, limits)) continue;   // 0.3.84.0
             boolean supported = CADiagnostics.industryLevel(id) == CADiagnostics.Level.SUPPORTED;
             boolean measurable = !supported && !noProbe && CADiagnostics.industryLevel(id) == CADiagnostics.Level.MEASURED && CAData.settings().measuredMode != 2;
             try {
@@ -528,6 +532,7 @@ public class CAEngine {
                     IndustrySpecAPI upSpec = CAPlan.spec(up);   // 0.3.8.8: the spec cache
                     if (up.equals(vanillaUp) && !ind.canUpgrade()) continue;
                     if (rog != null && CARogue.forbids(rog, up, ind) != null) continue;   // 0.3.2.1: Fragile Biosphere, the running reactor
+                    if (limits && CALimits.why(m, up) != null) continue;   // 0.3.84.0
                     // as the build menu: a Military Base needs a working spaceport (0.3.0.0, A4: asked once a day per colony)
                     Industry upInst = null;
                     Boolean upOpen = menu.upOpen.get(up);
@@ -1132,9 +1137,10 @@ public class CAEngine {
             try { near = Cryorevival.getDistancePopulationMult(m.getLocationInHyperspace()); } catch (Throwable ignored) { }
             Integer lack = deficit.get("organics");
             boolean shortOrganics = lack != null && lack > 0;
-            p.fx[6] += cryoGrowth(near, shortOrganics);
+            boolean full = !m.hasIndustry(id) && full(m);   // 0.3.84.0: nothing grows past the size limit
+            if (!full) p.fx[6] += cryoGrowth(near, shortOrganics);
             demand(p, "organics", 10, deficit);
-            p.lines.add("Growth bonus from the nearest cryosleeper: " + Math.round(near * 100f) + "% at this distance" + (shortOrganics ? ", halved while organics are short" : ""));
+            p.lines.add(full ? "No growth left: the colony is at its size limit" : "Growth bonus from the nearest cryosleeper: " + Math.round(near * 100f) + "% at this distance" + (shortOrganics ? ", halved while organics are short" : ""));
         } else if (CAEstimates.has(id)) {
             float was = p.fx[0];
             CAEstimates.apply(m, id, p, deficit);
@@ -1154,6 +1160,11 @@ public class CAEngine {
                 p.outputEstimate += est;
             }
         }
+    }
+
+    /** 0.3.84.0: the colony is at its size limit. */
+    static boolean full(MarketAPI m) {
+        try { return m.getSize() >= CAArkship.maxSize(m); } catch (Throwable t) { return false; }
     }
 
     /** Pure (0.3.11.4): Cryorevival's growth in the engine's units: 4 next to the cryosleeper, times its distance share, halved while organics are short. */

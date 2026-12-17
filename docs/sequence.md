@@ -1,6 +1,6 @@
 # Sequence
 
-The Sequence page is for building things your way across the whole empire. Open the Autopilot panel at any colony and click Sequence. It has two views, Steps and Colonies.
+The Sequence page is for building things your way across the whole empire. Open the Autopilot panel at any colony and click Sequence. It has three views, Steps, Colonies and Limits.
 
 ## Steps
 
@@ -35,9 +35,21 @@ Select as many as you want, then:
 - Leave out: the steps skip these colonies. Put back in undoes it.
 - Copy to steps: it makes steps out of what's built there.
 
+## Limits
+
+A limit is for a building you want less of, or none of. Click Add building, pick it, and choose one of these:
+
+| Limit | What it does |
+|---|---|
+| Never | It isn't built at any colony. |
+| One a star system | One of your colonies in each star system can have it. |
+| One in all | One of your colonies can have it. |
+
+Both the Autopilot's own picks and your steps keep to them, and they work with the Sequence setting Off too. A building that's still going up counts, and so does one it was upgraded into. Buildings that are already up stay, and you can still go past a limit by queueing the building at a colony or building it yourself.
+
 ## Other campaigns
 
-Save list keeps your steps outside of the save, and Load saved list puts them into another one. A new game has Sequence mode in its first pop-up, where you can start with your saved list, a starter list or an empty one.
+Save list keeps your steps and limits outside of the save, and Load saved list puts them into another one. A new game has Sequence mode in its first pop-up, where you can start with your saved list, a starter list or an empty one.
 
 ## Rules it keeps
 
@@ -45,4 +57,5 @@ Save list keeps your steps outside of the save, and Load saved list puts them in
 - A build that would take a colony under the stability floor waits.
 - Locked buildings are left alone, and if you take a building down yourself, the steps won't put it back for a year. Queue it if you want it back sooner.
 - AI cores keep to the AI cores setting, so a colony that's at its inspection limit waits for its core. Best on hand follows your Alpha cores setting, and a step that says Alpha places an Alpha anyway.
+- A step leaves out the colonies where one of your limits is in the way.
 - Buildings from mods work as long as the build menu has them, even ones the Autopilot normally leaves to you.

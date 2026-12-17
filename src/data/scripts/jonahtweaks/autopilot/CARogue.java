@@ -802,6 +802,7 @@ public class CARogue {
 
     /** The plan without the steps these conditions forbid (Fragile Biosphere's industries, the reactor's second building, the vault's Tech-Mining). */
     public static List<CAPlan.Step> planFilter(MarketAPI m, List<CAPlan.Step> steps) {
+        steps = CALimits.filter(m, steps);   // 0.3.84.0: your building limits and the Terraforming setting
         if (!on() || m == null || steps == null) return steps;
         Set<String> cs = conds(m);
         if (cs.isEmpty()) return steps;

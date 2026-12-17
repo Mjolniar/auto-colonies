@@ -430,7 +430,12 @@ public final class CALunaSync {
 
         header("adv_extras", "Extras");
         radio("objectives", "Stable locations", "objectiveMode", CASettings.OBJECTIVE_NAMES, "Comm relays, nav buoys and sensor arrays are built at stable locations.");
-        radio("measured", "Measured mod buildings", "measuredMode", CASettings.MEASURED_NAMES, "Mod buildings are scored from probe-colony measurements.");
+        radio("terraform", "Terraforming", "terraformMode", CASettings.TERRAFORM_NAMES, "Ask first asks you before each terraforming project, and Off starts none of them and builds no terraforming "
+                + "structures. Requires Terraforming Made Easy or Terraforming and Station Construction.");
+        radio("tasctypes", "Planet type changes", "tascTypes", CASettings.TASC_TYPE_NAMES, "These projects turn a planet into another type, like a jungle world into a Terran one, and the planet's farmland, "
+                + "organics and volatiles start over. Requires Terraforming and Station Construction.");
+        radio("measured", "Measured mod buildings", "measuredMode", CASettings.MEASURED_NAMES, "Mod buildings are scored from probe-colony measurements. If you want fewer of one building, set a limit for it "
+                + "on the Sequence page of the Autopilot panel.");
         radio("contract", "Trade contracts", "contractMode", CASettings.CONTRACT_NAMES, "Requires Theory of Toolbox.");
         radio("research", "Research", "researchMode", CASettings.CONTRACT_NAMES, "Requires Vaults of Knowledge.");
         radio("projsupply", "Special project supply", "projectSupplyMode", CASettings.PROJECT_SUPPLY_NAMES, "A producer is constructed for any special project good no colony makes. Requires Vaults of Knowledge.");
@@ -877,6 +882,7 @@ public final class CALunaSync {
     static void sideEffect(String key, CASettings s) {
         try {
             if ("surplustf".equals(key) || "p_spend".equals(key)) CATerraSim.reset();
+            else if ("terraform".equals(key) || "tasctypes".equals(key)) { CATerraSim.reset(); CATasc.forget(); CALimits.changed(); }
             else if ("projsupply".equals(key) || "p_extras".equals(key)) CAProjects.computedAt = -99f;
             else if ("resitems".equals(key)) { CAResearch.updateItemMode(s); CAResearch.cached = null; }
             else if ("marketmodel".equals(key)) { CAMarket.invalidate(); CAAuto.nextPass.clear(); }

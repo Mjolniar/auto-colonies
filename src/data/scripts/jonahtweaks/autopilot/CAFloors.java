@@ -837,6 +837,7 @@ public class CAFloors {
             if (!upgrade && h.size < CATuning.FLOOR_HULL_MIN_SIZE) continue;
             if (!upgrade && h.freeSlots <= 0 && !makeRoom) continue;
             // 0.3.2.1: Rogue Planets: never where a condition forbids it (Fragile Biosphere, the reactor pair); its production conditions rank first
+            if (CALimits.whyAt(h.id, building) != null) continue;   // 0.3.84.0: your building limits
             if (!h.conds.isEmpty() && CARogue.hostForbids(building, base, h.conds, h.has, CAPlan.industry(building))) continue;
             float sc = (upgrade ? 200f : 0f) + (h.freeSlots > 0 ? 100f : 0f) + h.size * 10f + (h.auto ? 30f : 0f) + (h.habitable ? 0f : 20f)
                     + CARogue.hostBonus(building, h.conds, h.has);

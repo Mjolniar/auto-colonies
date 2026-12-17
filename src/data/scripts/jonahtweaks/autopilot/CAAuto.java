@@ -506,6 +506,7 @@ public class CAAuto {
         if (CABuild.credits() < price + fee) return "Not enough credits: build plus " + Misc.getDGSCredits(fee) + " fee";
         String reserve = keepReserve ? CAApprovals.reserveGate(CABudget.buildTotal(s, p.cost)) : null;   // 0.3.8.5: the last reserve check, Rapid construction's fee included
         if (reserve != null) return reserve;
+        if ("Started by you".equals(who)) p.yours = true;   // 0.3.84.0
         String err = CABuild.start(m, p);
         if (err != null) {
             // 0.3.0.9: a failed start is starsector.log only. An approval you clicked gets the error back from approve(), and

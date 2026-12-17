@@ -198,6 +198,12 @@ public class CASettings {
     /** Terraforming & Station Construction's stations (0.2.40.1, CATascStations): 0 Recommend only (also older saves), 1 Auto, 2 Off. */
     public int stationMode = 0;
     public static final String[] TASC_STATION_NAMES = {"Recommend only", "Auto", "Off"};
+    /** 0.3.84.0 (CALimits): terraforming projects of Terraforming Made Easy and TASC: 0 Auto (also older saves), 1 Ask first, 2 Off. */
+    public int terraformMode = 0;
+    public static final String[] TERRAFORM_NAMES = {"Auto", "Ask first", "Off"};
+    /** 0.3.84.0 (CATasc): TASC projects that turn a planet into another type: 0 Ask first (also older saves), 1 Auto, 2 Never. */
+    public int tascTypes = 0;
+    public static final String[] TASC_TYPE_NAMES = {"Ask first", "Auto", "Never"};
     public static final String[] OBJECTIVE_NAMES = {"Auto", "Recommend only", "Off"};
     public String logisticsHub, logisticsSellHub;
     // 0.2.42.0 the capital (CACapital): mode 0 deliveries and commerce (default, also older saves), 1 deliveries only, 2 off;

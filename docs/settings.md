@@ -208,7 +208,9 @@ With LunaLib, the settings are in its menu (F3 by default) under Auto Colonies. 
 | Setting | Options | Default | What it does |
 |---|---|---|---|
 | Stable locations | Auto, Recommend only, Off | Empire mode | It builds comm relays, nav buoys and sensor arrays at stable locations. With Theory of Toolbox 2 it starts them as System Structures at Toolbox's price, once your colonies make the goods they need. On Vaults of Knowledge 6 it builds Hypershunt Receivers the same way and moves the Coronal Hypershunt Tap from Autopilot Storage to Storage at a colony there. |
-| Measured mod buildings | Build when best, Recommend only, Ignore | Build when best | Mod buildings get scored from probe-colony measurements. |
+| Terraforming | Auto, Ask first, Off | Auto | Ask first asks you before each terraforming project, and Off starts none of them and builds no terraforming structures. It's for Terraforming Made Easy and Terraforming & Station Construction. |
+| Planet type changes | Ask first, Auto, Never | Ask first | These projects turn a planet into another type, like a jungle world into a Terran one, and the planet's farmland, organics and volatiles start over. If you reject one, that colony isn't asked about again for 180 days. Needs Terraforming & Station Construction. |
+| Measured mod buildings | Build when best, Recommend only, Ignore | Build when best | Mod buildings get scored from probe-colony measurements. If you want fewer of one building, you can set a limit for it on the [Sequence](sequence.md) page. |
 | Trade contracts | Advisor, Auto, Off | Empire mode | Needs Theory of Toolbox. |
 | Research | Advisor, Auto, Off | Empire mode | On Auto, it starts the best tech whenever nothing is running (Research). Needs Vaults of Knowledge. |
 | Special project supply | Auto, Warn only, Off | Empire mode | It builds a producer for special project goods that no colony makes. Needs Vaults of Knowledge. |

@@ -707,6 +707,7 @@ public final class CATierFive {
         catch (Throwable t) { conds = false; }
         try { CAPlan.Plan plan = CAPlan.build(m, CAData.get().colony(m.getId()).profile); if (plan != null && plan.world != null) conds = false; }
         catch (Throwable t) { conds = false; }
+        try { keep.addAll(CAConditions.needs(m, null)[0]); } catch (Throwable ignored) { }   // 0.3.84.0: what its items and Aquaculture need
         String[] step = forgingStep(has, inds, keep, conds);
         if (step == null) return null;
         String from = Global.getSettings().getMarketConditionSpec(step[0]).getName();

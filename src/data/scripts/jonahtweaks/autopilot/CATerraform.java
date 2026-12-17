@@ -86,6 +86,10 @@ public class CATerraform {
         }
         Set<String>[] held = CAPlan.protectedConds(m); keep.addAll(held[0]); avoid.addAll(held[1]);   // 0.3.0.0 (B5): what a committed world plan paid for, so surplus terraforming doesn't undo it either
         avoid.removeAll(keep);
+        // 0.3.84.0: what the colony's items and Aquaculture need, where the plan itself doesn't want it otherwise
+        Set<String>[] needs = CAConditions.needs(m, plan);
+        needs[0].removeAll(avoid); needs[1].removeAll(keep);
+        keep.addAll(needs[0]); avoid.addAll(needs[1]);
         return new Set[]{keep, avoid};
     }
 
@@ -112,6 +116,8 @@ public class CATerraform {
     public static void run(List<MarketAPI> markets) {
         final CAData d = CAData.get();
         final CASettings s = d.settings;
+        if (!CALimits.terraAsk()) CAApprovals.dropLive("tf:", null);   // 0.3.84.0: the Terraforming setting
+        if (CALimits.terraOff()) return;
         final Sweep w = new Sweep();
         List<Runnable> parts = new ArrayList<Runnable>();
         for (final MarketAPI m : markets) if (!CAArkship.is(m)) parts.add(() -> {
@@ -190,7 +196,8 @@ public class CATerraform {
                         if (row != null) after = CATerraSim.apply(conds, mv, row, gas);
                         else { after = new HashSet<String>(conds); if (adding) after.add(pd.id); else after.remove(pd.id); }
                         if (!CATerraSim.valid(conds, after, ka[0], ka[1])) continue;   // never undoes what the plan needs, never adds what it clears
-                        float value = CAConditions.change(m, after, prof, null) + CAEconomy.hazardPaySaved(m, after) + CAPlan.bonusForCondition(m, plan, pd.id, adding);   // 0.3.0.0 (C4, research 03 F9): plus the hazard pay the colony's growth no longer needs, for the months to its max size (CAEconomy.hazardPaySaved)
+                        // 0.3.84.0: changeUsed: a deposit nobody works adds nothing
+                        float value = CAConditions.changeUsed(m, after, prof, plan) + CAEconomy.hazardPaySaved(m, after) + CAPlan.bonusForCondition(m, plan, pd.id, adding);   // 0.3.0.0 (C4, research 03 F9): plus the hazard pay the colony's growth no longer needs, for the months to its max size (CAEconomy.hazardPaySaved)
                         float cost = projectCost(m, pd);
                         // 0.3.0.0 (B2): the price over the payback horizon (CAHorizon), the same at every colony; legacyPlanner: 0.2.45's
                         // quarter at the focus world and 30 credits a construction day. 0.3.0.9: the price, the fee and the worth
@@ -212,7 +219,10 @@ public class CATerraform {
     /** The candidates of every colony, best first: the starts. */
     static void start(List<Cand> cands, CASettings s) {
         Collections.sort(cands, new Comparator<Cand>() { public int compare(Cand a, Cand b) { return Float.compare(b.score, a.score); } });
+        boolean ask = CALimits.terraAsk();   // 0.3.84.0: Ask first
         for (Cand k : cands) {
+            String key = CALimits.key(k.m.getId(), false, k.ind.getId(), !k.m.hasCondition(k.pd.id), k.pd.id);
+            if (ask && CAApprovals.held(key, "terraform")) continue;
             float fee = CABudget.fee(s, STANDARD_FEE);
             float terraLeft = CABudget.limit(s) * s.terraformShare - s.terraSpent;
             boolean surplus = false;   // 0.3.9.2 (I M3)
@@ -230,7 +240,7 @@ public class CATerraform {
                         CALog.think(k.m.getName() + ": Terraforming (" + k.why + ") waits for " + Misc.getDGSCredits(k.cost + fee)
                                 + " above the credit reserve.");
                     // 0.3.17.7: saved up for, so the month's other spending doesn't keep it waiting for good
-                    CAPlanner.saveForWorld(k.m, k.ind.getCurrentName() + " project (" + plainName(k.pd.name) + ")", k.cost + fee);
+                    if (!ask) CAPlanner.saveForWorld(k.m, k.ind.getCurrentName() + " project (" + plainName(k.pd.name) + ")", k.cost + fee);
                     continue;
                 }
             } else if (CASurplus.spends(k.m)) {
@@ -263,11 +273,33 @@ public class CATerraform {
             // and again for a Hive World plan while something took it away)
             boolean adds = !k.m.hasCondition(k.pd.id);
             if (CAUndo.tfHeld(k.m, k.pd.id, adds)) { CAUndo.held(k.m, "tf", adds, k.pd.id, "Terraforming (" + k.why + ")"); continue; }   // 0.3.25.1: the opposite change too
+            if (ask) {
+                final Cand kk = k;
+                final boolean sur = surplus, add = adds;
+                final float due = k.cost + fee;
+                CAApprovals.dropLive("tf:" + k.m.getId() + ":p:" + k.ind.getId() + ":", key);   // the structure's earlier ask goes
+                CAApprovals.offer(key, "terraform", k.m, "Terraforming: " + k.why, k.cost, fee, null, () -> {
+                    Industry now = kk.m.getIndustry(kk.ind.getId());
+                    if (now != kk.ind || now.isBuilding() || now.isUpgrading() || CATme.ongoing(now)) return "The structure is busy or gone";
+                    if (kk.m.hasCondition(kk.pd.id) == add || !CATme.canRun(kk.ind, kk.pd)) return "That project can't start there now";
+                    if (CABuild.credits() < due) return "Not enough credits (" + Misc.getDGSCredits(due) + " needed)";
+                    return go(kk, CAData.settings(), sur);
+                });
+                continue;
+            }
+            go(k, s, surplus);
+        }
+    }
+
+    /** Starts a candidate's project and pays for it; null when it started, else why not. */
+    static String go(Cand k, CASettings s, boolean surplus) {
+            float fee = CABudget.fee(s, STANDARD_FEE);
+            boolean adds = !k.m.hasCondition(k.pd.id);
             try {
-                if (!CABreaker.allowed(ACTION)) continue;
+                if (!CABreaker.allowed(ACTION)) return "Paused for this session. See Diagnostics";
                 CATme.setProject(k.ind, k.pd);
                 k.ind.startUpgrading();
-                if (!CABreaker.check(ACTION, k.ind.isUpgrading() || CATme.ongoing(k.ind), k.m.getName())) continue;   // not charged if it didn't start
+                if (!CABreaker.check(ACTION, k.ind.isUpgrading() || CATme.ongoing(k.ind), k.m.getName())) return "It didn't take effect, so nothing was charged";
                 if (surplus) {
                     // 0.3.9.2 (I M3): surplus credits, as CATerraformSurplus.paid: only the fee counts against the month, the
                     // price is booked on the money ladder's Economy rung, and the terraforming share is left alone
@@ -284,10 +316,11 @@ public class CATerraform {
                 CAUndo.did(k.m, "tf", adds, k.pd.id);   // 0.3.22.0
                 CALog.did(k.m.getName() + ": " + k.ind.getCurrentName() + " started: " + k.why + " for " + Misc.getDGSCredits(k.cost)
                         + (fee > 0 ? " + " + Misc.getDGSCredits(fee) + " fee" : "") + ".");
+                return null;
             } catch (Throwable t) {
                 CADiagnostics.quarantine(k.ind.getId(), "starting terraforming project " + k.pd.id, t);
+                return "It failed. See starsector.log";
             }
-        }
     }
 
     /** A Terraforming Made Easy project running at the colony now adds or removes this condition. */
