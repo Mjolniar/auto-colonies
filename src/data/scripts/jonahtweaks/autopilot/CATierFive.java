@@ -247,6 +247,8 @@ public final class CATierFive {
 
     /** Daily, from CASync.daily, with story mode on or off: the online picks' effects, and the penalties after a drop. */
     public static void daily() {
+        try { repairForged(); }
+        catch (Throwable t) { CAStep.warn("Tier V", "marking forged resources as surveyed failed", t); }
         CASettings s = CAData.settings();
         final boolean iron = online(IRON);
         final float dropAge = CASync.stamp("t5drop:" + IRON) != 0L ? CASync.daysSince(CASync.stamp("t5drop:" + IRON)) : Float.MAX_VALUE;
@@ -695,6 +697,26 @@ public final class CATierFive {
         return null;
     }
 
+    /**
+     * 0.3.84.1: The game adds farmland and deposits as not surveyed (Market.addCondition), and reapplyConditions skips
+     * those, so they give nothing. True when it was marked surveyed here.
+     */
+    static boolean surveyed(MarketAPI m, String id) {
+        boolean set = false;
+        for (com.fs.starfarer.api.campaign.econ.MarketConditionAPI c : m.getConditions())
+            if (id.equals(c.getId()) && !c.isSurveyed()) { c.setSurveyed(true); set = true; }
+        if (set) m.reapplyConditions();
+        return set;
+    }
+
+    /** 0.3.84.1: Resources forged before 0.3.84.1 are marked surveyed (only the richest tiers, the ones forging gives). */
+    static void repairForged() {
+        for (MarketAPI m : Misc.getPlayerMarkets(false))
+            for (String[] tiers : RICHER)
+                if (surveyed(m, tiers[tiers.length - 1]))
+                    CALog.quiet(m.getName() + ": " + Global.getSettings().getMarketConditionSpec(tiers[tiers.length - 1]).getName() + " marked as surveyed.");
+    }
+
     /** Makes the change at a colony. Its text, or null when there's nothing to change. */
     static String forgePlanet(MarketAPI m) {
         List<String> has = new ArrayList<String>(), inds = new ArrayList<String>();
@@ -714,6 +736,7 @@ public final class CATierFive {
         m.removeCondition(step[0]);
         if (step[1] == null) return from + " removed";
         m.addCondition(step[1]);
+        surveyed(m, step[1]);
         return from + " became " + Global.getSettings().getMarketConditionSpec(step[1]).getName();
     }
 

@@ -1,5 +1,10 @@
 # Patch notes
 
+## 0.3.84.1 - 2026-12-24
+
+- Planet forging: Fixed upgraded farmland, ore, volatiles and organics giving no output. The new deposit was not marked as surveyed.
+- Planet forging: Deposits upgraded in earlier versions are repaired within a day in existing saves. Reported by sandman_2026.
+
 ## 0.3.84.0 - 2026-12-16
 
 - Sequence: Added Limits, a third view on the Sequence page. Any building can be limited to Never, One a star system or One in all.
