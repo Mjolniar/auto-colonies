@@ -52,6 +52,9 @@ public class CAData {
         public Map<String, Integer> megaSet;
         public boolean megaManual;
         public long megaHold;
+        /** 0.3.85.0: when Nexus manpower last went up, and the days to wait after a back-off (0 = 30). */
+        public long megaRaised;
+        public float megaWait;
         // Fast buildout (CABuildout): running, the credit floor (0 = default), and when net income last turned positive (0 = it isn't)
         public boolean buildout;
         /** 0.3.34.0 (relocation phase 2): Never abandon, set on the colony panel (CARelocate.blocked). */
@@ -99,6 +102,8 @@ public class CAData {
     public Map<String, String> itemOrders() { if (itemOrders == null) itemOrders = new java.util.LinkedHashMap<String, String>(); return itemOrders; }
     public Map<String, String> industriesSeen() { if (industriesSeen == null) industriesSeen = new HashMap<String, String>(); return industriesSeen; }
     public Map<String, String> upgradeTargets() { if (upgradeTargets == null) upgradeTargets = new HashMap<String, String>(); return upgradeTargets; }
+    public Map<String, Map<String, Integer>> digest;   // 0.3.85.0 (H025): the month's move counts (CALog.digest), null in older saves
+    public Map<String, Map<String, Integer>> digest() { if (digest == null) digest = new java.util.LinkedHashMap<String, Map<String, Integer>>(); return digest; }
     public Map<String, Map<String, Integer>> marketPending() { if (marketPending == null) marketPending = new HashMap<String, Map<String, Integer>>(); return marketPending; }
     public Map<String, Float> marketPendingSince() { if (marketPendingSince == null) marketPendingSince = new HashMap<String, Float>(); return marketPendingSince; }
     // 0.3.9.6 (B3): the stability cost (below 0) of each building started and still under way, by CAMarket claim key; the
@@ -333,7 +338,12 @@ public class CAData {
 
     public Colony colony(String marketId) {
         Colony c = colonies.get(marketId);
-        if (c == null) { c = new Colony(); colonies.put(marketId, c); }
+        if (c == null) {
+            c = new Colony();
+            // 0.3.85.0 (H008): the field starts as Advisor, so the test below never ran for a new record
+            if (settings != null && settings.setupDone) c.mode = settings.empire();
+            colonies.put(marketId, c);
+        }
         if (c.profile == null) c.profile = Profile.BALANCED;
         if (c.mode == null) c.mode = settings != null && settings.setupDone ? settings.empire() : Mode.ADVISOR;   // 0.3.15.1: new colonies follow the empire run choice
         if (c.locks == null) c.locks = new HashSet<String>();

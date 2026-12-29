@@ -261,9 +261,27 @@ public class CAWar {
     /** Whether Auto Colonies launched this operation (its kind and target are in CAData.warOps). */
     static boolean cmOp(CAData d, OffensiveFleetIntel o) {
         if (o.getTarget() == null || !o.isPlayerSpawned()) return false;
-        for (String k : kindsOf(o)) if (d.warOps().containsKey(k + ":" + o.getTarget().getId())) return true;
+        if (OURS.contains(o)) return true;
+        // 0.3.85.0 (H065): after a load the record and the operation must be dated the same day; a request you made at the
+        // same market later is yours. A blockade's wrapper has no date of its own (it is never added to the intel list)
+        Long seen = null;
+        try {
+            seen = o.getPlayerVisibleTimestamp();
+            if (seen == null && o instanceof BlockadeWrapperIntel && ((BlockadeWrapperIntel) o).getFgi() != null)
+                seen = ((BlockadeWrapperIntel) o).getFgi().getPlayerVisibleTimestamp();
+        } catch (Throwable ignored) { }
+        for (String k : kindsOf(o)) {
+            Long at = d.warOps().get(k + ":" + o.getTarget().getId());
+            if (at == null) continue;
+            if (seen == null) return true;
+            float a = Global.getSector().getClock().getElapsedDaysSince(at), b = Global.getSector().getClock().getElapsedDaysSince(seen);
+            if (Math.abs(a - b) < 1.5f) return true;
+        }
         return false;
     }
+
+    /** 0.3.85.0 (H065): the operations Auto Colonies launched in this session, by identity (cleared in CAReset). */
+    static final java.util.Set<Object> OURS = java.util.Collections.newSetFromMap(new java.util.IdentityHashMap<Object, Boolean>());
 
     /**
      * Your invasions under way (any of yours: Auto Colonies', your own requests, followers'), respawn invasions aside.
@@ -641,6 +659,7 @@ public class CAWar {
                 else o = new NexRaidIntel(pf, from, target, fp, Nex_FleetRequest.getTimeToLaunch(fp, Nex_FleetRequest.FleetType.RAID));
                 o.setPlayerSpawned(true);
                 o.init();
+                OURS.add(o);   // 0.3.85.0 (H065)
                 // 0.3.0.8: the fee only after init went through, as CAConquest.launch: an operation that ends at once refunds
                 // its player fee (OffensiveFleetIntel.refundPlayerFeeIfNeeded), so nothing is charged and no points are taken
                 if (o.isEnded() || o.isEnding()) return "no route";
@@ -983,6 +1002,8 @@ public class CAWar {
                 try {
                     o.terminateEvent(OffensiveFleetIntel.OffensiveOutcome.OTHER); cancelled++;
                     if (o instanceof InvasionIntel && o.getTarget() != null) CAConquest.forget(d, o.getTarget().getId());   // 0.3.82.0
+                    else if (o.getTarget() != null && (o instanceof NexRaidIntel || o instanceof BaseStrikeIntel || o instanceof BlockadeWrapperIntel))
+                        for (String k : kindsOf(o)) d.warOps().remove(k + ":" + o.getTarget().getId());   // 0.3.85.0 (H067): the target is open again
                 }
                 catch (Throwable t) { CADiagnostics.LOG.warn(CADiagnostics.TAG + "cancelling an operation failed", t); }
             } else if (!troops && CAWarPolicy.recallable(stage)) moving++;

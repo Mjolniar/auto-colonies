@@ -298,7 +298,11 @@ public class CALogistics {
             if (d.shipyardOrders != null && Global.getSector().getPlayerFaction().getProduction().getGatheringPoint() == m) shipyard = CAShipyard.ordered(d.shipyardOrders());
         } catch (Throwable ignored) { }
         Load l = load(m, cap, "capital");
-        for (CargoStackAPI x : st.getStacksCopy()) move(st, l.cargo, x, (int) x.getSize());
+        for (CargoStackAPI x : st.getStacksCopy()) {
+            // 0.3.85.0 (H022): Industrial Evolution tracks a waiting ambassador in Storage only; in a load it is marked lost
+            if (x.isSpecialStack() && x.getSpecialDataIfSpecial() != null && "IndEvo_amb".equals(x.getSpecialDataIfSpecial().getId())) continue;
+            move(st, l.cargo, x, (int) x.getSize());
+        }
         if (st.getMothballedShips() != null)
             for (FleetMemberAPI fm : st.getMothballedShips().getMembersListCopy()) {
                 if (CARogue.storyShip(fm)) continue;

@@ -51,7 +51,7 @@ public final class CAStationTier4 {
         for (MarketAPI m : Misc.getPlayerMarkets(false)) {
             for (String c : CITADELS) if (m.hasIndustry(c) && m.getIndustry(c).isBuilding()) return true;
             Industry st = Misc.getStationIndustry(m);
-            if (st != null && st.isUpgrading()) return true;
+            if (st != null && st.isUpgrading() && tier(st) >= 3) return true;   // 0.3.85.0 (H051)
         }
         return false;
     }

@@ -76,7 +76,7 @@ final class CAMark {
      * 0.3.8.5: a refit crew booked for augments you approved (CAAugments, "augok:<marketId>").
      * 0.3.9.3: the day you removed an augment (CAAugments, "augskip:<marketId>|<augment id>").
      */
-    static final String[] PER_COLONY = {"fpok:", "world:", "worldcond:", "stockno:", "milno:", "milup:", "tfnew:", "buildno:", "augok:", "augskip:", "conqchk:", "conqauto:", "wondersite:",
+    static final String[] PER_COLONY = {"fpok:", "world:", "worldcond:", "stockno:", "milno:", "milup:", "tfnew:", "buildno:", "augok:", "augskip:", "conqchk:", "conqauto:", "conqat:", "conqprof:", "wondersite:",
             "vwf:", "vwfswap:", "vwfhold:", "edictlabour:", "edictlabourhold:", "tribute:",   // 0.3.40.0
             "gardensite:", "gardenok:", "roiderdiff:", "nexusrise:",
             "acstart:", "acremoved:", "autolock:", "materials:c:", "stallp:", "stallm:", "stconv:",

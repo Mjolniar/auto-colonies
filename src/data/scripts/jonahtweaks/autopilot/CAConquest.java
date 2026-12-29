@@ -258,6 +258,7 @@ public class CAConquest {
                 Nex_FleetRequest.getTimeToLaunch(pl.fp, Nex_FleetRequest.FleetType.INVASION));
         intel.setPlayerSpawned(true);
         intel.init();
+        CAWar.OURS.add(intel);   // 0.3.85.0 (H065)
         if (intel.isEnded() || intel.isEnding()) return "no route there";
         // 0.3.0.0 (fix): the fee only after init went through. init ends at once with no jump point to the target, and an
         // ending intel refunds its player fee (OffensiveFleetIntel.refundPlayerFeeIfNeeded): credits never paid
@@ -364,8 +365,28 @@ public class CAConquest {
 
     /** Whether Auto Colonies sent the invasion that took m (an invasion or retake of it recorded in the last year). */
     static boolean ours(CAData d, String marketId) {
-        return CAWar.daysSince(d, CAWarPolicy.INVASION + ":" + marketId) <= CAWarPolicy.OP_MEMORY_DAYS
-                || CAWar.daysSince(d, CAWarPolicy.RETAKE + ":" + marketId) <= CAWarPolicy.OP_MEMORY_DAYS;
+        return launched(d, CAWarPolicy.INVASION + ":" + marketId, marketId) || launched(d, CAWarPolicy.RETAKE + ":" + marketId, marketId);
+    }
+
+    /** 0.3.85.0 (H006): CAMark key with the clock time of the last capture recorded for a market ("conqat:<id>"). */
+    static final String AT_MARK = "conqat:";
+
+    /** 0.3.85.0 (H006): a launch record from the last year that is newer than the last capture recorded there. */
+    static boolean launched(CAData d, String key, String marketId) {
+        if (!(CAWar.daysSince(d, key) <= CAWarPolicy.OP_MEMORY_DAYS)) return false;
+        Long sent = d.warOps().get(key), took = CAMark.at(AT_MARK + marketId);
+        return sent == null || took == null || sent > took;
+    }
+
+    /** 0.3.85.0 (H007): the goal a capture replaced with Security goes back (when it is still Security) and its mark goes. */
+    static void dropProfile(CAData d, String id) {
+        for (String k : new ArrayList<String>(CAMark.keys(PROFILE_MARK + id + "|"))) {
+            String name = k.substring(k.indexOf('|') + 1);
+            CAMark.clear(k);
+            CAData.Colony c = d.colonies == null ? null : d.colonies.get(id);
+            if (c == null || c.profile != CAData.Profile.SECURITY) continue;
+            try { c.profile = CAData.Profile.valueOf(name); } catch (Throwable t) { c.profile = CAData.Profile.BALANCED; }
+        }
     }
 
     /** An invasion of Auto Colonies' at this market came to nothing: a later capture there isn't its conquest. */
@@ -397,6 +418,8 @@ public class CAConquest {
         d.siegeSystem().remove(id); d.siegeSystem().remove(id + CASiege.NEAR_KEY);   // 0.3.82.0: the hostiles there are new to it
         boolean known = d.colonies.containsKey(id);   // a colony that was yours keeps its own mode
         d.conquered().put(id, Global.getSector().getClock().getTimestamp());
+        CAMark.set(AT_MARK + id, Global.getSector().getClock().getTimestamp());   // 0.3.85.0 (H006): the launch record is used up
+        CAMark.clear(AUTO_MARK + id);   // 0.3.85.0 (H011): an earlier capture's mark
         CAMark.set(CHECKED_MARK + id, CAMark.now());   // 0.3.9.7 (E6): whether Nexerelin made it autonomous at capture
         if (!m.isPlayerOwned()) CAMark.set(AUTO_MARK + id, CAMark.now());
         CAData.Colony c = d.colony(id);
@@ -473,8 +496,15 @@ public class CAConquest {
         String id = m.getId();
         if (m.isPlayerOwned()) return;   // CAAutonomy.tidy drops it from its list
         // 0.3.9.7 (E6): a capture checked at the time and not autonomous then: you granted it later; it stays yours to run
-        if (CAMark.at(CHECKED_MARK + id) != null && CAMark.at(AUTO_MARK + id) == null) { d.conquered().remove(id); return; }
+        // 0.3.85.0 (H011): Nexerelin makes a capture autonomous after the capture listeners ran, with its no-loss flag set (a
+        // revoke clears the flag). The flag seen here marks this capture's autonomy; without flag and mark it is your grant
         boolean noLoss = m.getMemoryWithoutUpdate().getBoolean(Nex_GrantAutonomy.MEMORY_KEY_NO_STAB_LOSS);
+        if (noLoss && CAMark.at(AUTO_MARK + id) == null) CAMark.set(AUTO_MARK + id, CAMark.now());
+        if (CAMark.at(CHECKED_MARK + id) != null && CAMark.at(AUTO_MARK + id) == null) {
+            d.conquered().remove(id);
+            dropProfile(d, id);   // 0.3.85.0 (H007)
+            return;
+        }
         int over = CAItems.overLimit() + 1;
         // 0.3.0.0 (fix): the colonies you govern are checked at any count, with room kept for the invasions under way (gate
         // counted their captures); an idle administrator is used past the limit, or under it when they can't take one more
@@ -572,7 +602,7 @@ public class CAConquest {
         Long at = d.conquered().get(id);
         if (m == null || m.getFaction() == null || !m.getFaction().isPlayerFaction()) {
             d.conquered().remove(id);
-            for (String k : CAMark.keys(PROFILE_MARK + id + "|")) CAMark.clear(k);
+            dropProfile(d, id);   // 0.3.85.0 (H007): the goal from before the capture, so a retake saves it again
             // 0.3.9.0: starsector.log only: the game reports the capture, and Autopilot only stops looking after the colony
             CALog.quiet((m != null ? m.getName() : id) + ": conquered colony lost" + (m != null && m.getFaction() != null ? " to " + m.getFaction().getDisplayName() : ""));
             return;

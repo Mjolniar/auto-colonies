@@ -205,6 +205,9 @@ public class CAExpansionNex {
         if (CARogue.adminLocked(m)) return false;   // 0.3.2.1: Rogue Planets' Trash King governs it
         if (m.getAdmin() == null) { m.setAdmin(Global.getSector().getPlayerPerson()); return true; }
         if (m.getAdmin().isPlayer()) return false;
+        // 0.3.85.0 (H015): an AI core or a hired administrator you put there since the founding stays
+        if (m.getAdmin().isAICore()) return false;
+        try { if (CAItems.adminAt(m) != null) return false; } catch (Throwable ignored) { }
         ColonyManager.reassignAdminIfNeeded(m, Global.getSector().getFaction(Factions.NEUTRAL), Global.getSector().getPlayerFaction());
         if (m.getAdmin() == null || !m.getAdmin().isPlayer()) m.setAdmin(Global.getSector().getPlayerPerson());
         return true;

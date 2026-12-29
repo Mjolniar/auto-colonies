@@ -203,8 +203,10 @@ final class CANextCard {
             }
             @Override public void buttonPressed(Object id) {
                 if (!BUILD.equals(id)) return;
-                String err = CAApprovals.startByPlayer(m, p);
-                CALog.did(m.getName() + ": " + (err == null ? p.verb + " " + p.name + " started." : err), true);
+                try {   // 0.3.85.0 (H112): nothing thrown leaves a UI callback
+                    String err = CAApprovals.startByPlayer(m, p);
+                    CALog.did(m.getName() + ": " + (err == null ? p.verb + " " + p.name + " started." : err), true);
+                } catch (Throwable t) { CADiagnostics.LOG.warn(CADiagnostics.TAG + "next-build card click failed", t); }
                 shownKey = null;
             }
         });

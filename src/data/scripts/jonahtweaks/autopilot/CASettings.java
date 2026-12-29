@@ -524,6 +524,7 @@ public class CASettings {
         if (hazardPayEmpireShare <= 0f) hazardPayEmpireShare = CATuning.HAZARD_EMPIRE_SHARE;
         if (settlementMinIncome <= 0f) settlementMinIncome = 20000f;
         if (reserve > CATuning.RESERVE_MAX) reserve = CATuning.RESERVE_MAX;   // 0.3.15.4: the cap, also for older saves
+        if (reserve < 0f || Float.isNaN(reserve)) reserve = 0f;   // 0.3.85.0 (H045): a hand-edited config file
         // 0.3.0.0 (A3, 07 L3): the floor is never 0 (as CAData's was: 0 meant the default), and terraforming never gets more than
         // the whole budget or less than none (a broken json value can only make it spend less, never more)
         if (!(minStability > 0f)) minStability = CATuning.MIN_STABILITY;

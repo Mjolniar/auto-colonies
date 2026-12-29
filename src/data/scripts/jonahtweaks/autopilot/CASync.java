@@ -195,6 +195,9 @@ public class CASync {
     public static boolean installed() { return flag("installed"); }
     public static boolean cradle() { return flag("cradle"); }
     public static boolean pulled() { return flag("pulled"); }
+
+    /** 0.3.85.0 (H059): the sector-wide search for a lost core: weekly, and on the day its replacement would be placed. */
+    static boolean lostCoreLook(float days) { return days >= CASyncCatalog.RETURN_DAYS || CATime.due("lostCoreScan", 7f); }
     public static boolean dormant() { return on() && (!installed() || pulled()); }
     /** What the core is doing when it isn't in the TriPad: "" (somewhere in the sector or your cargo), breaking, sold, broken, salvage. */
     public static String phase() { String p = text("phase"); return p == null ? "" : p; }
@@ -1016,6 +1019,7 @@ public class CASync {
             case "storyPointRule": return s.storyPointRule;
             case "capitalMode": return s.capitalMode;
             case "logisticsMode": return s.logisticsMode;
+            case "logisticsAll": return b(s.logisticsAll);   // 0.3.85.0 (H057)
             case "objectiveMode": return s.objectiveMode;
             case "surplusLine": return s.surplusLine;
             case "surplusFocusOnly": return b(s.surplusFocusOnly);
@@ -1076,6 +1080,7 @@ public class CASync {
             case "storyPointRule": s.storyPointRule = v; break;
             case "capitalMode": s.capitalMode = v; break;
             case "logisticsMode": s.logisticsMode = v; break;
+            case "logisticsAll": s.logisticsAll = v == 1; break;   // 0.3.85.0 (H057)
             case "objectiveMode": s.objectiveMode = v; break;
             case "surplusLine": s.surplusLine = v; break;
             case "surplusFocusOnly": s.surplusFocusOnly = v == 1; break;
@@ -1384,7 +1389,7 @@ public class CASync {
             CALog.did("Autopilot: Engineering finished. " + CASyncCatalog.cores(0, CASyncCatalog.BREAKDOWN_BETA, CASyncCatalog.BREAKDOWN_ALPHA)
                     + " in your cargo.", true);
             pend(CATriPad.BROKEN);   // 0.3.8.9: kept in the save until it shows; a Story page click no longer replaces it
-        } else if ("sold".equals(ph) && flag("coreLost") && CAAutarch.anywhere()) {
+        } else if ("sold".equals(ph) && flag("coreLost") && lostCoreLook(days) && CAAutarch.anywhere()) {
             // 0.3.9.6 (C1): the lost core turned up again (picked up from cargo pods, or in a storage the check missed): no second one
             phase("");
             flag("coreLost", false);

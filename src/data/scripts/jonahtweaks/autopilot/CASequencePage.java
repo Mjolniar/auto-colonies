@@ -444,6 +444,7 @@ final class CASequencePage {
             else if (act.equals("setmode")) { d.setMode(c, CAData.Mode.valueOf(arg)); n++; }
             else if (act.equals("copy")) { n += CASequence.copyFrom(m); }
         }
+        if (act.equals("setmode") && n > 0) CAModeTable.firstSetup(d, CAData.Mode.valueOf(arg));   // 0.3.85.0 (H043)
         bulk = null;
         CASequence.changed();
         if (act.equals("copy")) { CALunaSync.sync(); note = n + (n == 1 ? " step added." : " steps added."); }

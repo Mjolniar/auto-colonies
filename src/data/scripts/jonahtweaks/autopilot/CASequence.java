@@ -654,6 +654,8 @@ public class CASequence {
         if (!move) return true;
         int[] pts = new int[loose.size()];
         for (int j = 0; j < pts.length; j++) pts[j] = CAItems.points(CAItems.tier(loose.get(j).getAICoreId()));
+        List<Industry> pulled = new ArrayList<Industry>();   // 0.3.85.0 (H042)
+        List<Integer> tiers = new ArrayList<Integer>();
         while (over > 0) {
             int at = pull(pts, over);
             if (at < 0) break;
@@ -663,9 +665,21 @@ public class CASequence {
             if (!CAItems.pullCore(w.m, i)) continue;
             CAStores.of(w.m).addCommodity(CAItems.CORES[t], 1f);
             over -= CAItems.points(t);
-            CALog.did(w.m.getName() + ": " + CAItems.coreName(t) + " moved from " + i.getCurrentName() + " to Autopilot Storage. " + w.ind.getCurrentName() + " goes first in your sequence.");
+            pulled.add(i); tiers.add(t);
         }
-        return over <= 0;
+        if (over > 0) {   // 0.3.85.0 (H042): a later core stayed (stability), the room is still short: the moved ones go back
+            for (int j = 0; j < pulled.size(); j++) {
+                try {
+                    pulled.get(j).setAICoreId(CAItems.CORES[tiers.get(j)]);
+                    CAStores.of(w.m).removeCommodity(CAItems.CORES[tiers.get(j)], 1f);
+                } catch (Throwable ignored) { }
+            }
+            if (!pulled.isEmpty()) try { w.m.reapplyIndustries(); } catch (Throwable ignored) { }
+            return false;
+        }
+        for (int j = 0; j < pulled.size(); j++)
+            CALog.did(w.m.getName() + ": " + CAItems.coreName(tiers.get(j)) + " moved from " + pulled.get(j).getCurrentName() + " to Autopilot Storage. " + w.ind.getCurrentName() + " goes first in your sequence.");
+        return true;
     }
 
     static boolean place(CASettings s, Want w, int k) {

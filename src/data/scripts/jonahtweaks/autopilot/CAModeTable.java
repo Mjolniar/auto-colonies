@@ -305,6 +305,20 @@ public final class CAModeTable {
     }
 
     /** Sets the empire mode (a player choice) and writes its column; returns what changed. */
+    /**
+     * 0.3.85.0 (H043): the first switch of a colony to Approve or Auto, as the colony list's mode click does (CAIntel): the
+     * recommended settings unless LunaLib's are kept, setupDone, and the empire mode.
+     */
+    static void firstSetup(CAData d, CAData.Mode mode) {
+        if (d == null || d.settings == null || d.settings.setupDone) return;
+        if (mode != CAData.Mode.APPROVE && mode != CAData.Mode.AUTO) return;
+        if (CALunaSync.keepsSetup()) { d.settings.setupDone = true; return; }
+        CASetupUI.applyRecommended(d.settings);
+        d.settings.setupDone = true;
+        CALog.did("Settings: recommended values applied. Review them on the Settings page of the Autopilot panel.", true);
+        setEmpire(d.settings, mode);
+    }
+
     public static List<String> setEmpire(CASettings s, CAData.Mode mode) {
         if (s == null || mode == null) return new ArrayList<String>();
         s.empireMode = mode;

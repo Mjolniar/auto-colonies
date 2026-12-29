@@ -1,5 +1,78 @@
 # Patch notes
 
+## 0.3.85.0 - 2026-12-29
+
+- Story mode: Evacuation shipments, colony expeditions and the fleet limit keep running while the Autarch AI Core is dormant.
+- Story mode: Resume after Prepare for removal takes back the Alpha Core given for the Autarch AI Core.
+- Story mode: Gather everything is held with the other Logistics settings.
+- Prepare for removal: A failed delivery does not stop the later deliveries and refunds.
+- Build queue: A queued building pays the build price with no Rapid fee.
+- Build queue: Fixed queued buildings counting twice against the industry limit.
+- Next-build card: Fixed Build charging credits for an upgrade whose building had changed.
+- Next-build card: Fixed a crash when a button on the card hit an error.
+- Hand-build locks: A Build click that goes to the construction queue stays Autopilot's building.
+- Hand-build locks: A cancelled Autopilot upgrade clears its mark for the upgraded building.
+- Make-room swaps: Your building limits and the queue are checked before anything is taken down.
+- Take-downs: Buildings Auto Colonies takes down pay the game's shutdown refund.
+- Stability: Fixed the take-down log showing 0 stability for a step or queued building.
+- Approvals: Terraforming, megastructure and hypershunt requests for a colony you lost are dropped. Approving one starts nothing and charges nothing.
+- Autonomy: An autonomy request is checked again when you approve it.
+- Modes: A new colony starts in the empire mode once setup is done.
+- Conquest: A colony counts as conquered by Auto Colonies only when its own invasion took it.
+- Conquest: Autonomy you grant to a conquered colony stays.
+- Conquest: A conquered colony lost before it settles does not keep the Security goal after a retake.
+- Capital: A gathering point the game re-picks is not taken as your choice of capital.
+- Auto-expansion: The new colony pop-up shows the full price with the administrator's hire. A price that rose is shown again before it is charged.
+- Auto-expansion: A founding that fails part way is undone.
+- Auto-expansion, Nexerelin: An administrator or AI core you assigned to a new colony stays.
+- Relocation: Evacuated cargo is sent on when a later step of the abandonment fails.
+- Fleet limit: Patrols of Off and autonomous colonies are left alone.
+- Fleet limit: Defense fleets go home only in systems where Auto Colonies ordered one in the last 120 days.
+- Defense fleets: The charge matches the fleet the game raised.
+- Defense fleets: A fleet stays tracked after its target colony is removed.
+- Enforcers: Fixed intercept orders stacking on a patrol.
+- War: Stand down and Recall all leave your own fleet requests alone.
+- War: Stand down clears the raid, strike and blockade records of what it cancels.
+- War page: The raid or blockade target shown is the one the daily pass sends.
+- Industrial Evolution: Gather everything leaves a waiting ambassador where it is.
+- Industrial Evolution: AI cores are not pulled from an Embassy.
+- Industrial Evolution: Fixed an ambassador dismissal failing when the ambassador's home market is gone.
+- Industrial Evolution: The ambassador hold is 28 days.
+- Megastructures and hypershunts: Fixed Let Autopilot manage it being undone at the next daily step.
+- Megastructures: After a manpower raise causes a shortage, the Nexus Core waits 60, 120, then 240 days before the next raise.
+- Materials colonies: Turning the setting off puts the turned colonies back on Balanced.
+- Sequence: Cores pulled to make room go back when the room is still short.
+- Sequence: Set mode to Approve or Auto runs first-time setup.
+- Shipyard: The free cash guard counts every unbuilt hull on the order list.
+- Station conversion: The price is returned when a conversion is called off.
+- Station conversion: The AI core and item are put back when a conversion fails.
+- Station conversion: Runs without Station Augments.
+- Stations: Only a tier 4 upgrade counts as a tier 4 station under way.
+- Stations: Fixed a held station line request counting as already shown.
+- Spending freely, Building Menu Overhaul: The station upgrade is found with that mod on.
+- Stockpiles: Open market stock is refreshed before it is read.
+- Items: A failed install or swap puts each item back where it was.
+- Stable location crews: A returned core or tap goes to a colony you still hold.
+- Surplus research: Research Facilities are taken down only at colonies on Auto.
+- Tier V: Monthly running costs are paid from credits above the reserve. The unpaid part is owed and paid on later days.
+- Tier V: Iron, Domain forge and Ascendant effects are removed from a colony lost to another faction.
+- Tier V: The Iron stability top-up uses the stability before the game's 0 to 10 limit.
+- Tier V: The 30-day withdrawal penalty applies to managed colonies only.
+- Black Site, Vaults of Knowledge: A stage is booked right after it is paid.
+- Grand Wonders: Site marks over 2 days old with no site built or queued are cleared.
+- New-game pop-up: Balance, Profile and empire mode are applied when the core placement fails.
+- Story intel: Keeps the Important, New and Local tags.
+- Log: The month's move summary is kept in the save.
+- Saves: Rapid research and the colony limit bonus come back after a failed save.
+- Settings file: A negative reserve is read as 0.
+- Settings: Fleet limit per system's description names colony patrols and Autopilot's defense fleets.
+- Tidy: Old marks and the Theory of Toolbox ledger are cleaned weekly.
+- Performance: The story intel's map lookup is cached for a second.
+- Performance: The lost Autarch AI Core search runs once a week.
+- Performance: A mod building whose build check fails is skipped for the session and logged once.
+- Diagnostics: A report over the game's 1 MB file limit is written without the colony lists.
+- Mod check: Secondary Drydocks and measured buildings are compared by the supply bonus the game applied, without shortage lines.
+
 ## 0.3.84.1 - 2026-12-24
 
 - Planet forging: Fixed upgraded farmland, ore, volatiles and organics giving no output. The new deposit was not marked as surveyed.

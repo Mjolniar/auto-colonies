@@ -436,10 +436,7 @@ public class CAEnforcers implements EveryFrameScript {
         mem.unset(MEM_MARKET);
         Mark mk = marked.remove(f.getId());
         if (mk != null) {
-            for (CampaignFleetAPI p : mk.sent) {
-                FleetAssignmentDataAPI a = p.getCurrentAssignment();
-                if (a != null && a.getAssignment() == FleetAssignment.INTERCEPT && a.getTarget() == f) p.removeFirstAssignment();
-            }
+            for (CampaignFleetAPI p : mk.sent) dropIntercepts(p, f);   // 0.3.85.0 (H012): every order on it, wherever it stands in the list
         }
     }
 
@@ -450,11 +447,29 @@ public class CAEnforcers implements EveryFrameScript {
         if (loc == null || markets == null) return;
         for (CampaignFleetAPI p : loc.getFleets()) {
             if (!colonyPatrol(p, markets)) continue;
-            FleetAssignmentDataAPI a = p.getCurrentAssignment();
-            if (a != null && a.getAssignment() == FleetAssignment.INTERCEPT && a.getTarget() == target) continue;
+            if (hasIntercept(p, target)) continue;   // 0.3.85.0 (H012): any order in the list, with two marked fleets the first one alternates
             p.addAssignmentAtStart(FleetAssignment.INTERCEPT, target, CATuning.ENFORCER_HOSTILE_DAYS, (com.fs.starfarer.api.Script) null);
             if (!mk.sent.contains(p)) mk.sent.add(p);
         }
+    }
+
+    /** 0.3.85.0 (H012): the patrol holds an intercept order on this fleet, anywhere in its list. */
+    static boolean hasIntercept(CampaignFleetAPI p, CampaignFleetAPI target) {
+        try {
+            if (p.getAI() == null) return false;
+            for (FleetAssignmentDataAPI a : p.getAI().getAssignmentsCopy())
+                if (a != null && a.getAssignment() == FleetAssignment.INTERCEPT && a.getTarget() == target) return true;
+        } catch (Throwable ignored) { }
+        return false;
+    }
+
+    /** 0.3.85.0 (H012): takes every intercept order on this fleet off the patrol. */
+    static void dropIntercepts(CampaignFleetAPI p, CampaignFleetAPI target) {
+        try {
+            if (p == null || p.getAI() == null) return;
+            for (FleetAssignmentDataAPI a : new java.util.ArrayList<FleetAssignmentDataAPI>(p.getAI().getAssignmentsCopy()))
+                if (a != null && a.getAssignment() == FleetAssignment.INTERCEPT && a.getTarget() == target) p.getAI().removeAssignment(a);
+        } catch (Throwable ignored) { }
     }
 
     /** 0.3.1.0: a patrol of one of these colonies: your faction, on the colony's "marketId_military" route. */

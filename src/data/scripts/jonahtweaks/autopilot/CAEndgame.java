@@ -401,6 +401,9 @@ public class CAEndgame {
         // 0.3.6.2: CABuild.start's other refusals, checked before anything comes down, so a takedown never leaves an empty slot
         if (!p.upgrade && CABuild.buildsFull(m)) return "another building is under construction";
         if (!p.upgrade && m.hasIndustry(p.id)) return "it's already built";
+        // 0.3.85.0 (H128): CABuild.start's last gates too
+        if (!p.upgrade && CABuild.queued(m, p.id)) return "it's already queued";
+        if (!p.yours && CALimits.why(m, p.id) != null) return "your building limit holds it";
         // 0.3.9.6 (B1): over the industry limit, one takedown frees no slot (CABuild.start would refuse after it)
         if (CABuild.takesSlot(m, p) && CABuild.usedSlots(m) - 1 >= Misc.getMaxIndustries(m)) return "the colony is over its industry limit";
         if (!CASync.mayBuild(p.id)) return "Stations need " + CASyncCatalog.buy("stations") + " on the Story page";
@@ -542,6 +545,7 @@ public class CAEndgame {
         boolean floor = CAPlanner.PickRef.FLOOR.equals(reason);
         boolean capital = !floor && !at(m) && CACapital.isStep(m, p.id);
         CATombstone.Built b = wk.built != null ? wk.built : CATombstone.built(m, oldId, CAHorizon.months(), null);   // read before the mark clears it
+        CABudget.shutdownRefund(m, ind);   // 0.3.85.0 (H039)
         m.removeIndustry(oldId, MarketAPI.MarketInteractionMode.REMOTE, false);
         long ts = Global.getSector().getClock().getTimestamp();
         d.endgameBuilt().put(m.getId() + ":-" + oldId, ts);

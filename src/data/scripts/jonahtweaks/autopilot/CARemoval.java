@@ -314,15 +314,40 @@ public final class CARemoval {
         }
     }
 
+    /** 0.3.85.0 (H040): one Alpha Core out of a Storage tab; false when none holds one. */
+    static boolean takeAlpha() {
+        try {
+            for (MarketAPI m : Global.getSector().getEconomy().getMarketsCopy()) {
+                CargoAPI st = com.fs.starfarer.api.util.Misc.getStorageCargo(m);
+                if (st == null || st.getCommodityQuantity(ALPHA) < 1f) continue;
+                st.removeCommodity(ALPHA, 1f);
+                return true;
+            }
+        } catch (Throwable ignored) { }
+        return false;
+    }
+
     /** cargo:evacuations, cargo:shipments, cargo:loads, cargo:stockpiles, refund:objectives, refund:tasc, refund:expansion. */
     static void transit(CAData d, Report r) {
-        for (CAStores.Shipment sh : d.shipments()) {
-            CargoAPI to = dest(sh.to, r, true);
-            if (sh.commodity != null) to.addCommodity(sh.commodity, sh.qty);
-            else if (sh.special != null) to.addSpecial(sh.special, sh.qty);
-            r.transit++;
+        // 0.3.85.0 (H041): the refunds are paid whatever a delivery threw
+        try { transitSteps(d, r); }
+        finally { if (r.credits > 0f) CABudget.refund(d.settings, null, r.credits); }
+    }
+
+    static void transitSteps(CAData d, Report r) {
+        // 0.3.85.0 (H041): each shipment on its own, taken off the list as it is delivered; one whose item no longer exists stays
+        for (java.util.Iterator<CAStores.Shipment> it = d.shipments().iterator(); it.hasNext(); ) {
+            CAStores.Shipment sh = it.next();
+            try {
+                CargoAPI to = dest(sh.to, r, true);
+                if (sh.commodity != null) to.addCommodity(sh.commodity, sh.qty);
+                else if (sh.special != null) to.addSpecial(sh.special, sh.qty);
+                r.transit++;
+                it.remove();
+            } catch (Throwable t) {
+                CADiagnostics.LOG.warn(CADiagnostics.TAG + "prepare for removal: a shipment could not be delivered (" + (sh.commodity != null ? sh.commodity : "an item") + ")", t);
+            }
         }
-        d.shipments().clear();
         for (CALogistics.Load l : d.loads()) {
             if (l.cargo == null) continue;
             CargoAPI to = dest(l.to, r, true);
@@ -376,7 +401,6 @@ public final class CARemoval {
             d.settleExpeditionCost = 0f;
             d.settleExpeditionFee = 0f;
         }
-        if (r.credits > 0f) CABudget.refund(d.settings, null, r.credits);
     }
 
     /** item:autarch_core, memory:autarch_site. */
@@ -577,7 +601,12 @@ public final class CARemoval {
                 c.removeCommodity(ALPHA, k);
                 c.addSpecial(CAAutarch.item(), k);
             }
-            if (installedAlpha > 0 && fleetCargo().getCommodityQuantity(ALPHA) >= 1f) fleetCargo().removeCommodity(ALPHA, 1f);
+            if (installedAlpha > 0) {
+                if (fleetCargo().getCommodityQuantity(ALPHA) >= 1f) fleetCargo().removeCommodity(ALPHA, 1f);
+                else if (!takeAlpha()) {   // 0.3.85.0 (H040): the Alpha Core given for the installed core is gone: the core counts as lost
+                    try { CASync.flag("pulled", true); CASync.flag("hadCore", true); } catch (Throwable ignored) { }
+                }
+            }
             if (site != null) {
                 CargoAPI loot = Global.getFactory().createCargo(true);
                 loot.addSpecial(CAAutarch.item(), 1);

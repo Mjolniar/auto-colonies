@@ -279,6 +279,7 @@ public class CATerraform {
                 final float due = k.cost + fee;
                 CAApprovals.dropLive("tf:" + k.m.getId() + ":p:" + k.ind.getId() + ":", key);   // the structure's earlier ask goes
                 CAApprovals.offer(key, "terraform", k.m, "Terraforming: " + k.why, k.cost, fee, null, () -> {
+                    if (!kk.m.isPlayerOwned() || CAAuto.market(kk.m.getId()) != kk.m) return "That colony is no longer yours";   // 0.3.85.0 (H056)
                     Industry now = kk.m.getIndustry(kk.ind.getId());
                     if (now != kk.ind || now.isBuilding() || now.isUpgrading() || CATme.ongoing(now)) return "The structure is busy or gone";
                     if (kk.m.hasCondition(kk.pd.id) == add || !CATme.canRun(kk.ind, kk.pd)) return "That project can't start there now";

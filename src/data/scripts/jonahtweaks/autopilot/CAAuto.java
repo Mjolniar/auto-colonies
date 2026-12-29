@@ -126,8 +126,12 @@ public class CAAuto {
         CAStep.guard("siege check", () -> CASiege.update(d));
         CAStep.guard("station line ask", () -> CAStationAsk.daily());   // 0.3.6.3: once, before the first station
         CAStep.run("Autopilot Storage shipping", () -> CAStores.daily());   // shipments between colonies' Autopilot Storage arrive
+        CAStep.run("evacuations", () -> CARelocate.daily());   // 0.3.19.2: storage from an abandoned colony reaching the capital; 0.3.85.0 (H001): dormant too
         // 0.3.9.1 (K L3): while dormant, stockpile deliveries and the shipyard's free cash guard (CARich.run does them otherwise)
         CAStep.run("dormant deliveries", () -> { if (CASync.dormant()) { CARich.deliveries(d, s); CAObjectives.deliver(d); } });   // 0.3.9.6 (C2): crews too
+        // 0.3.85.0 (H016, H019): while dormant the fleet limit's patrol caps come off, and expeditions under way still arrive
+        CAStep.run("dormant fleet limit", () -> { if (CASync.dormant()) CAFleetLimit.dormant(); });
+        CAStep.run("dormant expeditions", () -> { if (CASync.dormant()) { CAExpansion.deliver(d, s); CAExpansion.seat(d, s); } });
         if (CASync.dormant()) return;   // 0.3.6.0 story mode: nothing else runs while the Autopilot is dormant
         CAPass.later(() -> { if (CASync.dormant()) CAPass.stop(); });   // 0.3.6.9: and when it went dormant before the queue got here
         CAStep.run("storage logistics", () -> CALogistics.daily(d, s, now));   // storage logistics: loads to the refit and sell hubs (0.2.39.0)
@@ -166,7 +170,6 @@ public class CAAuto {
         CAStep.run("build pass", () -> { if (!CAPlanner.inCharge()) buildPass(d, s, now); });
         CAStep.run("money tiers", () -> CARich.run(d, s));
         CAStep.run("expansion", () -> CAExpansion.run(d, s, auto));
-        CAStep.run("evacuations", () -> CARelocate.daily());   // 0.3.19.2: storage from an abandoned colony reaching the capital
         CAStep.run("prune step", () -> CAPrune.run(auto));   // industries that stopped paying for 30 days, not under siege (0.2.44.1)
         CAStep.run("low profile step", () -> CALowProfile.run(d, s, auto));   // Low profile: items and AI administrators over its lines (0.2.43.0)
         // 0.3.0.0 (A0 fix): administrators for colonies past the governed limit (a stability penalty without one), so a guarded
@@ -240,9 +243,7 @@ public class CAAuto {
         if (mods.isModEnabled(CASettlement.MOD)) {
             CAStep.run("settlement step", () -> { if (mods.isModEnabled(CASettlement.MOD) && CACompat.linked("CASettlement")) CASettlement.run(d, s); });
         }
-        if (mods.isModEnabled(CAAugments.MOD)) {
-            CAStep.run("station line conversion", () -> CAStationConvert.run(d, s));   // 0.3.73.0
-        }
+        CAStep.run("station line conversion", () -> CAStationConvert.run(d, s));   // 0.3.73.0; 0.3.85.0 (H048): it uses nothing of Station Augments
         if (mods.isModEnabled(CAContracts.MOD)) {
             CAStep.run("trade contract step", () -> CAContracts.run(d, s));
         }

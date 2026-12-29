@@ -247,6 +247,24 @@ public final class CAFleetLimit {
         return total;
     }
 
+    /** 0.3.85.0 (H016): the Autopilot is dormant: the caps come off once, daily() puts them back when it runs again. */
+    static void dormant() { if (!uncapped) { uncapAll(); uncapped = true; } }
+
+    /** 0.3.85.0 (H020): Auto Colonies ordered a defense or guard fleet for this system in the last OWN_DEFENSE_DAYS days. */
+    static final float OWN_DEFENSE_DAYS = 120f;
+    static boolean orderedDefense(StarSystemAPI sys) {
+        try {
+            Map<String, Long> ops = CAData.get().warOps();
+            for (String k : new String[]{CAWarPolicy.DEFENSE + ":" + sys.getId(), CAWarPolicy.GUARD + ":" + sys.getId()}) {
+                Long at = ops.get(k);
+                if (at == null) continue;
+                float days = Global.getSector().getClock().getElapsedDaysSince(at);
+                if (days >= 0f && days < OWN_DEFENSE_DAYS) return true;
+            }
+        } catch (Throwable ignored) { }
+        return false;
+    }
+
     /** The patrol caps off at every colony (the setting turned off). */
     static void uncapAll() {
         for (MarketAPI m : Global.getSector().getEconomy().getMarketsCopy()) uncap(m);
@@ -323,7 +341,7 @@ public final class CAFleetLimit {
             if (ownDefense(f)) { guards.add(f); continue; }   // 0.3.78.1
             int r = rank(f, routed.keySet());
             if (r == 1) first.add(f); else if (r == 2) second.add(f);
-            else if (ownRank(f, routed.keySet(), true) == 3 && f.getMemoryWithoutUpdate().getBoolean("$isPatrol") && routed.containsKey(f)) patrols.add(f);   // 0.3.18.2
+            else if (ownRank(f, routed.keySet(), true) == 3 && f.getMemoryWithoutUpdate().getBoolean("$isPatrol") && routed.get(f) != null && CAPPED.contains(routed.get(f).getId())) patrols.add(f);   // 0.3.85.0 (H018): capped colonies' patrols only   // 0.3.18.2
             else if (ownRank(f, routed.keySet(), calm) == 3) third.add(f);   // 0.3.17.9: your spent defense fleets, last
         }
         Comparator<CampaignFleetAPI> far = new Comparator<CampaignFleetAPI>() {
@@ -347,7 +365,7 @@ public final class CAFleetLimit {
         }
         // 0.3.78.1: your Nexerelin defense fleets past what the threat needs go home, whatever the system's count. One that
         // flies back is taken off its route first, so the defense's own orders don't turn it around
-        int extraGuards = Math.max(0, guards.size() - defenseKept(threat));
+        int extraGuards = orderedDefense(sys) ? Math.max(0, guards.size() - defenseKept(threat)) : 0;   // 0.3.85.0 (H020): a defense you bought stays
         for (int i = 0; i < extraGuards; i++) {
             CampaignFleetAPI f = guards.get(i);
             boolean near = here && Misc.getDistance(f, player) < NEAR;

@@ -333,15 +333,21 @@ public final class CARelocate {
         if (net > 0f && CABuild.credits() - net < s.reserve) return "it would go under the credit reserve";
         String name = m.getName();
         CargoAPI cargo = crate();
-        evacuate(d, m, cargo);
-        // the game's cost less its refund, then the game's own steps (AbandonMarketPluginImpl.abandonConfirmed without its screen change)
-        if (net > 0f) CABudget.pay(s, null, net, 0f, 0f);
-        else CABudget.give(-net);
-        DecivTracker.removeColony(m, false);
-        ListenerUtil.reportPlayerAbandonedColony(m);
-        CAMark.set(LAST, CAMark.now());
-        lastLook = CATime.today();
-        float days = send(d, name, m.getPrimaryEntity(), to, cargo);
+        float days = -1f;
+        boolean removing = false;
+        // 0.3.85.0 (H037, H124): the cargo goes on its way in a finally block, so a plugin or listener that throws loses none of it
+        try {
+            evacuate(d, m, cargo);
+            // the game's cost less its refund, then the game's own steps (AbandonMarketPluginImpl.abandonConfirmed without its screen change)
+            if (net > 0f) CABudget.pay(s, null, net, 0f, 0f);
+            else CABudget.give(-net);
+            removing = true;
+            DecivTracker.removeColony(m, false);
+            ListenerUtil.reportPlayerAbandonedColony(m);
+        } finally {
+            if (removing) { CAMark.set(LAST, CAMark.now()); lastLook = CATime.today(); }
+            days = send(d, name, m.getPrimaryEntity(), to, cargo);
+        }
         String money = net > 0f ? "Cost " + Misc.getDGSCredits(net) : net < 0f ? "Paid out " + Misc.getDGSCredits(-net) : "No cost";
         CALog.did(name + ": Abandoned for a colony at " + planet + " (" + by + "). " + money + "."
                 + (days < 0f ? "" : " Its storage reaches " + to.getName() + " in " + Math.round(days) + " days."), true);

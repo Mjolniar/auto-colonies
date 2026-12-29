@@ -513,7 +513,7 @@ public class CASurplus {
         if (id == null) id = "orbitalstation";
         for (int k = 0; k < 6; k++) {
             com.fs.starfarer.api.loading.IndustrySpecAPI sp = CAPlan.spec(id);
-            String up = sp == null ? null : sp.getUpgrade();
+            String up = sp == null ? null : CAStations.next(id);   // 0.3.85.0 (H049)
             com.fs.starfarer.api.loading.IndustrySpecAPI upSpec = up == null ? null : CAPlan.spec(up);
             if (upSpec == null || CAPlan.stationTier(upSpec) > 3) break;   // Star Citadels and the Stella Castellum aren't built from the menu
             id = up;

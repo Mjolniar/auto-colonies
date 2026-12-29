@@ -33,7 +33,17 @@ public class CAAutarchIntel extends BaseIntelPlugin {
     // ---------------- when the search runs ----------------
 
     /** The search is on: story mode on, no core yet, a station and its hint. Pure inputs in active(...). */
+    static long activeAt; static boolean activeWas;   // 0.3.85.0 (H005): reset in CAReset
+
     static boolean active() {
+        long ms = System.currentTimeMillis();
+        if (activeAt != 0L && ms >= activeAt && ms - activeAt < 1000L) return activeWas;
+        boolean r = activeNow();
+        activeAt = ms; activeWas = r;
+        return r;
+    }
+
+    static boolean activeNow() {
         try {
             // 0.3.20.1: as active(...) below, with the sector-wide reads (the site by id, the core in every storage and space)
             // only when the cheap parts haven't decided it: the story step paid for both every day

@@ -74,6 +74,9 @@ public class CAExpansionAsk implements InteractionDialogPlugin {
                 + worth + " a month.";
     }
 
+    /** 0.3.85.0 (H017): the founding price each offered planet was shown with. */
+    final Map<String, Float> shown = new java.util.HashMap<String, Float>();
+
     public void init(InteractionDialogAPI dialog) {
         this.dialog = dialog;
         dialog.setPromptText("Colony Autopilot");
@@ -83,9 +86,20 @@ public class CAExpansionAsk implements InteractionDialogPlugin {
             catch (Throwable ignored) { }
             TextPanelAPI t = dialog.getTextPanel();
             t.addPara("The Autopilot can found a new colony. These are its best candidates.");
+            CAData d0 = CAData.get();
             for (CAExpansion.Prospect p : prospects()) {
-                t.addPara("%s, " + p.systemName + ": " + line(p.plan, CAExpansion.goalLabel(p.goal), p.reason, Misc.getDGSCredits(p.total()), p.fixes,
-                        Misc.getDGSCredits(p.fixCost), Math.round(p.fixDays), Misc.getDGSCredits(Math.max(p.value, p.valueAfter))), Misc.getHighlightColor(), p.planetName);
+                // 0.3.85.0 (H017): the price as it is charged today (the method and an administrator's hire can differ from the kept scan)
+                float total = p.total();
+                boolean hire = false;
+                try {
+                    CAExpansion.ExpansionCost c = CAExpansion.costFor(d0, d0.settings, p);
+                    if (c != null && c.why == null && c.total > 0f) { total = c.total; hire = c.hire != null; }
+                } catch (Throwable ignored) { }
+                shown.put(p.planetId, total);
+                String body = ", " + p.systemName + ": " + line(p.plan, CAExpansion.goalLabel(p.goal), p.reason,
+                        Misc.getDGSCredits(total) + (hire ? " with a hired administrator" : ""), p.fixes,
+                        Misc.getDGSCredits(p.fixCost), Math.round(p.fixDays), Misc.getDGSCredits(Math.max(p.value, p.valueAfter)));
+                t.addPara("%s" + CALog.esc(body), Misc.getHighlightColor(), p.planetName);
                 o.addOption("Found a colony on " + p.planetName, p.planetId);
             }
         } catch (Throwable e) {
@@ -106,7 +120,16 @@ public class CAExpansionAsk implements InteractionDialogPlugin {
                 CALog.think("Auto-expansion: next colony put off for " + (days >= SNOOZE_LONG ? "a year" : Math.round(days) + " days") + ".");   // your click; Thinking list
             } else if (data instanceof String) {
                 String id = (String) data, name = text == null ? id : text.replace("Found a colony on ", "");
-                String err = CAExpansion.handle("found", id, d, d.settings);
+                String err = null;
+                Float was = shown.get(id);
+                if (was != null) try {   // 0.3.85.0 (H017): not sent at a price over the one shown
+                    for (CAExpansion.Prospect p : prospects()) {
+                        if (!id.equals(p.planetId)) continue;
+                        CAExpansion.ExpansionCost c = CAExpansion.costFor(d, d.settings, p);
+                        if (c != null && c.why == null && CAExpansion.priceRose(was, c.total)) err = "The price went up to " + Misc.getDGSCredits(c.total) + ".";
+                    }
+                } catch (Throwable ignored) { }
+                if (err == null) err = CAExpansion.handle("found", id, d, d.settings);
                 if (err != null) {   // not sent: this planet waits, the others are offered again
                     CAExpansion.skip(d, id, FAILED_DAYS);
                     CAExpansion.SCAN.list = null;

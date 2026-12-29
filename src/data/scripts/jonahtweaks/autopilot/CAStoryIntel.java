@@ -93,7 +93,9 @@ public class CAStoryIntel extends BaseIntelPlugin {
 
     @Override
     public Set<String> getIntelTags(SectorMapAPI map) {
-        Set<String> tags = new LinkedHashSet<String>();
+        Set<String> tags = null;
+        try { tags = super.getIntelTags(map); } catch (Throwable ignored) { }   // 0.3.85.0 (H052): Important, New and Local
+        if (tags == null) tags = new LinkedHashSet<String>();
         tags.add(Tags.INTEL_STORY);
         return tags;
     }

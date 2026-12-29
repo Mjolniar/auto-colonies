@@ -83,7 +83,7 @@ public class CAReset {
         failed += run("own defense fleet warnings", () -> CAOwnWar.reset());   // 0.3.13.0; 0.3.82.0: in every game, it runs without Nexerelin
         if (on("nexerelin")) {
             failed += run("defense fleet warnings", () -> CADefense.warned.clear());   // 0.3.9.0: the cooldown is the saved record (CAData.warOps)
-            failed += run("war fleet warnings", () -> { CAWar.warned.clear(); CAWar.summary = null; CAWar.opsCache = null; CAWar.opsAt = Long.MIN_VALUE; });   // 0.3.8.5: the relief cooldown is the saved record (CAWar.reliefRecent). 0.3.9.0: the kept operations list
+            failed += run("war fleet warnings", () -> { CAWar.warned.clear(); CAWar.summary = null; CAWar.opsCache = null; CAWar.opsAt = Long.MIN_VALUE; CAWar.OURS.clear(); });   // 0.3.8.5: the relief cooldown is the saved record (CAWar.reliefRecent). 0.3.9.0: the kept operations list
             failed += run("agents' rival", () -> { CASpies.rivalCache = null; CASpies.rivalDay = Integer.MIN_VALUE; });   // 0.3.0.9: the day's automatic rival held the last save's
         }
         failed += run("colony crises", () -> {
@@ -116,6 +116,7 @@ public class CAReset {
         failed += run("fast buildout offer", () -> CABuildout.checkTimer = 0f);
         failed += run("siege check", () -> { CASiege.cache.clear(); CASiege.cachedDay = -1f; });
         failed += run("Commerce Adjustments", () -> { CAEstimates.tariffDay = Integer.MIN_VALUE; CAEstimates.tariffOn = false; });   // 0.3.84.0
+        failed += run("story intel search", () -> { CAAutarchIntel.activeAt = 0L; CAAutarchIntel.activeWas = false; });   // 0.3.85.0
         failed += run("TASC", () -> { CATasc.availCache.clear(); CATasc.availDay = -1; CATasc.cache.clear(); CATasc.cacheDay.clear(); });
         failed += run("next-build card", () -> CANextCard.noStripLogged = false);   // 0.3.20.4: the no-room line, once a session
         failed += run("placement parts line", () -> CAItems.partLoggedDay = Integer.MIN_VALUE);   // 0.3.20.5: once a day
@@ -126,7 +127,6 @@ public class CAReset {
         failed += run("special projects", CABlackSite::reset);   // 0.3.28.0
         failed += run("garden of elysium", CAGarden::reset);   // 0.3.32.0
         failed += run("core orders", () -> { CAItems.alphaWant = 0f; CAItems.alphaWantAt = null; });   // 0.3.30.0
-        failed += run("move summary", () -> CALog.DIGEST.clear());   // 0.3.27.0
         failed += run("make room lines", () -> { CAPlanner.NO_ROOM_LOGGED.clear(); CAFloors.noRoom = null; });   // 0.3.25.1
         failed += run("wonders", () -> { CAWonders.summary = null; CAWonders.broken = false; });   // 0.3.9.7 (G11): broken too
         if (on("IndEvo")) failed += run("courier port", () -> CACourier.refused.clear());

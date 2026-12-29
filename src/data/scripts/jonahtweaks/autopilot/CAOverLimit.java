@@ -243,7 +243,7 @@ public class CAOverLimit {
             if (CASequence.keeps(m, col, ind)) { if (v < stepV) { stepV = v; step = ind; } }
             else if (v < worstV) { worstV = v; worst = ind; }
         }
-        if (worst == null) worst = step;
+        if (worst == null) { worst = step; worstV = stepV; }   // 0.3.85.0 (H036)
         if (worst == null) {
             // 0.3.0.9: not important (the 0-stability alert is); on screen as the decision it leaves you
             if (CALog.once("stab:none:" + m.getId())) CALog.advise(m.getName() + ": Stability 0 from "   // 0.3.8.6: advice
@@ -257,6 +257,7 @@ public class CAOverLimit {
         SpecialItemData item = worst.getSpecialItem();
         float paid = CATombstone.sunk(m.getId(), id);
         CAStores.emptyInto(m, worst);
+        CABudget.shutdownRefund(m, worst);   // 0.3.85.0 (H039)
         m.removeIndustry(id, MarketAPI.MarketInteractionMode.REMOTE, false);
         long ts = Global.getSector().getClock().getTimestamp();
         d.overLimitAt().put(m.getId() + ":shed", ts);
@@ -510,6 +511,7 @@ public class CAOverLimit {
         String cost = costText(m);
         CATombstone.Built b = wk.built != null ? wk.built : CATombstone.built(m, id, CAHorizon.months(), null);   // read before the mark clears it
         CAStores.emptyInto(m, ind);   // core and item to this colony's Autopilot Storage
+        CABudget.shutdownRefund(m, ind);   // 0.3.85.0 (H039)
         m.removeIndustry(id, MarketAPI.MarketInteractionMode.REMOTE, false);
         long ts = Global.getSector().getClock().getTimestamp();
         d.overLimitAt().put(m.getId() + ":overlimit", ts);

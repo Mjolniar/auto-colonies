@@ -35,6 +35,8 @@ import java.util.*;
  */
 public class CAIndEvo {
     static final String AMB = "IndEvo_amb";
+    /** 0.3.85.0 (H026): a hired ambassador's wait in Storage; under Industrial Evolution's notice at its day count of 31. */
+    static final float AMB_HOLD_DAYS = 28f;
     static final float HIRE_FEE = CATuning.HIRE_FEE, MOVE_FEE = CATuning.MOVE_FEE;   // 0.3.0.0 (A3): the same fees as CAItems', in CATuning
     static final java.util.Map<String, Float> edictHeld = new java.util.HashMap<String, Float>();   // 0.3.0.0: edicts held for stability, retried after 30 days (session only)
     /** Industrial Evolution's classes reached by name: 5.1.a's specializations and research gate, 4.1.b's specialty buildings and ambassador item. */
@@ -137,7 +139,12 @@ public class CAIndEvo {
             if (f == null || f.isPlayerFaction()) continue;
             int stance = s.stanceOf(f.getId());
             if (CAStance.raiseRank(stance) >= 0) continue;
-            AmbassadorPersonManager.returnToHome(p, m);
+            if (AmbassadorPersonManager.getOriginalMarket(p) == null) {   // 0.3.85.0 (H024): returnToHome throws without a home market
+                AmbassadorPersonManager.deleteAmbassador(m);
+                Industry emb = m.getIndustry("IndEvo_embassy");
+                if (emb != null) emb.setSpecialItem(null);
+            }
+            else AmbassadorPersonManager.returnToHome(p, m);
             CALog.did(m.getName() + ": the " + f.getDisplayName() + " ambassador was sent home (" + CAStance.name(stance) + ").");
             return true;
         }
@@ -156,7 +163,7 @@ public class CAIndEvo {
                 SpecialItemData data = stack.getSpecialDataIfSpecial();
                 PersonAPI p = personOf(data);
                 Long hired = p == null ? null : d.ambTransit().get(p.getId());
-                if (hired != null && Global.getSector().getClock().getElapsedDaysSince(hired) < CATuning.TRAVEL_DAYS) continue;
+                if (hired != null && Global.getSector().getClock().getElapsedDaysSince(hired) < AMB_HOLD_DAYS) continue;
                 Industry target = src.isPlayerOwned() && markets.contains(src) ? emptyEmbassy(src) : null;
                 MarketAPI tm = src;
                 if (target == null) for (MarketAPI m : markets) { target = emptyEmbassy(m); tm = m; if (target != null) break; }
@@ -242,13 +249,13 @@ public class CAIndEvo {
         AmbassadorPersonManager.removeAmbassadorFromMarket(src);
         CABudget.charge(s, 0f, fee, 0f);
         String who = src.getFaction().getDisplayName() + " ambassador " + person.getNameString();
-        // always travels (0.2.37.0): a hire made from afar arrives in 30 days, never on the spot. 0.3.9.1 (H C1): the unreachable branch removed
+        // always travels (0.2.37.0): a hire made from afar arrives after AMB_HOLD_DAYS, never on the spot. 0.3.9.1 (H C1): the unreachable branch removed
         CargoAPI st = storageOf(target);
         if (st == null) { emb.setSpecialItem(data); CALog.did(target.getName() + ": Hired and installed the " + who + "."); return true; }
         st.addSpecial(data, 1f);
         CAData.get().ambTransit().put(person.getId(), Global.getSector().getClock().getTimestamp());
         CALog.did(target.getName() + ": Hired the " + who + " from " + src.getName()
-                + (fee > 0 ? " (" + Misc.getDGSCredits(fee) + " fee)" : "") + ". Arrives in 30 days.");
+                + (fee > 0 ? " (" + Misc.getDGSCredits(fee) + " fee)" : "") + ". Arrives in " + Math.round(AMB_HOLD_DAYS) + " days.");
         return true;
     }
 

@@ -1092,6 +1092,36 @@ public class CAExpansion {
         if (p == null || p.getMarket() == null) return null;
         MarketAPI m = p.getMarket();
         if (!m.isPlanetConditionMarketOnly() || m.isInEconomy() || m.getSurveyLevel() != MarketAPI.SurveyLevel.FULL) return null;
+        // 0.3.85.0 (H021): a step that throws before the market joins the economy leaves the planet as it was
+        String planetFaction = p.getFaction() == null ? Factions.NEUTRAL : p.getFaction().getId(), marketFaction = m.getFactionId();
+        int size = m.getSize();
+        boolean deciv = m.hasCondition(Conditions.DECIVILIZED);
+        try { return foundSteps(p, m); }
+        catch (Throwable t) {
+            if (!m.isInEconomy()) unfound(p, m, planetFaction, marketFaction, size, deciv);
+            throw t;
+        }
+    }
+
+    /** 0.3.85.0 (H021): takes back what foundSteps did to a planet whose market did not join the economy. */
+    static void unfound(PlanetAPI p, MarketAPI m, String planetFaction, String marketFaction, int size, boolean deciv) {
+        try { m.removeSubmarket(Submarkets.LOCAL_RESOURCES); } catch (Throwable ignored) { }
+        try { m.removeSubmarket(Submarkets.SUBMARKET_STORAGE); } catch (Throwable ignored) { }
+        try { if (m.hasIndustry(Industries.POPULATION)) m.removeIndustry(Industries.POPULATION, null, false); } catch (Throwable ignored) { }
+        try { m.removeCondition(Conditions.POPULATION_3); } catch (Throwable ignored) { }
+        try {
+            if (deciv && !m.hasCondition(Conditions.DECIVILIZED)) { m.removeCondition(Conditions.DECIVILIZED_SUBPOP); m.addCondition(Conditions.DECIVILIZED); }
+        } catch (Throwable ignored) { }
+        try { m.getTariff().unmodifyFlat("default_tariff"); } catch (Throwable ignored) { }
+        try { m.setSize(size); } catch (Throwable ignored) { }
+        try { m.setPlayerOwned(false); } catch (Throwable ignored) { }
+        try { m.setFactionId(marketFaction); } catch (Throwable ignored) { }
+        try { p.setFaction(planetFaction); } catch (Throwable ignored) { }
+        try { m.setPlanetConditionMarketOnly(true); } catch (Throwable ignored) { }
+        CADiagnostics.LOG.warn(CADiagnostics.TAG + "founding at " + p.getName() + " failed before the colony existed; the planet is as it was");
+    }
+
+    static MarketAPI foundSteps(PlanetAPI p, MarketAPI m) {
         p.setFaction(Factions.PLAYER);
         m.setDaysInExistence(0f);
         m.setPlanetConditionMarketOnly(false);

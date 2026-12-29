@@ -99,6 +99,13 @@ public final class CATidy {
         sure.retainAll(goneBefore);
         goneBefore.clear();
         goneBefore.addAll(gone);
+        // 0.3.85.0 (H062, H115): every week, they sat in forget() and ran only when a colony was gone for good
+        stamps += CAMark.forgetOld("logi:last:", 30f);   // 0.3.9.6 (D7): a route's last load matters for 30 days
+        stamps += CAMark.forgetOld("askno:", 366f);   // 0.3.9.6 (D7): the longest hold is a year (autonomy)
+        stamps += CAMark.forgetOld("specialty:", 91f);   // 0.3.45.0: CAIndEvo's specialty switch is held 90 days
+        boolean tot = true;
+        try { tot = Global.getSettings().getModManager().isModEnabled(CAContracts.MOD); } catch (Throwable ignored) { }
+        if (!tot) for (String k : new java.util.ArrayList<String>(CAMark.keys(CAContracts.LEDGER))) { CAMark.clear(k); stamps++; }   // 0.3.9.6 (D7): Theory of Toolbox removed
         int lost = sure.isEmpty() ? 0 : forget(d, sure);
         if (keys + stamps + lost > 0)
             CALog.quiet("saved data tidied: " + keys + " old log keys, " + stamps + " old timestamps" + (sure.isEmpty() ? "" : ", "
@@ -163,12 +170,6 @@ public final class CATidy {
         if (d.enablers != null) n += dropKeys(d.enablers.keySet(), gone, ":");
         if (d.enablerAt != null) n += dropKeys(d.enablerAt.keySet(), gone, ":");
         n += CAMark.forgetMarkets(gone);   // 0.3.0.0 (B5): per-colony keep: marks (free port reopen, world commitments)
-        n += CAMark.forgetOld("logi:last:", 30f);   // 0.3.9.6 (D7): a route's last load matters for 30 days
-        n += CAMark.forgetOld("askno:", 366f);   // 0.3.9.6 (D7): the longest hold is a year (autonomy)
-        n += CAMark.forgetOld("specialty:", 91f);   // 0.3.45.0: CAIndEvo's specialty switch is held 90 days; its key was never dropped for a colony that's gone
-        boolean tot = true;
-        try { tot = Global.getSettings().getModManager().isModEnabled(CAContracts.MOD); } catch (Throwable ignored) { }
-        if (!tot) for (String k : CAMark.keys(CAContracts.LEDGER)) { CAMark.clear(k); n++; }   // 0.3.9.6 (D7): Theory of Toolbox removed
         if (d.stores != null) {
             // 0.3.8.7: the destination store is read before the loop: CAStores.of adds its entry to d.stores when it has none,
             // which threw ConcurrentModificationException at it.remove() below

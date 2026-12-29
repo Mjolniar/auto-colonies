@@ -18,7 +18,7 @@
 - Stable location objectives and TME's Domain-era upgrades cost materials at base price plus a fee and take 10 days (30 for a Hypershunt Receiver). A receiver uses a Coronal Hypershunt Tap and an upgrade uses a spare Beta core from Autopilot Storage. With Theory of Toolbox 2 the objectives, Hypershunt Receivers and Bifrost gates are System Structures: Toolbox takes its own price and goods, and the fee is added.
 - Kills by an Auto colony's patrols and stations without your fleet count toward the colony crisis and Tri-Tachyon commerce raiding (on by default).
 - Low profile (off by default) pulls colony items and swaps AI core administrators, except Omega cores, for humans at colonies at or above the floor (stability 4 for administrators).
-- IndEvo ambassadors cost a fee and 30 days, and TASC mining and siphon stations cost a fee and 60 days. The stations are Recommend only by default, and they're refunded if the site's gone or you're at the colony limit.
+- IndEvo ambassadors cost a fee and 28 days, and TASC mining and siphon stations cost a fee and 60 days. The stations are Recommend only by default, and they're refunded if the site's gone or you're at the colony limit.
 - An Omega core costs a small fee, and it's only made an administrator where your inspection limit allows its 10 points.
 
 ## The money ladder

@@ -204,6 +204,9 @@ public final class CAOwnWar {
         }
         locs.add(Global.getSector().getHyperspace());
         for (LocationAPI l : locs) for (CampaignFleetAPI f : l.getFleets()) if (fleetId.equals(f.getId())) return f;
+        // 0.3.85.0 (H035): the target colony was abandoned or decivilized: everywhere, before the record goes
+        for (LocationAPI l : Global.getSector().getAllLocations())
+            if (!locs.contains(l)) for (CampaignFleetAPI f : l.getFleets()) if (fleetId.equals(f.getId())) return f;
         return null;
     }
 
@@ -297,6 +300,9 @@ public final class CAOwnWar {
         try { f = spawn(from, target, fp, kind); }
         catch (Throwable t) { CADiagnostics.LOG.warn(CADiagnostics.TAG + "defense fleet failed for " + target.getName(), t); return "failed"; }
         if (f == null) return "no known hulls";
+        // 0.3.85.0 (H033): the game prunes a fleet to its ship limit; the points that came out are the points paid and counted
+        float got = f.getFleetPoints();
+        if (got > 0f && got < fp) { fp = got; cost = cost(fp); }
         pay(s, payer, target.getId(), cost);
         long now = Global.getSector().getClock().getTimestamp();
         d.warOps().put(OWN + f.getId() + "|" + target.getId() + "|" + from.getId(), now);

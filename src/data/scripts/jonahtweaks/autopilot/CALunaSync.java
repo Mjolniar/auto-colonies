@@ -369,7 +369,7 @@ public final class CALunaSync {
                 + "credits above the reserve. Without Nexerelin, the autopilot function raises the fleet directly.");
         bool("fleetlimit", "Fleet limit per system", "noFleetLimit", true, "Systems with your colonies hold 30 fleets. Past that, traders, nomads, "
                 + "miners, pilgrims, mercenaries and other factions' patrols are sent home, farthest from you first. Your fleets, hostiles and "
-                + "mission fleets stay.");
+                + "mission fleets stay. In a calm system, colony patrols and Autopilot's own defense fleets past what the threat needs go home too.");
         bool("warretake", "Retake your lost colonies", "noWarRetake", true, "Active at Retaliate and up. Requires Nexerelin.");
         bool("warrivals", "Pick a rival for me", "warAutoRivals", false, "The highest hostile threat on Strike back is treated as Hold down. Requires Nexerelin.");
         radio("warconq", "Conquered colonies start in", "conqueredMode", CASettings.CONQUERED_NAMES, "Conquered colonies begin in this mode. Requires Nexerelin.");

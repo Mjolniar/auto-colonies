@@ -117,16 +117,17 @@ public class CABuild {
         if (p.upgrade) return "Upgrades don't queue";
         if (m.hasIndustry(p.id)) return "Already built";
         if (queued(m, p.id)) return "Already queued";
-        float price = CASync.buildPrice(p.cost);
+        float price = p.cost;   // 0.3.85.0 (H002): no Rapid construction fee, the game starts a queued building at its normal speed
         if (credits() < price) return "Not enough credits (" + Misc.getDGSCredits(price) + " needed)";
         if (!CASync.mayBuild(p.id)) return "Stations need " + CASyncCatalog.buy("stations") + " on the Story page.";
         if (!CADiagnostics.usable(p.id)) return "Not supported by Colony Autopilot";
         if (p.fx != null && p.fx.length > 1 && p.fx[1] < 0f && !CAStability.canLose(m, p.fx[1] + CAStability.pending(m), null))
             return "It would take stability under Autopilot's floor of " + Math.round(CAStability.floor());
-        if (takesSlot(m, p) && usedSlots(m) + queuedSlots(m) >= Misc.getMaxIndustries(m))
-            return "No free industry slot (" + (usedSlots(m) + queuedSlots(m)) + " of " + Misc.getMaxIndustries(m) + " used, the queue included)";
+        if (takesSlot(m, p) && usedSlots(m) >= Misc.getMaxIndustries(m))   // 0.3.85.0 (H003): usedSlots counts the queue (Misc.getNumIndustries)
+            return "No free industry slot (" + usedSlots(m) + " of " + Misc.getMaxIndustries(m) + " used, the queue included)";
         if (CAAotD.enabled() && !CAAotD.allows(p.id, m)) return "Locked in the build menu: " + CAAotD.lockReason(p.id, m);
         m.getConstructionQueue().addToEnd(p.id, Math.round(price));
+        CAManual.started(m, p.id);   // 0.3.85.0 (H030): as start() marks it, so the game starting it later is no hand build
         if (price > 0f) CABudget.payPrice(price);
         try { CACache.bump("queue"); } catch (Throwable ignored) { }
         CADiagnostics.LOG.info(CADiagnostics.TAG + "queued " + p.id + " at " + m.getName() + " for " + Misc.getDGSCredits(p.cost));
@@ -147,10 +148,11 @@ public class CABuild {
         if (!CADiagnostics.usable(p.id)) return "Not supported";
         if (p.fx != null && p.fx.length > 1 && p.fx[1] < 0f && !CAStability.canLose(m, p.fx[1] + CAStability.pending(m), null))
             return "Stability floor";
-        if (takesSlot(m, p) && usedSlots(m) + queuedSlots(m) >= Misc.getMaxIndustries(m)) return "No free industry slot";
+        if (takesSlot(m, p) && usedSlots(m) >= Misc.getMaxIndustries(m)) return "No free industry slot";
         if (p.upgrade) {
             Industry ex = p.existing;
             if (ex == null || ex.isUpgrading() || ex.isBuilding()) return "Can't upgrade now";
+            if (m.getIndustry(ex.getId()) != ex) return "Can't upgrade now";   // 0.3.85.0 (H027): a kept pick, the building was taken down since
             if (p.id.equals(ex.getSpec().getUpgrade())) { if (!ex.canUpgrade()) return "Can't upgrade now"; }
             else if (!(CAAotD.enabled() && CAAotD.children(ex.getId()).contains(p.id))) return "Can't upgrade now";
             else if (!CAAotD.allows(p.id, m)) return "Locked";
@@ -180,8 +182,8 @@ public class CABuild {
         // 0.2.42.0: the build menu's industry limit. Picks are scored with the slots free when the pass began, and one pass can
         // start a new building and an upgrade, so a structure upgraded into an industry (Junkyard Forge -> Scrapyard) and a
         // new industry both took Wind's one free slot: 3 of 2, -5 stability, its income cut to nothing
-        if (takesSlot(m, p) && usedSlots(m) + queuedSlots(m) >= Misc.getMaxIndustries(m))   // 0.3.12.1: the queue's industries too
-            return "No free industry slot (" + (usedSlots(m) + queuedSlots(m)) + " of " + Misc.getMaxIndustries(m) + " used, upgrades under way included)";
+        if (takesSlot(m, p) && usedSlots(m) >= Misc.getMaxIndustries(m))   // 0.3.12.1: the queue's industries too (0.3.85.0: Misc.getNumIndustries counts them)
+            return "No free industry slot (" + usedSlots(m) + " of " + Misc.getMaxIndustries(m) + " used, upgrades under way included)";
         String action = "building " + p.name;
         if (!CABreaker.allowed(action)) return "Paused for this session: no effect three times. See Diagnostics";
         boolean added = false, paid = false;
@@ -189,6 +191,7 @@ public class CABuild {
             if (p.upgrade) {
                 Industry ex = p.existing;
                 if (ex == null || ex.isUpgrading() || ex.isBuilding()) return "That building can't be upgraded right now";
+                if (m.getIndustry(ex.getId()) != ex) return "That building can't be upgraded right now";   // 0.3.85.0 (H027)
                 if (p.id.equals(ex.getSpec().getUpgrade())) {
                     if (!ex.canUpgrade()) return "That building can't be upgraded right now";
                     ex.startUpgrading();

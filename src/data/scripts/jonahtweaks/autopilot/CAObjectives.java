@@ -482,7 +482,14 @@ public class CAObjectives {
     static void giveBack(Order o) {
         CABudget.refund(CAData.settings(), null, o.paid);
         if (o.core == null || o.coreFrom == null) return;
-        CargoAPI c = CAStores.of(o.coreFrom);
+        String to = o.coreFrom;
+        try {   // 0.3.85.0 (H034): the source colony may be gone; then the first colony with Autopilot Storage, as shipments do
+            if (!CAStores.holds(Global.getSector().getEconomy().getMarket(to))) {
+                java.util.List<MarketAPI> ms = CAStores.markets();
+                if (!ms.isEmpty()) to = ms.get(0).getId();
+            }
+        } catch (Throwable ignored) { }
+        CargoAPI c = CAStores.of(to);
         if (TAP.equals(o.core)) c.addSpecial(new SpecialItemData(TAP, null), 1f);
         else c.addCommodity(o.core, 1f);
     }

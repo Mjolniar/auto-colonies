@@ -445,12 +445,14 @@ public class CAItems {
             }
             float fee = CABudget.fee(s, STANDARD_MOVE_FEE);
             if (!canMove(s, fee)) return false;
+            boolean took = false;   // 0.3.85.0 (H125): which steps ran, a spare copy in the store can't tell
             try {
                 // the stack's own object: some mods keep state in a SpecialItemData subclass (a copy of Substance.Abuse's
                 // Recipe Book loses its recipes and crashes the colony on every update)
                 p.ind.setSpecialItem(p.data);
                 if (p.ind.getSpecialItem() == null) throw new IllegalStateException("the building did not take the item");   // 0.3.9.7 (C10)
                 CAStores.of(p.m).removeItems(CargoAPI.CargoItemType.SPECIAL, p.data, 1f);
+                took = true;
                 p.m.reapplyIndustries();   // the item's effect otherwise waits for the next economy update
                 CABudget.charge(s, 0f, fee, 0f);
                 idleAt = -99f;
@@ -460,7 +462,10 @@ public class CAItems {
                 return true;
             } catch (Throwable t) {
                 // 0.3.9.7 (C10): the item stays in Autopilot Storage only, not in the building too
-                try { if (p.ind.getSpecialItem() != null && CAStores.of(p.m).getQuantity(CargoAPI.CargoItemType.SPECIAL, p.data) >= 1f) p.ind.setSpecialItem(null); }
+                boolean cleared = false;
+                try { if (p.ind.getSpecialItem() != null) p.ind.setSpecialItem(null); cleared = p.ind.getSpecialItem() == null; }
+                catch (Throwable ignored) { }
+                try { if (took && cleared) CAStores.of(p.m).addSpecial(p.data, 1f); }   // 0.3.85.0 (H125): the copy taken from the store goes back
                 catch (Throwable ignored) { }
                 CADiagnostics.quarantine(p.ind.getId(), "installing " + p.spec.getId(), t);
                 return false;
@@ -537,10 +542,13 @@ public class CAItems {
         SpecialItemData old = best.getSpecialItem();
         String oldName = name(old.getId());
         CargoAPI st = CAStores.of(bestM);
+        boolean tookNew = false, storedOld = false;   // 0.3.85.0 (H125)
         try {
             best.setSpecialItem(data);
             st.removeItems(CargoAPI.CargoItemType.SPECIAL, data, 1f);
+            tookNew = true;
             st.addSpecial(old, 1f);
+            storedOld = true;
             bestM.reapplyIndustries();
             CABudget.charge(s, 0f, fee, 0f);
             idleAt = -99f;
@@ -552,8 +560,8 @@ public class CAItems {
         } catch (Throwable t) {
             // 0.3.9.7 (C10): the old item back in the building, the new one in Autopilot Storage, as before the swap
             try {
-                if (st.getQuantity(CargoAPI.CargoItemType.SPECIAL, old) >= 1f) st.removeItems(CargoAPI.CargoItemType.SPECIAL, old, 1f);
-                if (st.getQuantity(CargoAPI.CargoItemType.SPECIAL, data) < 1f) st.addSpecial(data, 1f);
+                if (storedOld) st.removeItems(CargoAPI.CargoItemType.SPECIAL, old, 1f);   // 0.3.85.0 (H125): only the steps that ran
+                if (tookNew) st.addSpecial(data, 1f);
                 best.setSpecialItem(old);
             } catch (Throwable ignored) { }
             CADiagnostics.quarantine(best.getId(), "swapping in " + spec.getId(), t);
@@ -1129,6 +1137,7 @@ public class CAItems {
     /** A building Autopilot may put a core in or take one out of: working, unlocked, supported and taking cores, with no core or a vanilla one. */
     static boolean coreSlot(CAData.Colony c, Industry ind) {
         if (!ind.isFunctional() || ind.isHidden() || c.locks.contains(ind.getId())) return false;
+        if ("IndEvo_embassy".equals(ind.getId())) return false;   // 0.3.85.0 (H023): Industrial Evolution takes 20 relations for a core pulled from it
         if (CAGarden.leaving(ind.getMarket(), ind)) return false;   // 0.3.32.0: the Garden of Elysium replaces it in days (Omega cores use this too)
         if (CAMods.leftToYou(ind.getId()) != null) return false;   // 0.3.10.8: left to you (the capital's Bazaar and Reverse Engineering Hub): its core stays as you set it
         if (CADiagnostics.industryLevel(ind.getId()) != CADiagnostics.Level.SUPPORTED && !ind.getSpec().hasTag("population") && !research(ind)) return false;

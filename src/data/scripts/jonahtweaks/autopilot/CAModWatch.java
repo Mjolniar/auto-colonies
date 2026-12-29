@@ -243,6 +243,19 @@ public class CAModWatch {
         return Math.round(sum);
     }
 
+    /** Pure (0.3.85.0): the supply bonus the game put on this output, its "ind_sb" line. The building's bonus stat can read higher than what was applied. */
+    static int applied(com.fs.starfarer.api.combat.MutableStat q) {
+        com.fs.starfarer.api.combat.MutableStat.StatMod s = q.getFlatStatMod("ind_sb");
+        return s == null ? 0 : Math.round(s.value);
+    }
+
+    /** Pure (0.3.85.0): an output before penalties and multipliers: its base and the flat lines that add. A shortage line from the last economy step is left out. */
+    static int gross(com.fs.starfarer.api.combat.MutableStat q) {
+        float sum = q.getBaseValue();
+        for (com.fs.starfarer.api.combat.MutableStat.StatMod s : q.getFlatMods().values()) if (s.value > 0f) sum += s.value;
+        return Math.round(sum);
+    }
+
     /** A clean, working measured building: the probe colony's output against what it really makes. */
     static void measuredVsReal(MarketAPI m, Industry ind, Checks ch) {
         try {
@@ -261,7 +274,8 @@ public class CAModWatch {
                 Integer meas = e.supply.get(q.getCommodityId());
                 int mv = meas == null ? 0 : meas;
                 if (real <= 0 && mv <= 0 || held(real)) continue;
-                if (probeDiffers(real, mv, bonus) && probeDiffers(unmultiplied(q.getQuantity()), mv, bonus))
+                if (probeDiffers(real, mv, bonus) && probeDiffers(unmultiplied(q.getQuantity()), mv, bonus)
+                        && probeDiffers(gross(q.getQuantity()), mv, applied(q.getQuantity())))   // 0.3.85.0
                     ch.add("WARN", ind.getCurrentName() + " at " + m.getName() + " makes " + real + " " + q.getCommodityId()
                             + (bonus != 0 ? " (" + (bonus > 0 ? "+" : "") + bonus + " of it the colony's supply bonus)" : "") + "; the probe colony measured " + mv);
             }
@@ -473,14 +487,18 @@ public class CAModWatch {
             if (dd == null || !dd.isFunctional()) continue;
             Industry f = CAMods.forge(m);
             int expect = CAMods.drydockOutput(m.getSize(), f != null, CAMods.forgeBonus(f));
-            int real = 0;
-            try { real = dd.getSupply("ships").getQuantity().getModifiedInt(); } catch (Throwable ignored) { }
+            int real = 0, own = Integer.MIN_VALUE;
+            try {
+                com.fs.starfarer.api.combat.MutableStat q = dd.getSupply("ships").getQuantity();
+                real = q.getModifiedInt();
+                own = gross(q) - applied(q);   // 0.3.85.0: Yunru's own line, without the bonus the game applied or a penalty
+            } catch (Throwable ignored) { }
             if (held(real) || real <= 0) continue;   // 0.3.68.0: one save read -9991 ships 8 seconds after the drydocks were finished at once;
             // 0.3.79.7: and 0. Theory of Toolbox holds a new building at 0 until the month ends (AoTDUpdateMarketAgainTask, PENDING)
             // 0.3.70.0: the colony's supply bonus is the game's layer on top, not Yunru's formula. Honshu made 5 against 1 with +3
             int bonus = supplyBonus(dd);
             if (dd.getAICoreId() == null && !dd.isImproved() && dd.getAllDeficit().isEmpty())
-                ch.add(Math.abs(real - bonus - expect) <= 1 ? "PASS" : "WARN", "Secondary Drydocks at " + m.getName() + " makes " + real + " ships"
+                ch.add(Math.abs(real - bonus - expect) <= 1 || Math.abs(own - expect) <= 1 ? "PASS" : "WARN", "Secondary Drydocks at " + m.getName() + " makes " + real + " ships"
                         + (bonus != 0 ? " (" + (bonus > 0 ? "+" : "") + bonus + " of it the colony's supply bonus)" : "") + "; Autopilot's formula says " + expect);
         }
     }

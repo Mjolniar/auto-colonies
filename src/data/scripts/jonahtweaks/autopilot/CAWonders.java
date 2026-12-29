@@ -133,12 +133,24 @@ public class CAWonders {
         return Collections.singletonList(new CAPlan.Step(CAPlan.Kind.BUILD, BFC, name(BFC) + " (surplus credits: Bifrost network)"));
     }
 
+    /** 0.3.85.0 (H066): a site mark over two days old whose colony has no construction site (built or queued) goes. */
+    static void staleSites(String mark) {
+        long now = CAMark.now();
+        for (String k : new java.util.ArrayList<String>(CAMark.keys(mark))) {
+            Long at = CAMark.at(k);
+            if (at != null && CAMark.days(at, now) < 2f) continue;
+            MarketAPI m = Global.getSector().getEconomy().getMarket(k.substring(mark.length()));
+            if (m == null || (!m.hasIndustry(SITE) && !CABuild.queued(m, SITE))) CAMark.clear(k);
+        }
+    }
+
     public static void run() {
         CASettings s = CAData.settings();
         summary = null;
         CAGarden.watch();   // 0.3.32.0: a Garden about to finish, whatever the money
         try { aicWatch(s); }   // 0.3.67.0: a controller from the Gnajid station costs nothing, so it goes out whatever the money
         catch (Throwable t) { CAStep.warn("wonders", "the Gnajid Industrial Station can't be read", t); }
+        try { staleSites(SITE_MARK); staleSites(CAGarden.SITE_MARK); } catch (Throwable ignored) { }   // 0.3.85.0 (H066)
         if (!on(s)) return;
         List<String> lines = new ArrayList<String>();
         try { daedalus(s, lines, null, true); }
@@ -272,6 +284,7 @@ public class CAWonders {
             // 0.3.9.7 (G4): a site you built or locked is yours to assign (the Garden of Elysium, a Star Citadel)
             if (CAMark.at(SITE_MARK + m.getId()) == null || CAData.get().colony(m.getId()).locks.contains(site.getId())) continue;
             CARefl.invoke(assign, site, DAEDALUS);
+            CAMark.clear(SITE_MARK + m.getId());   // 0.3.85.0 (H066): the mark did its job
             CALog.did(m.getName() + ": " + name(DAEDALUS) + " construction started. Replaces the Megaport.", true);
             lines.add(name(DAEDALUS) + " started at " + m.getName());
             return;

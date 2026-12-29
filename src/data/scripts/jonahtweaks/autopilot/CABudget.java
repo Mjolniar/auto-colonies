@@ -382,6 +382,20 @@ public class CABudget {
         if (credits > 0f) Global.getSector().getPlayerFleet().getCargo().getCredits().subtract(credits);
     }
 
+    /**
+     * 0.3.85.0 (H039): the game's refund for shutting a building down (Misc.computeShutdownRefund, what its Shut down button
+     * pays), paid before Autopilot removes one. Returns what was paid.
+     */
+    static float shutdownRefund(com.fs.starfarer.api.campaign.econ.MarketAPI m, com.fs.starfarer.api.campaign.econ.Industry ind) {
+        float r = 0f;
+        try { r = com.fs.starfarer.api.util.Misc.computeShutdownRefund(m, ind); } catch (Throwable ignored) { }
+        if (r > 0f) {
+            give(r);
+            try { CALog.quiet(m.getName() + ": shutdown refund " + com.fs.starfarer.api.util.Misc.getDGSCredits(r) + " for " + ind.getCurrentName()); } catch (Throwable ignored) { }
+        }
+        return Math.max(0f, r);
+    }
+
     /** The one line that gives credits back (nothing for 0 or less). */
     static void give(float credits) {
         if (credits > 0f) Global.getSector().getPlayerFleet().getCargo().getCredits().add(credits);

@@ -410,16 +410,19 @@ public class CASurplusResearch {
 
     /** Takes down the Research Facilities surplus research built: nothing is left to research. Ones you upgraded or locked stay. */
     static void takeDown(CAData d) {
+        List<MarketAPI> auto = CAItems.autoMarkets();   // 0.3.85.0 (H058)
         for (String id : new ArrayList<String>(d.surplusResearch())) {
             MarketAPI m = CAAuto.market(id);
             Industry ind = m == null ? null : m.getIndustry(FACILITY);
             if (ind == null || !m.isPlayerOwned()) { d.surplusResearch().remove(id); continue; }   // gone, upgraded to a Black Site, or lost
+            if (auto == null || !auto.contains(m)) continue;   // 0.3.85.0 (H058): a colony no longer on Auto keeps its facility
             if (ind.isBuilding() || ind.isUpgrading()) continue;
             if (ind.isImproved() || d.colony(m.getId()).locks.contains(FACILITY) || CASequence.keeps(m, d.colony(m.getId()), ind)) { d.surplusResearch().remove(id); continue; }   // yours now
             if (CAItems.inspected().contains(m)) continue;   // 0.3.9.6 (C9): an inspection counts the colony's AI cores
             float up = ind.getUpkeep().getModifiedValue();
             CAStores.emptyInto(m, ind);   // 0.3.9.6 (C9): its AI core and item to Autopilot Storage, not Storage
             CAStores.rescue(m, m.getSubmarket(CAResearch.SUBMARKET));   // 0.3.10.9: and what its research tab holds that Autopilot uses
+            CABudget.shutdownRefund(m, ind);   // 0.3.85.0 (H039)
             m.removeIndustry(FACILITY, MarketAPI.MarketInteractionMode.REMOTE, false);   // with a mode, VoK moves its tab's cargo to Storage
             CATombstone.add(m.getId(), FACILITY, CATombstone.RESEARCH, CATombstone.sunk(m.getId(), FACILITY));   // 0.3.0.0 (B4): every removal leaves a year's mark
             d.surplusResearch().remove(id);

@@ -397,7 +397,7 @@ public class CAHypershunt {
             if (err == null) { c.hsRange = h.range; c.hsManual = false; }
             return err == null ? RANGE_SET : err;
         }
-        if ("manage".equals(action)) { c.hsManual = false; c.hsRange = null; return MANAGED; }
+        if ("manage".equals(action)) { c.hsManual = false; c.hsRange = h.range; return MANAGED; }   // 0.3.85.0 (H028): the range as it stands is Autopilot's
         return "Unknown action";
     }
 
@@ -440,6 +440,10 @@ public class CAHypershunt {
             final Shunt hh = h; final int tt = t; final CAData.Colony cc = c; final float extra = (t - h.range) * STEP_UPKEEP;
             CAApprovals.offer(key, "hypershunt", h.m, "Hypershunt range " + t * h.mult + " light-years (now " + h.range * h.mult + ")", 0f, 0f,
                     extra > 0f ? "Adds " + Misc.getDGSCredits(extra) + " upkeep a month." : null, () -> {
+                        // 0.3.85.0 (H031): the ask can be days old
+                        if (!hh.m.isPlayerOwned()) return "Not your colony now";
+                        if (cc.mode != CAData.Mode.APPROVE && cc.mode != CAData.Mode.AUTO) return "The colony is not on Approve or Auto now";
+                        if (cc.hsManual) return "You have set it by hand since";
                         String err = setRange(hh, tt, "Approved");
                         if (err == null) { cc.hsRange = hh.range; if (extra > 0f) CABudget.charge(CAData.settings(), 0f, 0f, extra); }
                         return err;

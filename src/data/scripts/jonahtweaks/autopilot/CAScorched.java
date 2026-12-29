@@ -228,6 +228,7 @@ public class CAScorched {
                 Nex_FleetRequest.getTimeToLaunch(pl.fp, Nex_FleetRequest.FleetType.RAID));
         intel.setPlayerSpawned(true);
         intel.init();
+        CAWar.OURS.add(intel);   // 0.3.85.0 (H065)
         if (intel.isEnded() || intel.isEnding()) return "no route there";
         // 0.3.0.0 (fix): the fee only after init went through. init ends at once with no jump point to the target, and an
         // ending intel refunds its player fee (OffensiveFleetIntel.refundPlayerFeeIfNeeded): credits never paid

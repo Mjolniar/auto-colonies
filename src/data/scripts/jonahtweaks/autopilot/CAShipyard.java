@@ -567,7 +567,15 @@ public class CAShipyard {
         if (prod == null) return;
         float free = CABudget.freeCash(s);
         if (!(free < 0f)) return;
-        Map<String, Integer> ordered = thisMonth(d);
+        // 0.3.85.0 (H044): every month's unclaimed lines (the game carries hulls over when its capacity is short), less
+        // Auto Colonies' hulls that are in Storage already
+        Map<String, Integer> all = ordered(d), ordered = new HashMap<String, Integer>();
+        if (all.isEmpty()) return;
+        Map<String, Integer> st0 = stored(prod.getGatheringPoint()), own0 = own(d.shipyardOrders());
+        for (Map.Entry<String, Integer> e : all.entrySet()) {
+            int left = e.getValue() - Math.min(e.getValue(), Math.max(0, get(st0, e.getKey()) - get(own0, e.getKey())));
+            if (left > 0) ordered.put(e.getKey(), left);
+        }
         if (ordered.isEmpty()) return;
         Map<String, Integer> queued = queued(prod, ordered.keySet());
         List<Float> prices = new ArrayList<Float>();

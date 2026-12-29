@@ -174,6 +174,18 @@ public class CAMegastructures {
      * Nexus Core manpower: one more point a day while its inputs are fully supplied, one fewer a day while short.
      * 0.3.79.1: one point (was the whole computed shortfall, which put it at 0 for 30 days about once a month).
      */
+    static final float NEXUS_WAIT = 30f, NEXUS_WAIT_MAX = 240f, NEXUS_SOON = 15f;
+
+    /**
+     * Pure (0.3.85.0): the days to wait before adding manpower again, set at the first step down. A shortage within 15 days
+     * of the last step up came from that step, so the wait doubles (30, 60, 120, 240). Any other shortage puts it back to 30.
+     * One save went 16, 14, 16 three times in 90 days.
+     */
+    static float nextWait(float was, boolean soonAfterRaise) {
+        if (!soonAfterRaise) return 0f;
+        return Math.min(NEXUS_WAIT_MAX, Math.max(NEXUS_WAIT, was) * 2f);
+    }
+
     static Map<String, Integer> nidTarget(Mega g, Map<String, Integer> now, CAData.Colony c) throws Exception {
         Map<String, Integer> t = new LinkedHashMap<String, Integer>();
         CAHypershunt.Section nx = g.sections.get(NEXUS);
@@ -188,7 +200,7 @@ public class CAMegastructures {
         }
         int want;
         if (worst > 0) want = cur - 1;
-        else if (c.megaHold != 0L && Global.getSector().getClock().getElapsedDaysSince(c.megaHold) < 30f) want = cur;   // 0.3.0.0 (A1 fix): a real stamp is negative; 0 is never
+        else if (c.megaHold != 0L && Global.getSector().getClock().getElapsedDaysSince(c.megaHold) < (c.megaWait > 0f ? c.megaWait : NEXUS_WAIT)) want = cur;   // 0.3.0.0 (A1 fix): a real stamp is negative; 0 is never
         else want = cur + 1;
         t.put("nexus", Math.max(0, Math.min(Math.min(MAX_NEXUS, pool), want)));
         return t;
@@ -334,7 +346,14 @@ public class CAMegastructures {
                     int[] run;
                     if (!t.isEmpty() && !t.equals(now)) {
                         Integer was = now.get("nexus"), will = t.get("nexus");
-                        if (auto && was != null && will != null && will < was) c.megaHold = Global.getSector().getClock().getTimestamp();   // wait 30 days before adding again
+                        if (auto && was != null && will != null && will < was) {
+                            com.fs.starfarer.api.campaign.CampaignClockAPI clock = Global.getSector().getClock();
+                            // 0.3.85.0: the first step down of a run sets how long the wait is
+                            if (c.megaHold == 0L || clock.getElapsedDaysSince(c.megaHold) > 1.5f)
+                                c.megaWait = nextWait(c.megaWait, c.megaRaised != 0L && clock.getElapsedDaysSince(c.megaRaised) < NEXUS_SOON);
+                            c.megaHold = clock.getTimestamp();   // wait before adding again
+                        }
+                        if (auto && was != null && will != null && will > was) c.megaRaised = Global.getSector().getClock().getTimestamp();
                         if (auto) {
                             // 0.3.9.1 (H L4), 0.3.82.0: a Nexus Core step, up or down, isn't a line on screen; where it stops is
                             boolean step = was != null && will != null && !will.equals(was);
@@ -353,6 +372,10 @@ public class CAMegastructures {
                             CAApprovals.offer(key, "megastructure", g.m, g.name + ": " + describe(g, t), 0f, 0f,
                                     more > 0f ? "Adds " + Misc.getDGSCredits(more) + " upkeep a month." : null, () -> {
                                 try {
+                                    // 0.3.85.0 (H031): the ask can be days old
+                                    if (!gg.m.isPlayerOwned()) return "Not your colony now";
+                                    if (cc.mode != CAData.Mode.APPROVE && cc.mode != CAData.Mode.AUTO) return "The colony is not on Approve or Auto now";
+                                    if (cc.megaManual) return "You have set it by hand since";
                                     String err = applyTarget(gg, cc, tt, "Approved");
                                     if (err == null && more > 0f) CABudget.charge(CAData.settings(), gg.m.getId(), 0f, 0f, more);
                                     return err;
@@ -396,7 +419,11 @@ public class CAMegastructures {
                 String err = CAHypershunt.start(m, s, "you");
                 return err == null ? "Restoration started" : err;
             }
-            if ("manage".equals(action)) { c.megaManual = false; c.megaSet().clear(); c.megaHold = 0L; return "Autopilot manages the " + g.name + " again"; }
+            if ("manage".equals(action)) {
+                c.megaManual = false; c.megaSet().clear(); c.megaHold = 0L; c.megaRaised = 0L; c.megaWait = 0f;
+                try { c.megaSet().putAll(now(g)); } catch (Throwable ignored) { }   // 0.3.85.0 (H028): the values as they stand are Autopilot's, so yours() sees no hand change
+            }
+            if ("manage".equals(action)) { return "Autopilot manages the " + g.name + " again"; }
             if ("apply".equals(action)) {
                 Map<String, Integer> t = target(g, now(g), c);
                 if (t.isEmpty()) return "Nothing to set yet";

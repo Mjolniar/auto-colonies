@@ -209,7 +209,13 @@ public final class CAStationConvert {
         for (String k : marks) {
             MarketAPI m = Global.getSector().getEconomy().getMarket(k.substring(MARK.length()));
             Industry st = m == null || !m.isPlayerOwned() ? null : station(m);
-            if (st == null || chain.contains(st.getId())) CAMark.clear(k);   // the colony or its station is gone, or it's on the line now
+            if (st == null || chain.contains(st.getId())) {   // the colony or its station is gone, or it's on the line now
+                CAMark.clear(k);
+                if (m != null && m.isPlayerOwned()) {   // 0.3.85.0 (H046): the conversion was paid and never done
+                    CABudget.refund(s, m.getId(), COST);
+                    CALog.did(m.getName() + ": Station conversion called off, " + Misc.getDGSCredits(COST) + " returned.");
+                }
+            }
             else if (lowers(st, chain)) { CAMark.clear(k); CABudget.refund(s, m.getId(), COST); }   // 0.3.79.1: a paid one that would lower the tier is called off, its price returned
             else if (yours(d, m, st)) { CAMark.clear(k); CABudget.refund(s, m.getId(), COST); }   // 0.3.82.0: so is one that can't finish: it held up every other one
             else {
@@ -261,9 +267,11 @@ public final class CAStationConvert {
         SpecialItemData item = st.getSpecialItem();
         boolean improved = st.isImproved();
         if (CAPlan.spec(to) == null || to.equals(old)) return false;   // 0.3.73.1: a station the game doesn't have never takes the old one down
+        boolean stripped = false, dressed = false;   // 0.3.85.0 (H126)
         try {
             st.setAICoreId(null);
             st.setSpecialItem(null);
+            stripped = true;
             m.removeIndustry(old, null, false);
             Industry n = null;
             try {
@@ -273,19 +281,33 @@ public final class CAStationConvert {
             if (n == null) {
                 m.addIndustry(old);
                 n = m.getIndustry(old);
-                if (n == null) return false;
+                if (n == null) { stash(m, core, item); return false; }   // 0.3.85.0 (H126): no station left, core and item to Autopilot Storage
                 dress(m, n, core, item, improved);
+                dressed = true;
                 return false;
             }
             dress(m, n, core, item, improved);
+            dressed = true;
             m.reapplyIndustries();
             CAManual.removed(m, old);   // 0.3.73.1: Autopilot replaced it: no removal mark on the old station,
             CAManual.started(m, to);    // and the new one is Autopilot's, not one you built (which locked it)
             return true;
         } catch (Throwable t) {
             CAStep.warn("station line conversion", "swap failed at " + m.getName(), t);
+            // 0.3.85.0 (H126): taken off the old station and not put on a station yet: back on the one that stands, else stored
+            if (stripped && !dressed) try {
+                Industry left = m.getIndustry(old) != null ? m.getIndustry(old) : m.getIndustry(to);
+                if (left != null) dress(m, left, core, item, improved);
+                else stash(m, core, item);
+            } catch (Throwable ignored) { }
             return false;
         }
+    }
+
+    /** 0.3.85.0 (H126): a station's core and item into the colony's Autopilot Storage. */
+    static void stash(MarketAPI m, String core, SpecialItemData item) {
+        try { if (core != null) CAStores.of(m).addCommodity(core, 1f); } catch (Throwable ignored) { }
+        try { if (item != null) CAStores.of(m).addSpecial(item, 1f); } catch (Throwable ignored) { }
     }
 
     static void dress(MarketAPI m, Industry n, String core, SpecialItemData item, boolean improved) {

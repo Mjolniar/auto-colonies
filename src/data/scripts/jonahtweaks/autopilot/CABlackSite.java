@@ -601,6 +601,9 @@ public final class CABlackSite {
     @SuppressWarnings("unchecked")
     static void startStage(CASettings s, Object mgr, Object p, String projectId, Stage st, MarketAPI site) throws Exception {
         CARefl.call(st.raw, "payForStage");
+        // 0.3.85.0 (H121): booked at once, the credits have left your fleet whatever the calls below do
+        CAMark.set(STAGE + projectId + ":" + st.id, CAMark.now());
+        CABudget.charge(s, site.getId(), st.credits, 0f, 0f);   // VoK takes the credits from your fleet; booked on the month's budget
         ((List<String>) CARefl.call(p, "getCurrentlyAttemptedStages")).add(st.id);
         Object contract = CARefl.call(mgr, "getContract");
         if (contract != null) {
@@ -611,8 +614,6 @@ public final class CABlackSite {
                 if (active instanceof Map && !((Map<String, Object>) active).containsKey(cid)) CARefl.invoke(CAContracts.addContract, CAContracts.mgr(), contract);
             }
         }
-        CAMark.set(STAGE + projectId + ":" + st.id, CAMark.now());
-        CABudget.charge(s, site.getId(), st.credits, 0f, 0f);   // VoK takes the credits from your fleet; booked on the month's budget
     }
 
     /** A project Autopilot started: the next stage once none is running, unless you paused one of its stages. */

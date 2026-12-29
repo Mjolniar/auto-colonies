@@ -463,6 +463,7 @@ public class CAEngine {
             if ((terraOff || limits) && CALimits.leavesOut(m, id, terraOff, limits)) continue;   // 0.3.84.0
             boolean supported = CADiagnostics.industryLevel(id) == CADiagnostics.Level.SUPPORTED;
             boolean measurable = !supported && !noProbe && CADiagnostics.industryLevel(id) == CADiagnostics.Level.MEASURED && CAData.settings().measuredMode != 2;
+            if (!supported && CADiagnostics.industryLevel(id) == CADiagnostics.Level.QUARANTINED) continue;   // 0.3.85.0 (H013): its build check threw, not asked again
             try {
                 // 0.3.0.0 (A4): whether the build menu offers it here (mod code) is asked once a day per colony
                 Industry inst = null;

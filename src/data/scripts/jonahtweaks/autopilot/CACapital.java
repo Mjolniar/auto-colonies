@@ -236,7 +236,9 @@ public class CACapital {
         try { prod = Global.getSector().getPlayerFaction().getProduction(); } catch (Throwable t) { return; }
         if (prod == null) return;
         MarketAPI g = prod.getGatheringPoint();
-        if (g != null && s.capitalGatherSet != null && !g.getId().equals(s.capitalGatherSet) && !g.getId().equals(cap.getId()) && valid(g)) {
+        MarketAPI set = market(s.capitalGatherSet);   // 0.3.85.0 (H010): gone or lost, the game picked a new point itself; that is no move of yours
+        boolean setStands = set != null && set.isPlayerOwned();
+        if (g != null && s.capitalGatherSet != null && setStands && !g.getId().equals(s.capitalGatherSet) && !g.getId().equals(cap.getId()) && valid(g)) {
             s.capitalId = g.getId();
             s.capitalGatherSet = g.getId();
             pickedAt = -99f;

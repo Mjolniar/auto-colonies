@@ -360,12 +360,28 @@ public class CAStockpile {
      * The nearest source that has at least a month's draw (or all that's wanted) and passes the value test; null if none.
      * 0.3.9.1 (K L13): srcs is sources(to), worked out once per colony.
      */
+    /**
+     * 0.3.85.0 (H047): the game fills an open market's goods only when you dock (OpenMarketPlugin.updateCargoPrePlayerInteraction).
+     * This is that step for the goods alone, once a day at most; ships and weapons are not rolled again.
+     */
+    static void refresh(SubmarketAPI open) {
+        try {
+            if (open == null || !(open.getPlugin() instanceof com.fs.starfarer.api.impl.campaign.submarkets.BaseSubmarketPlugin)) return;
+            com.fs.starfarer.api.impl.campaign.submarkets.BaseSubmarketPlugin b = (com.fs.starfarer.api.impl.campaign.submarkets.BaseSubmarketPlugin) open.getPlugin();
+            float days = b.getSinceLastCargoUpdate();
+            if (!(days >= 1f)) return;
+            b.addAndRemoveStockpiledResources(Global.getSector().getClock().convertToSeconds(days), false, true, true);
+            b.setSinceLastCargoUpdate(0f);
+        } catch (Throwable ignored) { }
+    }
+
     static Need best(CASettings s, MarketAPI to, String com, int want, float draw, float lost, List<MarketAPI> srcs) {
         String name;
         try { name = Global.getSettings().getCommoditySpec(com).getName(); } catch (Throwable t) { name = com; }
         int least = Math.max(1, Math.min(want, (int) Math.ceil(draw)));
         for (MarketAPI src : srcs) {
             SubmarketAPI open = src.getSubmarket(Submarkets.SUBMARKET_OPEN);
+            refresh(open);   // 0.3.85.0 (H047)
             CargoAPI cargo = open == null ? null : open.getCargo();
             if (cargo == null) continue;
             int qty = Math.min(want, (int) Math.floor(cargo.getCommodityQuantity(com)));

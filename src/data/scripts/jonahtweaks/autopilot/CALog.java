@@ -339,15 +339,15 @@ public class CALog {
      * the ledger's own sums stand in. Clears the ledger for the new month. Log only, never on screen.
      */
     /** 0.3.27.0: this month's summarized moves, category -> item -> count (CASettings.moveLines). */
-    static final Map<String, Map<String, Integer>> DIGEST = new LinkedHashMap<String, Map<String, Integer>>();
 
     /** 0.3.27.0: an action line that goes on screen as is with Every move, else to starsector.log and the month's summary. */
     public static void digest(String category, String item, String text) {
         if (whatIf()) return;
         if (CAData.settings().moveLinesEach()) { did(text); return; }
         quiet(text);
-        Map<String, Integer> m = DIGEST.get(category);
-        if (m == null) { m = new LinkedHashMap<String, Integer>(); DIGEST.put(category, m); }
+        Map<String, Map<String, Integer>> all = CAData.get().digest();   // 0.3.85.0 (H025): in the save, a load mid-month keeps the counts
+        Map<String, Integer> m = all.get(category);
+        if (m == null) { m = new LinkedHashMap<String, Integer>(); all.put(category, m); }
         Integer n = m.get(item);
         m.put(item, n == null ? 1 : n + 1);
     }
@@ -362,8 +362,9 @@ public class CALog {
 
     /** 0.3.27.0: the month's summary lines, then a new month. */
     static void flushDigest() {
-        for (Map.Entry<String, Map<String, Integer>> e : DIGEST.entrySet()) if (!e.getValue().isEmpty()) did(digestLine(e.getKey(), e.getValue()));
-        DIGEST.clear();
+        Map<String, Map<String, Integer>> all = CAData.get().digest();
+        for (Map.Entry<String, Map<String, Integer>> e : all.entrySet()) if (!e.getValue().isEmpty()) did(digestLine(e.getKey(), e.getValue()));
+        all.clear();
     }
 
     public static void colonyMonth(float spent, float fees, float upkeepAdded) {

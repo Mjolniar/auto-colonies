@@ -65,7 +65,8 @@ public final class CAMaterials {
 
     /** Daily from CAAuto; looks every LOOK_DAYS. */
     static void run(CAData d, CASettings s, List<MarketAPI> auto) {
-        if (s.materialsMode <= 0 || CALog.whatIf() || auto == null) return;
+        if (s.materialsMode <= 0) { if (!CALog.whatIf()) off(d); return; }   // 0.3.85.0 (H032)
+        if (CALog.whatIf() || auto == null) return;
         float today = CATime.today();
         float every = CATime.every("materials", LOOK_DAYS, 3);   // plan 2026-11-30 (change 8): the second look of a session comes 4 days after the first
         if (today - lastLook < every && today >= lastLook) return;
@@ -139,6 +140,20 @@ public final class CAMaterials {
     }
 
     /** Nothing short: after BACK_DAYS, the colonies it turned and still on Materials go back to Balanced. */
+    /** 0.3.85.0 (H032): the option is Off: colonies Autopilot turned to Materials go back to Balanced at once. */
+    static void off(CAData d) {
+        for (String k : new ArrayList<String>(CAMark.keys(MARK))) {
+            String id = k.substring(MARK.length());
+            CAMark.clear(k);
+            MarketAPI m = Global.getSector().getEconomy().getMarket(id);
+            if (m == null || !m.isPlayerOwned()) continue;
+            CAData.Colony c = d.colony(id);
+            if (c.profile != CAData.Profile.MATERIALS) continue;
+            c.profile = CAData.Profile.BALANCED;
+            CALog.did(m.getName() + ": Goal back to Balanced. Materials colonies is off.", true);
+        }
+    }
+
     static void back(CAData d) {
         Long at = CAMark.at(SHORT);
         if (at != null && CAMark.days(at, CAMark.now()) < BACK_DAYS) return;

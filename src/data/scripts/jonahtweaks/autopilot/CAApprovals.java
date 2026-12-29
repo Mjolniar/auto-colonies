@@ -56,8 +56,16 @@ public final class CAApprovals {
     static void beginPass() {
         int today = CATime.today();
         for (Iterator<Map.Entry<String, Item>> i = LIVE.entrySet().iterator(); i.hasNext(); ) {
-            int age = today - i.next().getValue().seen;
-            if (age > LIVE_DAYS || age < 0) i.remove();
+            Item it = i.next().getValue();
+            int age = today - it.seen;
+            if (age > LIVE_DAYS || age < 0) { i.remove(); continue; }
+            // 0.3.85.0 (H127): an ask about a colony's own buildings goes with the colony (captured, abandoned)
+            if (it.marketId != null && ("terraform".equals(it.kind) || "megastructure".equals(it.kind) || "hypershunt".equals(it.kind))) {
+                try {
+                    com.fs.starfarer.api.campaign.econ.MarketAPI m = com.fs.starfarer.api.Global.getSector().getEconomy().getMarket(it.marketId);
+                    if (m == null || !m.isPlayerOwned()) i.remove();
+                } catch (Throwable ignored) { }
+            }
         }
     }
 
@@ -459,7 +467,7 @@ public final class CAApprovals {
 
     /** 0.3.12.1: your Build click queued: the game's price now (CABuild.queue) and the construction fee, as a start pays. */
     static String queueByPlayer(MarketAPI m, CAEngine.Pick p, CASettings s) {
-        float fee = CABudget.constructionFee(s, p.cost), price = CASync.buildPrice(p.cost);
+        float fee = CABudget.constructionFee(s, p.cost), price = p.cost;   // 0.3.85.0 (H002): as CABuild.queue, no Rapid construction fee
         if (CABuild.credits() < price + fee) return "Not enough credits: build plus " + Misc.getDGSCredits(fee) + " fee";
         String err = CABuild.queue(m, p);
         if (err != null) return err;

@@ -257,6 +257,7 @@ public class CADiagnostics {
                     + "; not quarantined, logged once a session (" + (Boolean.TRUE.equals(cm) || seen ? "in Auto Colonies' own code" : "vanilla is never quarantined") + ")", t);
             return;
         }
+        if (industries.get(industryId) == Level.QUARANTINED) return;   // 0.3.85.0 (H013): logged and reported the first time
         industries.put(industryId, Level.QUARANTINED);
         String name = spec == null ? industryId : spec.getName();
         String mod = spec == null ? "unknown" : modOf(spec.getSourceMod());
@@ -430,7 +431,14 @@ public class CADiagnostics {
             if (r.failed) return;
             try {
                 String head = r.root.toString(2);
-                Global.getSettings().writeTextFileToCommon(REPORT, Global.getSector() != null ? join(head, r.colonies) : head);
+                String text = Global.getSector() != null ? join(head, r.colonies) : head;
+                // 0.3.85.0 (H014): the game refuses a text file over 1,048,576 characters
+                if (text.length() > 1000000) {
+                    LOG.warn(TAG + "diagnostics report is " + text.length() + " characters, over the game's file limit; written without the colony lists");
+                    text = head;
+                }
+                if (text.length() > 1000000) { LOG.warn(TAG + "diagnostics report not written: " + text.length() + " characters"); return; }
+                Global.getSettings().writeTextFileToCommon(REPORT, text);
             } catch (Throwable t) { LOG.warn(TAG + "could not write diagnostics report", t); }
         });
         return parts;

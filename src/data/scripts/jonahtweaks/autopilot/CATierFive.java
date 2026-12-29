@@ -245,11 +245,33 @@ public final class CATierFive {
 
     // ---------------- daily effects ----------------
 
+    /** 0.3.85.0 (H129): story state key with the running costs not paid yet, in credits. */
+    static final String OWED = "t5owed";
+
+    /** 0.3.85.0 (H129): a month's running cost: added to what is owed, then paid as far as the credit reserve allows. */
+    static void upkeep(CASettings s, float cost) {
+        if (!(cost > 0f)) return;
+        CASync.num(OWED, Math.max(0, CASync.num(OWED)) + Math.round(cost));
+        settle(s);
+    }
+
+    /** 0.3.85.0 (H129): pays what is owed from the credits above the reserve; the rest waits for a later day. */
+    static void settle(CASettings s) {
+        int owed = CASync.num(OWED);
+        if (owed <= 0) return;
+        int pay = (int) Math.min((float) owed, Math.max(0f, CABuild.credits() - s.reserve));
+        if (pay <= 0) return;
+        CABudget.pay(s, null, pay, 0f, 0f);
+        CASync.num(OWED, owed - pay);
+    }
+
     /** Daily, from CASync.daily, with story mode on or off: the online picks' effects, and the penalties after a drop. */
     public static void daily() {
         try { repairForged(); }
         catch (Throwable t) { CAStep.warn("Tier V", "marking forged resources as surveyed failed", t); }
         CASettings s = CAData.settings();
+        try { settle(s); }   // 0.3.85.0 (H129): running costs owed from earlier months
+        catch (Throwable t) { CAStep.warn("Tier V", "paying owed running costs failed", t); }
         final boolean iron = online(IRON);
         final float dropAge = CASync.stamp("t5drop:" + IRON) != 0L ? CASync.daysSince(CASync.stamp("t5drop:" + IRON)) : Float.MAX_VALUE;
         boolean newMonth = newMonth(), quick = online(INSTANT);
@@ -260,10 +282,10 @@ public final class CATierFive {
                 if (!m.isPlayerOwned()) return;
                 try { instant(m, s); }
                 catch (Throwable t) { CAStep.warn("Tier V", "instant construction failed at " + m.getName(), t); }
-                try { ironStability(m, iron && managed, dropAge < IRON_DROP_DAYS); }   // what it finished can cost stability
+                try { ironStability(m, iron && managed, dropAge < IRON_DROP_DAYS && managed); }   // what it finished can cost stability; 0.3.85.0 (H063)
                 catch (Throwable t) { CAStep.warn("Tier V", "iron stability failed at " + m.getName(), t); }
             });
-            try { ironStability(m, iron && managed, dropAge < IRON_DROP_DAYS); }
+            try { ironStability(m, iron && managed, dropAge < IRON_DROP_DAYS && managed); }   // 0.3.85.0 (H063)
             catch (Throwable t) { CAStep.warn("Tier V", "iron stability failed at " + m.getName(), t); }
         }
         if (!finishes.isEmpty()) CAPass.parts("instant construction (colony)", finishes);
@@ -272,7 +294,7 @@ public final class CATierFive {
         if (iron && newMonth) {
             int n = 0;
             for (MarketAPI m : Misc.getPlayerMarkets(false)) if (CASync.manages(m)) n++;
-            if (n > 0) CABudget.pay(s, null, n * IRON_UPKEEP, 0f, 0f);
+            if (n > 0) upkeep(s, n * IRON_UPKEEP);
         }
         // 0.3.16.0: Domain forge, full while online, fading over FORGE_FADE_DAYS after a drop
         boolean forgeOn = online(FORGE);
@@ -283,7 +305,7 @@ public final class CATierFive {
             try { if (forge(m, managed ? fade : 0f) && forgeOn) forged++; }
             catch (Throwable t) { CADiagnostics.LOG.warn(CADiagnostics.TAG + "domain forge failed at " + m.getName(), t); }
         }
-        if (forgeOn && newMonth && forged > 0) CABudget.pay(s, null, forged * FORGE_UPKEEP, 0f, 0f);
+        if (forgeOn && newMonth && forged > 0) upkeep(s, forged * FORGE_UPKEEP);
         try { armada(s, newMonth); }
         catch (Throwable t) { CADiagnostics.LOG.warn(CADiagnostics.TAG + "autarch armada failed", t); }
         // 0.3.16.1: Autarch ascendant at every managed colony; -ASC_DROP stability for ASC_DROP_DAYS after a drop
@@ -300,10 +322,14 @@ public final class CATierFive {
         for (MarketAPI m : Global.getSector().getEconomy().getMarketsCopy()) {
             boolean managed = mine.contains(m) && CASync.on() && CASync.manages(m);
             if (managed) held++;
+            if (!mine.contains(m)) {   // 0.3.85.0 (H061): Iron stability, Domain forge and Autarch ascendant off at a colony that is lost
+                try { ironStability(m, false, false); forge(m, 0f); ascendant(m, false, false); }
+                catch (Throwable t) { CADiagnostics.LOG.warn(CADiagnostics.TAG + "tier V clear failed at " + m.getName(), t); }
+            }
             try { tradeNexus(m, trade && managed); bastionProtocol(m, bastion && managed); }
             catch (Throwable t) { CADiagnostics.LOG.warn(CADiagnostics.TAG + "trade nexus or bastion protocol failed at " + m.getName(), t); }
         }
-        if (newMonth && upkeep61(held, trade, bastion) > 0f) CABudget.pay(s, null, upkeep61(held, trade, bastion), 0f, 0f);
+        if (newMonth && upkeep61(held, trade, bastion) > 0f) upkeep(s, upkeep61(held, trade, bastion));
         try { forging(s); }
         catch (Throwable t) { CADiagnostics.LOG.warn(CADiagnostics.TAG + "planet forging failed", t); }
         try { if (online(PRINTER)) printer(s); }
@@ -312,7 +338,7 @@ public final class CATierFive {
             // 0.3.71.0: picked in a game that no longer has an Omega core mod: the pick is given back, so it doesn't hold one of the three
             if (picked(OMEGA) && !shown(OMEGA)) { CASync.stamp("t5:" + OMEGA, 0L); CASync.stamp("t5omega", 0L); }
             else if (online(OMEGA)) {
-                if (newMonth) CABudget.pay(s, null, OMEGA_UPKEEP, 0f, 0f);   // 0.3.72.0: its running cost
+                if (newMonth) upkeep(s, OMEGA_UPKEEP);   // 0.3.72.0: its running cost
                 omegaPrinter(s);
             }
         } catch (Throwable t) { CADiagnostics.LOG.warn(CADiagnostics.TAG + "omega printer failed", t); }
@@ -387,7 +413,7 @@ public final class CATierFive {
     static void ironStability(MarketAPI m, boolean on, boolean dropped) {
         m.getStability().unmodifyFlat(IRON_MOD);
         if (on) {
-            float now = m.getStabilityValue();
+            float now = CAStability.now(m);   // 0.3.85.0 (H060): the sum of the modifiers, the game's value stops at 0
             if (now < IRON_FLOOR) m.getStability().modifyFlat(IRON_MOD, IRON_FLOOR - now, "Iron stability (Autarch AI Core)");
         }
         if (dropped && !on) m.getStability().modifyFlat(IRON_DROP_MOD, -IRON_DROP, "Iron stability withdrawn");
@@ -573,7 +599,7 @@ public final class CATierFive {
             CASync.text("t5armadaAt", null);
             CALog.did("Autopilot: the " + ARMADA_NAME + " is raised at " + home.getName() + ".", true);
         }
-        if (newMonth) CABudget.pay(s, null, ARMADA_UPKEEP, 0f, 0f);
+        if (newMonth) upkeep(s, ARMADA_UPKEEP);
         List<MarketAPI> managed = new ArrayList<MarketAPI>();
         for (MarketAPI m : Misc.getPlayerMarkets(false)) if (m.getPrimaryEntity() != null && CASync.manages(m)) managed.add(m);
         if (managed.isEmpty()) return;

@@ -134,6 +134,9 @@ public class CAManual {
             if (ind != null && ind.isUpgrading()) continue;
             it.remove();   // 0.3.33.1: done or cancelled, the record goes here (CABuild.usedSlots keeps it)
             if (ind == null || m.hasIndustry(e.getValue())) continue;
+            // 0.3.85.0 (H029): the target is no longer Autopilot's start, so a later upgrade by hand locks
+            CAMark.clear(OURS + m.getId() + "|" + e.getValue());
+            try { d.sunk().remove(CATombstone.key(m.getId(), e.getValue())); } catch (Throwable ignored) { }
             lock(c, m, from, "You cancelled its upgrade.");
         }
         // gone: a lock made here comes off; one of Autopilot's that you took down isn't built again for a year
@@ -150,5 +153,17 @@ public class CAManual {
             CATombstone.add(m.getId(), id, CATombstone.YOU, CATombstone.sunk(m.getId(), id));
             CAMark.clear(OURS + m.getId() + "|" + id);
         }
+        // 0.3.85.0 (H030): a start mark with nothing behind it (a queued building taken out of the queue) goes
+        try {
+            String op = OURS + m.getId() + "|";
+            for (String k : new java.util.ArrayList<String>(CAMark.keys(op))) {
+                String id = k.substring(op.length());
+                if (m.hasIndustry(id) || CABuild.queued(m, id)) continue;
+                boolean coming = false;
+                for (Map.Entry<String, String> e : targets.entrySet()) if (e.getKey().startsWith(prefix) && id.equals(e.getValue())) coming = true;
+                for (Industry ind : m.getIndustries()) if (ind.isUpgrading() && id.equals(ind.getSpec().getUpgrade())) coming = true;
+                if (!coming) CAMark.clear(k);
+            }
+        } catch (Throwable ignored) { }
     }
 }

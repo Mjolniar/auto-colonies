@@ -377,14 +377,19 @@ public final class CAWarPage {
         if (raids >= CAWarPolicy.RAIDS_PER_FACTION) { out.add("Raids and blockades: " + raids + " under way (the most)."); return; }
         MarketAPI best = null;
         float bd = Float.MAX_VALUE;
+        boolean bestRaid = false;
         for (MarketAPI m : Misc.getFactionMarkets(f)) {
             if (!CAWar.targetable(m) || CAWar.oursAt(m) || CAWar.daysSince(p.d, CAWarPolicy.BLOCKADE + ":" + m.getId()) < CAWarPolicy.BLOCKADE_DAYS) continue;
+            // 0.3.85.0 (H068): the daily pass's other tests (CAWar.holdDown): no route lately, a raid that fits, not raided lately
+            if (CAWar.daysSince(p.d, CAWar.NO_ROUTE + m.getId()) < CAWar.NO_ROUTE_DAYS) continue;
+            boolean raid = CAWar.military(m) && CAWar.raidFits(p, CAWarPolicy.HOLD_RAID, m);
+            if (raid && CAWar.raidedRecently(p.d, m)) continue;
             float ly = CAWar.nearestColonyLY(m);
             if (!p.rich && ly > CAWar.BASE_LY) continue;
-            if (ly < bd) { bd = ly; best = m; }
+            if (ly < bd) { bd = ly; best = m; bestRaid = raid; }
         }
         if (best == null) out.add("Raids and blockades: no market within " + Math.round(CAWar.BASE_LY) + " ly.");
-        else out.add((CAWar.military(best) ? "Raid on " : "Blockade of ") + best.getName() + ": " + Math.round(bd) + " ly away.");
+        else out.add((bestRaid ? "Raid on " : "Blockade of ") + best.getName() + ": " + Math.round(bd) + " ly away.");
     }
 
     static void retaliate(CAWar.Pass p, FactionAPI f, List<String> out) {

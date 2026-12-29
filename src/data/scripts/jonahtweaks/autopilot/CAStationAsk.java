@@ -81,7 +81,9 @@ public class CAStationAsk implements InteractionDialogPlugin {
         int unseen = 0;
         for (int v : open) if (CAMark.at(SEEN + CASettings.STATION_IDS[v]) == null) unseen++;
         boolean yours = s.playerSet().contains("stationLine") || s.playerSet().contains("noStationPlan");
-        if (yours && CAMark.keys(SEEN).isEmpty()) { markSeen(open); d.stationAsked = true; return; }   // set before 0.3.40.0: your choice stands
+        boolean anySeen = false;   // 0.3.85.0 (H053): CAStations.HELD marks share the prefix
+        for (String k : CAMark.keys(SEEN)) if (!k.startsWith(CAStations.HELD)) anySeen = true;
+        if (yours && !anySeen) { markSeen(open); d.stationAsked = true; return; }   // set before 0.3.40.0: your choice stands
         if (!shouldAsk(open.size(), unseen)) { markSeen(open); d.stationAsked = true; return; }
         d.stationAsked = false;   // Watch shows the prompt only while this is false; the answer sets it again
         hold = true;

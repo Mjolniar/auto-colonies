@@ -66,6 +66,9 @@ public class JTModPlugin extends BaseModPlugin {
         catch (Throwable t) { Global.getLogger(JTModPlugin.class).warn("[ColonyAutopilot] story colony limit after save failed", t); }
     }
 
+    /** 0.3.85.0 (H114): a save that failed never reaches afterGameSave; the same two values go back on. */
+    public void onGameSaveFailed() { afterGameSave(); }
+
     /**
      * 0.3.0.0: short stable names for the classes Auto Colonies keeps in the save, and retired fields dropped (CAXStream),
      * so 0.3.0 can move classes without breaking saves. Never throws: a failure here would stop every save from loading.

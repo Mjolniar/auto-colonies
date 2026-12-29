@@ -185,6 +185,7 @@ public class CAPrune {
         if (!CAStability.canLose(m, CAStability.takeDownDelta(m, ind), "taking down " + name)) return;
         SpecialItemData item = ind.getSpecialItem();
         CAStores.emptyInto(m, ind);   // core and item to this colony's Autopilot Storage
+        CABudget.shutdownRefund(m, ind);   // 0.3.85.0 (H039)
         m.removeIndustry(id, MarketAPI.MarketInteractionMode.REMOTE, false);
         long ts = Global.getSector().getClock().getTimestamp();
         d.pruneAt().put(m.getId() + ":pruned", ts);

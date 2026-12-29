@@ -192,6 +192,9 @@ final class CAAutonomy {
         CAApprovals.Item it = CAApprovals.offer("autonomy:" + pick.m.getId(), "autonomy", pick.m, "Grant autonomy", 0f, 0f, why, () -> {
             if (!Global.getSettings().getModManager().isModEnabled(MOD)) return "Nexerelin is off";
             if (!mm.isPlayerOwned()) return "Not your colony now";
+            // 0.3.85.0 (H004): the ask can be days old; the colony may have got an AI or special administrator since
+            if (!eligible(CAData.get(), mm, false) || CARogue.adminLocked(mm) || CASpecialists.holds(mm, mm.getAdmin()))
+                return "It no longer qualifies for autonomy";
             grant(CAData.get(), mm, "your approval", saving);
             return null;
         },
